@@ -134,7 +134,7 @@ router.post('/journey', express.json({ limit: '8kb' }), async (req, res) => {
     if (h.startsWith('Bearer ')) uid = await auth().verifyIdToken(h.slice(7)).then((d) => d.uid).catch(() => null);
     // Il paese lo dice Cloudflare al sito (/api/geo), e il sito lo passa qui.
     const country = /^[A-Z]{2}$/.test(String(b.country || '')) ? b.country : null;
-    await journeyLog.record({ fid: b.fid, event: b.event, data: b.data, ctx: b.ctx, test: b.test === true, uid, country });
+    await journeyLog.record({ fid: b.fid, event: b.event, data: b.data, ctx: b.ctx, test: b.test === true, uid, country, ab: b.ab });
     if (uid && /^[a-z0-9]{10,40}$/.test(String(b.fid || ''))) {
       db().doc(`users/${uid}`).set({ journey: b.fid }, { merge: true }).catch(() => {});
     }

@@ -5,6 +5,8 @@
 // Anonimo: un id a caso tenuto in questo browser, niente IP né cookie, niente terzi.
 // Serve solo a vedere dove si fermano le persone. Non blocca mai niente: se fallisce, pazienza.
 
+import { currentDest } from './ab';
+
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 const KEY = 'cherry.fid';
 const SENT = 'cherry.j.';
@@ -81,7 +83,7 @@ export async function journey(event: string, data?: Record<string, unknown>, opt
       method: 'POST',
       headers,
       keepalive: true,
-      body: JSON.stringify({ fid, event, data, ctx: first || tagged ? context() : undefined, country: country(), test: isTest() || undefined }),
+      body: JSON.stringify({ fid, event, data, ctx: first || tagged ? context() : undefined, country: country(), test: isTest() || undefined, ab: currentDest() }),
     });
   } catch { /* le statistiche non devono mai rompere il sito */ }
 }

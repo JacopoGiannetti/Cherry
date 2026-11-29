@@ -5,11 +5,12 @@
 //   answers        le risposte dell'onboarding
 //   pixel.<evento> gli eventi del Pixel partiti davvero dal browser
 //   uid            se ha fatto l'account (verificato col token, mai dal corpo)
+//   ab             la metà del test sulla destinazione degli annunci: 'landing' o 'onboarding' (web/src/lib/ab.ts)
 // Niente IP: solo il paese, che serve al consenso e ai numeri per paese.
 const { db, FieldValue } = require('./firebase');
 
 // L'onboarding dal 26 nov 2026 (web/src/app/screens/OnboardingNext.tsx), nell'ordine in cui si vede.
-const STEPS_NOW = ['hello', 'saved', 'cooked', 'reveal', 'blockers', 'magic', 'nights', 'receipt', 'chart', 'team', 'account'];
+const STEPS_NOW = ['hello', 'saved', 'cooked', 'reveal', 'blockers', 'magic', 'nights', 'receipt', 'chart', 'proof', 'team', 'account'];
 // I passi di prima restano validi: servono a leggere i percorsi già scritti.
 const STEPS = [...new Set([...STEPS_NOW, 'fix', 'table', 'takeout', 'math', 'paste', 'ready'])];
 const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'paid', 'pixel', 'consent']);
@@ -42,7 +43,7 @@ function cleanAnswers(a) {
 }
 
 /** Scrive un passo. uid solo se verificato. Non lancia. */
-async function record({ fid, event, data, ctx, test, uid, country }) {
+async function record({ fid, event, data, ctx, test, uid, country, ab }) {
   if (!/^[a-z0-9]{10,40}$/.test(String(fid || '')) || !EVENTS.has(event)) return false;
   data = data && typeof data === 'object' ? data : {};
   const ref = db().doc(`journeys/${fid}`);
@@ -53,6 +54,8 @@ async function record({ fid, event, data, ctx, test, uid, country }) {
     if (!cur.createdAt) patch.createdAt = now;
     if (test) patch.test = true;
     if (uid && !cur.uid) patch.uid = uid;
+    // La metà del test resta quella della prima volta.
+    if ((ab === 'landing' || ab === 'onboarding') && !cur.ab) patch.ab = ab;
     const c = cleanCtx(ctx, country);
     if (c) { if (!cur.first) patch.first = c; patch.last = c; }
     if (country && !cur.country) patch.country = str(country, 2);
