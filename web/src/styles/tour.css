@@ -4,13 +4,16 @@
 
 /* landing.css dà a ogni <section> 160px di spazio e una larghezza massima: qui no, altrimenti
    la pagina si apre col contenuto spostato in basso e si sistema solo scorrendo. */
-section.tour { position: relative; height: calc(var(--steps) * 100svh); max-width: none; margin: 0; padding: 0; }
+section.tour { position: relative; height: calc(var(--steps) * 100svh); max-width: none; margin: 0; padding: 0; background: var(--t-bg); transition: background-color .55s cubic-bezier(.22, 1, .36, 1); }
+/* Il colore del capitolo sta sulla sezione intera, non solo sul riquadro attaccato allo schermo:
+   su iPhone, quando le barre di Safari si ritirano, sotto il riquadro (alto 100svh) resta una
+   striscia, e lì deve vedersi lo stesso colore e non il crema della pagina. */
 
 .tour__stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--t-bg); color: var(--t-fg); transition: background-color .55s cubic-bezier(.22, 1, .36, 1), color .4s; }
-.tour__stage[data-theme="paper"] { --t-bg: #F4EEE4; --t-fg: #1B1313; --t-soft: #3B302E; --t-mute: #7D706A; --t-num: #EAE2D5; --t-em: #E8334A; --t-line: rgba(27, 19, 19, .2); }
-.tour__stage[data-theme="ink"] { --t-bg: #1B1313; --t-fg: #F4EEE4; --t-soft: rgba(244, 238, 228, .78); --t-mute: rgba(244, 238, 228, .55); --t-num: #2A1F1F; --t-em: #FF5C70; --t-line: rgba(244, 238, 228, .24); }
-.tour__stage[data-theme="blush"] { --t-bg: #F7C9C6; --t-fg: #1B1313; --t-soft: #3B302E; --t-mute: #6E5450; --t-num: #F1B7B3; --t-em: #C92239; --t-line: rgba(27, 19, 19, .22); }
-.tour__stage[data-theme="cherry"] { --t-bg: #E8334A; --t-fg: #FFFCF7; --t-soft: rgba(255, 252, 247, .9); --t-mute: rgba(255, 252, 247, .7); --t-num: #DB2940; --t-em: #1B1313; --t-line: rgba(255, 252, 247, .34); }
+section.tour[data-theme="paper"] { --t-bg: #F4EEE4; --t-fg: #1B1313; --t-soft: #3B302E; --t-mute: #7D706A; --t-num: #EAE2D5; --t-em: #E8334A; --t-line: rgba(27, 19, 19, .2); }
+section.tour[data-theme="ink"] { --t-bg: #1B1313; --t-fg: #F4EEE4; --t-soft: rgba(244, 238, 228, .78); --t-mute: rgba(244, 238, 228, .55); --t-num: #2A1F1F; --t-em: #FF5C70; --t-line: rgba(244, 238, 228, .24); }
+section.tour[data-theme="blush"] { --t-bg: #F7C9C6; --t-fg: #1B1313; --t-soft: #3B302E; --t-mute: #6E5450; --t-num: #F1B7B3; --t-em: #C92239; --t-line: rgba(27, 19, 19, .22); }
+section.tour[data-theme="cherry"] { --t-bg: #E8334A; --t-fg: #FFFCF7; --t-soft: rgba(255, 252, 247, .9); --t-mute: rgba(255, 252, 247, .7); --t-num: #DB2940; --t-em: #1B1313; --t-line: rgba(255, 252, 247, .34); }
 
 .tour__in { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: clamp(24px, 5vw, 90px); max-width: 1320px; margin: 0 auto; padding: 92px clamp(24px, 5vw, 72px) 28px; }
 

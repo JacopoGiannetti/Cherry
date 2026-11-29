@@ -30,14 +30,17 @@ export function Nav({ home = true }: { home?: boolean }) {
         const p = Math.min(1, Math.max(0, window.scrollY / 180));
         ref.current?.style.setProperty('--p', p.toFixed(3));
         if (home) {
-          // Sopra l'hero (scuro) la barra del browser e il rimbalzo in cima sono scuri anche loro.
+          // Finché si è dentro l'apertura, la barra di stato, la barra di Safari e il rimbalzo
+          // in cima/in fondo hanno il colore del capitolo; dopo tornano crema. Safari su iOS 26
+          // ignora theme-color e usa lo sfondo della pagina: per questo cambia anche il body.
           const hero = document.getElementById('top');
-          const dark = !!hero && window.scrollY < hero.offsetHeight - 70;
-          const color = dark ? '#1B1313' : '#F4EEE4';
+          const inside = !!hero && window.scrollY < hero.offsetHeight - 70;
+          const color = (inside && getComputedStyle(hero).getPropertyValue('--t-bg').trim()) || '#F4EEE4';
           if (theme !== color) {
             theme = color;
             document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
             document.documentElement.style.background = color;
+            document.body.style.background = color;
           }
         }
       });

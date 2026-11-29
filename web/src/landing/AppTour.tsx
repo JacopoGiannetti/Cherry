@@ -51,6 +51,10 @@ export function AppTour() {
   const theme: Theme = chapter ? chapter.theme : 'paper';
   const side = step % 2 === 0 ? 'right' : 'left';
 
+  // La barra di stato e la barra di Safari in basso prendono il colore della pagina:
+  // a ogni capitolo la Nav lo rilegge dalla sezione (vedi Nav in home.tsx).
+  useEffect(() => { window.dispatchEvent(new Event('scroll')); }, [theme]);
+
   useEffect(() => {
     for (const [name, v] of Object.entries(videos.current)) {
       if (!v) continue;
@@ -60,8 +64,8 @@ export function AppTour() {
   }, [clip]);
 
   return (
-    <section className="tour" ref={wrap} id="top" style={{ ['--steps' as string]: STEPS }}>
-      <div className={`tour__stage is-${side} ${step === 0 ? 'is-intro' : ''}`} data-theme={theme}>
+    <section className="tour" ref={wrap} id="top" data-theme={theme} style={{ ['--steps' as string]: STEPS }}>
+      <div className={`tour__stage is-${side} ${step === 0 ? 'is-intro' : ''}`}>
         <div className="tour__in">
           <motion.span className="tour__num" style={{ y: numberY }} aria-hidden="true">
             <AnimatePresence mode="popLayout" initial={false}>
