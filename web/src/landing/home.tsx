@@ -50,7 +50,7 @@ export function Nav({ home = true }: { home?: boolean }) {
     return () => { window.removeEventListener('scroll', on); cancelAnimationFrame(raf); };
   }, []);
   return (
-    <header className={`lnav ${home ? '' : 'lnav--paper'}`} ref={ref}>
+    <header className="lnav lnav--paper" ref={ref}>
       <a href={home ? '#top' : '/'} className="lnav__logo" aria-label="Cherry home">
         <img src="/assets/mascot.png" alt="" />
         <span className="display">Cherry</span>

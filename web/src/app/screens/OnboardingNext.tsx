@@ -255,6 +255,8 @@ export function Hello({ onNext }: { onNext: () => void }) {
       </div>
       <motion.div className="flow__cta" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.3, duration: 0.5, ease: EASE }}>
         <button className="btn btn--cherry btn--block" onClick={onNext}>Get started <Icon name="next" stroke={2.6} /></button>
+        {/* Chi ha già l'account deve poter entrare anche da qui. */}
+        <a className="flow__link nx-hello__signin" href="/app/signin">Already have an account? <b>Sign in</b></a>
       </motion.div>
     </div>
   );

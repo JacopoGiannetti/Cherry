@@ -21,7 +21,7 @@
 @media (max-width: 860px) {
   .lnav { width: calc(100% - 20px - var(--p) * 18%); gap: 10px; padding-left: calc(14px - var(--p) * 2px); }
   .lnav__links { display: none; }
-  .lnav__signin { display: none; }
+  .lnav__signin { font-size: 14px; }
   .lnav__cta { gap: 8px; }
   .lnav .btn--sm { padding: 0 16px; }
   .lnav__menu { display: grid; }
@@ -141,3 +141,5 @@
   .lgo .btn { width: 100%; }
   .lgo span { text-align: center; }
 }
+/* Telefoni stretti: con "Sign in" in barra il nome accanto al logo non ci sta più. */
+@media (max-width: 430px) { .lnav__logo .display { display: none; } }

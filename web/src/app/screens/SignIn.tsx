@@ -32,6 +32,7 @@ export function SignIn() {
         <EmailAuth mode="signin" />
         <div className="signin__or"><span>or</span></div>
         <GoogleButton />
+        <p className="signin__new">New to Cherry? <Link href="/start">Create an account</Link></p>
       </motion.section>
     </div>
   );

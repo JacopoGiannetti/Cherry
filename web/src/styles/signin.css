@@ -49,3 +49,5 @@
 .nx-email__pw input { padding-right: 56px; }
 .signin .nx-email__eye { position: static; translate: none; }
 .signin .nx-email__pw input { padding-right: 4px; }
+.signin__new { margin-top: 18px; text-align: center; font-size: 15px; color: var(--mute); }
+.signin__new a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
