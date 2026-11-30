@@ -189,11 +189,13 @@ export function Join() {
               {save > 0 && <span className="pw__save">Save {save}%</span>}
               <span className="pw__planName">Yearly</span>
               {/* L'annuale si mostra al mese, come sulla pagina prezzi; il totale sta sotto. */}
-              <span className="pw__price"><b className="num">{money(special ? monthOf(welcome!.offerCents! / 100) : perMonth ?? yearly.amount, yearly.currency)}</b>{perMonth !== null ? '/month' : '/year'}</span>
               {v3 && monthly
-                // Barrato vero: quanto paghi in un anno con il mensile.
-                ? <span className="pw__billed"><s className="pw__was">{money(monthly.amount * 12, monthly.currency)}</s> <b>{money(special ? welcome!.offerCents! / 100 : yearly.amount, yearly.currency)}</b>{special ? ' first year' : '/year'}</span>
-                : perMonth !== null && <span className="pw__billed">{money(yearly.amount, yearly.currency)} billed yearly</span>}
+                // v3: il mensile vero barrato davanti al prezzo al mese dell'annuale; sotto niente (il totale sta sotto il bottone).
+                ? <span className="pw__price"><s className="pw__was">{money(monthly.amount, monthly.currency)}</s> <b className="num">{money(special ? monthOf(welcome!.offerCents! / 100) : perMonth ?? yearly.amount, yearly.currency)}</b>/month</span>
+                : <>
+                    <span className="pw__price"><b className="num">{money(perMonth ?? yearly.amount, yearly.currency)}</b>{perMonth !== null ? '/month' : '/year'}</span>
+                    {perMonth !== null && <span className="pw__billed">{money(yearly.amount, yearly.currency)} billed yearly</span>}
+                  </>}
               <i className="pw__radio">{choice === 'yearly' && <Icon name="check" size={13} stroke={3.4} />}</i>
             </button>
           )}
@@ -203,7 +205,7 @@ export function Join() {
         <p className="pw__cancel"><Icon name="check" size={15} stroke={3} /> Cancel anytime. No hidden fees.</p>
 
         <button className={`btn btn--ink btn--block btn--xl pw__cta ${busy ? 'is-busy' : ''}`} onClick={checkout} disabled={!selected}>
-          {busy ? 'Opening secure checkout' : selected?.trialDays ? `Start ${selected.trialDays} days free` : v3 && v3Label ? v3Label : 'Start today'}
+          {busy ? 'Opening secure checkout' : selected?.trialDays ? `Start ${selected.trialDays} days free` : v3 ? 'Make cooking unfairly easy' : 'Start today'}
         </button>
         {error && <p className="err" role="alert">{error}</p>}
 
