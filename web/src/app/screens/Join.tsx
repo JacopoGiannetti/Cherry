@@ -156,7 +156,10 @@ export function Join() {
               <span className="pw__planName">Yearly</span>
               {/* L'annuale si mostra al mese, come sulla pagina prezzi; il totale sta sotto. */}
               <span className="pw__price"><b className="num">{money(perMonth ?? yearly.amount, yearly.currency)}</b>{perMonth !== null ? '/month' : '/year'}</span>
-              {perMonth !== null && <span className="pw__billed">{money(yearly.amount, yearly.currency)} billed yearly</span>}
+              {perMonth !== null && (v3 && monthly
+                // Prezzo barrato VERO: quanto paghi in un anno se scegli il mensile.
+                ? <span className="pw__billed"><s className="pwh-anchor">{money(monthly.amount * 12, monthly.currency)}</s> <b>{money(yearly.amount, yearly.currency)}</b>/year</span>
+                : <span className="pw__billed">{money(yearly.amount, yearly.currency)} billed yearly</span>)}
               <i className="pw__radio">{choice === 'yearly' && <Icon name="check" size={13} stroke={3.4} />}</i>
             </button>
           )}

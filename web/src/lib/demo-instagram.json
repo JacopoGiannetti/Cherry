@@ -1,0 +1,35 @@
+{
+  "id": "demo-ig",
+  "title": "Creamy Tomato Rigatoni",
+  "status": "ready",
+  "platform": "instagram",
+  "servings": 2,
+  "cookMinutes": 25,
+  "imageUrl": "/assets/steps/serve.jpg",
+  "cuisine": "Italian",
+  "ingredients": [
+    { "name": "rigatoni", "quantity": "8 oz", "storeSection": "pantry", "emoji": "🍝" },
+    { "name": "cherry tomatoes", "quantity": "2 cups", "storeSection": "produce", "emoji": "🍅" },
+    { "name": "garlic", "quantity": "3 cloves", "storeSection": "produce", "emoji": "🧄" },
+    { "name": "olive oil", "quantity": "2 tbsp", "storeSection": "pantry", "emoji": "🫒" },
+    { "name": "red chili flakes", "quantity": "1 pinch", "storeSection": "spices", "emoji": "🌶️" },
+    { "name": "heavy cream", "quantity": "1/2 cup", "storeSection": "dairy", "emoji": "🥛" },
+    { "name": "parmesan, grated", "quantity": "1/2 cup", "storeSection": "dairy", "emoji": "🧀" },
+    { "name": "fresh basil", "quantity": "1 handful", "storeSection": "produce", "emoji": "🌿" },
+    { "name": "salt", "quantity": "to taste", "storeSection": "spices", "emoji": "🧂" }
+  ],
+  "steps": [
+    "Boil the rigatoni in well-salted water until 1 minute shy of al dente. Save a cup of the pasta water.",
+    "In a wide pan, warm the olive oil with the sliced garlic and chili flakes, add the cherry tomatoes and cook on medium-high until they burst, 6 to 8 minutes.",
+    "Lower the heat, pour in the cream slowly and stir, then shower in the parmesan.",
+    "Toss the rigatoni in the sauce with a splash of pasta water until glossy. Tear over the basil and serve."
+  ],
+  "segments": null,
+  "stepFrames": [
+    { "step": 0, "frames": [{ "url": "/assets/steps/boil.jpg", "caption": "Salted water, rolling boil" }] },
+    { "step": 1, "frames": [{ "url": "/assets/steps/sauce.jpg", "caption": "Until the tomatoes burst" }] },
+    { "step": 2, "frames": [{ "url": "/assets/steps/cream.jpg", "caption": "Pour the cream slowly" }] },
+    { "step": 3, "frames": [{ "url": "/assets/steps/serve.jpg", "caption": "Glossy, then basil" }] }
+  ],
+  "stepFramesStatus": "done"
+}

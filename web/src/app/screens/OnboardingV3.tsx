@@ -14,6 +14,7 @@ import { DEMO_URL, derive, hasFunnel, loadFunnel, saveFunnel, TAKEOUT_USD, type 
 import { journey } from '../../lib/journey';
 import { isPreview } from '../../lib/preview';
 import demo from '../../lib/demo.json';
+import demoIg from '../../lib/demo-instagram.json';
 import type { Recipe } from '../../lib/types';
 import { COOK_FOR, monthlySpend, nightOf, yearlyKept } from '../../lib/funnel-v3';
 import { Chart, Head, Hello, Mirror, Nights, Proof, Receipt, Team, useCount, type Pick, type Picked, type Set } from './OnboardingNext';
@@ -41,15 +42,19 @@ import { Chart, Head, Hello, Mirror, Nights, Proof, Receipt, Team, useCount, typ
 //  proof     recensioni (come oggi)
 //  team      la nota del team (come oggi)
 //  night     IMPEGNO la tua prima sera Cherry
-//  paste     PROVA incolla un tuo video (o il nostro esempio)
+//  platform  TikTok o Instagram? → si vede come funziona lì (loop o foto degli step)
+//  paste     PROVA incolla un tuo video (o il nostro esempio, della sua piattaforma)
 //  result    PROVA la tua ricetta pronta
 //  account   salvala nel ricettario (→ paywall personalizzato)
 
-const ALL = ['hello', 'saved', 'cooked', 'reveal', 'evening', 'nights', 'receipt', 'lost', 'unmade', 'turn', 'calm', 'friends', 'chart', 'identity', 'money', 'proof', 'team', 'night', 'paste', 'result', 'account'] as const;
+const ALL = ['hello', 'saved', 'cooked', 'reveal', 'evening', 'nights', 'receipt', 'lost', 'unmade', 'turn', 'calm', 'friends', 'chart', 'identity', 'money', 'proof', 'team', 'night', 'platform', 'paste', 'result', 'account'] as const;
 type Step = typeof ALL[number];
 const MIRROR: Step[] = ['saved', 'cooked', 'reveal'];
 const DARK: Step[] = ['hello', 'reveal', 'evening', 'unmade', 'turn'];
 const DEMO: Partial<Funnel> = { recipe: demo as unknown as Recipe, url: DEMO_URL, demo: true };
+// L'esempio Instagram: niente video in loop, ogni step con la sua foto (com'è Cherry con i reel).
+const DEMO_IG: Partial<Funnel> = { recipe: demoIg as unknown as Recipe, url: undefined, demo: true };
+const demoFor = (f: Funnel) => (f.usesOn === 'instagram' ? DEMO_IG : DEMO);
 const EASE = [0.2, 0.8, 0.2, 1] as const;
 
 const fmt = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -59,7 +64,7 @@ const buzz = (ms = 6) => navigator.vibrate?.(ms);
 function answersOf(f: Funnel) {
   return {
     saved: f.saved, cooked: f.cooked, household: f.household, nights: f.nights, takeout: f.takeout,
-    evening: f.evening, feel: f.feel, cookFor: f.cookFor, spendOn: f.spendOn, firstNight: f.firstNight,
+    evening: f.evening, feel: f.feel, cookFor: f.cookFor, spendOn: f.spendOn, firstNight: f.firstNight, usesOn: f.usesOn,
     paste: f.recipe ? (f.demo ? 'demo' : 'own') : undefined,
   };
 }
@@ -71,7 +76,7 @@ export function OnboardingV3() {
   const [f, setF] = useState<Funnel>(() => {
     const cur = hasFunnel() ? loadFunnel() : { ...loadFunnel(), saved: 10 };
     // Si riparte pulito sulle risposte nuove (una prova precedente non deve trapelare).
-    return { ...cur, evening: undefined, feel: undefined, cookFor: undefined, spendOn: undefined, firstNight: undefined, recipe: undefined, url: undefined, demo: undefined };
+    return { ...cur, evening: undefined, feel: undefined, cookFor: undefined, spendOn: undefined, firstNight: undefined, usesOn: undefined, recipe: undefined, url: undefined, demo: undefined };
   });
   const d = derive(f);
   // Senza asporto non ci sono soldi da far vedere: le due scene dei soldi si saltano.
@@ -157,6 +162,7 @@ export function OnboardingV3() {
           {scene === 'proof' && <Proof onNext={next} />}
           {scene === 'team' && <Team onNext={next} />}
           {scene === 'night' && <Night f={f} set={set} onNext={next} />}
+          {scene === 'platform' && <Platform f={f} set={set} onNext={next} />}
           {scene === 'paste' && <Paste f={f} set={set} onNext={next} />}
           {scene === 'result' && <Result f={f} onTry={() => setCooking(true)} onNext={next} onRedo={() => go('paste')} />}
           {scene === 'account' && <Account f={f} signedInAs={ready && user ? (user.displayName || user.email || 'you') : null} onContinue={finish} />}
@@ -164,7 +170,7 @@ export function OnboardingV3() {
       </AnimatePresence>
 
       {cooking && f.recipe && (
-        <CookMode recipe={f.recipe} limit={1} onClose={() => setCooking(false)} onUnlock={() => { setCooking(false); go('account'); }} />
+        <CookMode recipe={f.recipe} limit={f.demo ? undefined : 1} onClose={() => setCooking(false)} onDone={() => { setCooking(false); go('account'); }} onUnlock={() => { setCooking(false); go('account'); }} />
       )}
     </div>
   );
@@ -555,13 +561,44 @@ function Night({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }) 
   );
 }
 
+// ---------- TikTok o Instagram: come funziona lì ----------
+const PLATFORMS: { id: NonNullable<Funnel['usesOn']>; label: string; note: string }[] = [
+  { id: 'tiktok', label: 'Mostly TikTok', note: 'Each step loops its own moment of the video.' },
+  { id: 'instagram', label: 'Mostly Instagram', note: 'Each step comes with photos from the reel.' },
+  { id: 'both', label: 'Both, honestly', note: 'Loops on TikTok, step photos on Instagram.' },
+];
+
+function Platform({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }) {
+  const show = f.usesOn === 'instagram' ? 'instagram' : 'tiktok';
+  return (
+    <>
+      <Head kicker="One quick thing">Where do you save <em>recipes?</em></Head>
+      <div className="v3-plat">
+        <AnimatePresence mode="wait">
+          <motion.div key={show} className="v3-plat__phone" initial={{ opacity: 0, y: 18, rotate: -2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35, ease: EASE }}>
+            <video src={`/assets/demo/clip-${show}.mp4`} poster={`/assets/demo/clip-${show}.jpg`} autoPlay muted loop playsInline />
+          </motion.div>
+        </AnimatePresence>
+        <AnimatePresence mode="wait">
+          <motion.p key={f.usesOn || 'none'} className="v3-plat__note" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
+            {f.usesOn ? PLATFORMS.find((p) => p.id === f.usesOn)!.note : 'Pick one and see how Cherry cooks from it.'}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+      <Choices value={f.usesOn} onPick={(v) => set({ usesOn: v })} options={PLATFORMS.map(({ id, label }) => ({ id, label }))} />
+      <Cta onClick={onNext} disabled={!f.usesOn}>{f.usesOn ? 'Show me with my recipe' : 'Pick one'}</Cta>
+    </>
+  );
+}
+
 // ---------- PROVA 1: incolla un tuo video ----------
 type Job = { state: 'idle' | 'working' | 'error'; stage: string; error?: string };
 
 function Paste({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }) {
   const [url, setUrl] = useState('');
   const [job, setJob] = useState<Job>({ state: 'idle', stage: '' });
-  const [tab, setTab] = useState<'tiktok' | 'instagram'>('tiktok');
+  const [tab, setTab] = useState<'tiktok' | 'instagram'>(f.usesOn === 'instagram' ? 'instagram' : 'tiktok');
+  const t0 = useRef(0);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
   const valid = /^https?:\/\/\S*(tiktok\.com|instagram\.com)\S*/i.test(url.trim());
@@ -575,21 +612,23 @@ function Paste({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }) 
 
   const run = async () => {
     buzz(10);
+    t0.current = Date.now();
     setJob({ state: 'working', stage: 'reading' });
     try {
       const { id } = await startPreview(url.trim());
-      const t0 = Date.now();
+      const started = Date.now();
       const poll = async (): Promise<void> => {
         if (!alive.current) return;
         const r = await getPreview(id);
         if (r.status === 'done' && r.recipe) {
           set({ recipe: r.recipe, url: url.trim(), demo: false });
           setJob({ state: 'working', stage: 'done' });
-          setTimeout(() => alive.current && onNext(), 900);
+          // Il lavoro si deve vedere: mai meno di ~7 secondi in tutto.
+          setTimeout(() => alive.current && onNext(), Math.max(1200, BUILD_MS - (Date.now() - t0.current)));
           return;
         }
         if (r.status === 'error') throw new Error(r.error || "We couldn't read that video.");
-        if (Date.now() - t0 > 120_000) throw new Error('This one is taking too long. Try another link, or use ours.');
+        if (Date.now() - started > 120_000) throw new Error('This one is taking too long. Try another link, or use ours.');
         setJob({ state: 'working', stage: r.stage || 'reading' });
         setTimeout(() => { poll().catch((e) => alive.current && setJob({ state: 'error', stage: '', error: e.message })); }, 1500);
       };
@@ -600,9 +639,9 @@ function Paste({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }) 
   };
 
   const useOurs = () => {
-    set(DEMO);
+    set(demoFor(f));
     setJob({ state: 'working', stage: 'demo' });
-    setTimeout(() => alive.current && onNext(), 2600);
+    setTimeout(() => alive.current && onNext(), BUILD_MS + 600);
   };
 
   if (job.state === 'working') return <Building stage={job.stage} />;
@@ -631,7 +670,7 @@ function Paste({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }) 
       </div>
       <div className={`v3-paste ${valid ? 'is-valid' : ''}`}>
         <Icon name="link" size={18} />
-        <input inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="tiktok.com/@…/video/…" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Video link" />
+        <input inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder={tab === 'instagram' ? 'instagram.com/reel/…' : 'tiktok.com/@…/video/…'} value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Video link" />
         {!url && <button className="v3-paste__btn" onClick={fromClipboard}><Icon name="paste" size={15} /> Paste</button>}
       </div>
       {job.state === 'error' && <p className="err" role="alert">{job.error}</p>}
@@ -642,17 +681,23 @@ function Paste({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }) 
   );
 }
 
-/** Il lavoro che si vede: tre righe che si riempiono con le fasi vere del server. */
+/** Il lavoro che si vede: tre righe che si riempiono una dopo l'altra (~7 s), mai oltre la fase vera del server. */
+const BUILD_MS = 7200;
 function Building({ stage }: { stage: string }) {
   const rows = ['Watching the whole video', 'Writing out every amount', 'Splitting it into steps'];
-  const target = stage === 'done' || stage === 'demo' ? 3 : stage === 'watching' ? 1.6 : 0.6;
+  const cap = stage === 'done' || stage === 'demo' ? 3 : stage === 'watching' ? 1.9 : 0.9;
   const [p, setP] = useState(0);
   useEffect(() => {
+    const start = performance.now();
     let raf = 0;
-    const tick = () => { setP((x) => x + (target - x) * (stage === 'demo' ? 0.05 : 0.018)); raf = requestAnimationFrame(tick); };
+    const tick = (t: number) => {
+      const byTime = ((t - start) / BUILD_MS) * 3;
+      setP((x) => Math.max(x, Math.min(cap, byTime)));
+      raf = requestAnimationFrame(tick);
+    };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target, stage]);
+  }, [cap]);
   const pct = Math.min(100, Math.round((p / 3) * 100));
   return (
     <div className="v3-build">
@@ -683,7 +728,7 @@ function Result({ f, onTry, onNext, onRedo }: { f: Funnel; onTry: () => void; on
   const night = nightOf(f.firstNight);
   if (!r) return <Cta onClick={onRedo}>Paste a recipe</Cta>;
   const img = r.imageUrl || plate('v-fettuccine');
-  const creator = r.creator?.handle ? `@${r.creator.handle.replace(/^@/, '')}` : r.platform === 'instagram' ? 'from Instagram' : 'from TikTok';
+  const creator = r.creator?.handle ? `@${r.creator.handle.replace(/^@/, '')}` : r.platform === 'instagram' ? 'From Instagram · step photos' : 'From TikTok · steps loop';
   return (
     <>
       <motion.p className="eyebrow flow__kicker" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{f.demo ? 'Here’s one of ours' : 'From your saved folder'}</motion.p>
@@ -711,7 +756,7 @@ function Result({ f, onTry, onNext, onRedo }: { f: Funnel; onTry: () => void; on
         </div>
       </motion.article>
       <div className="flow__cta">
-        <button className="btn btn--ink btn--block v3-try" onClick={onTry}><Icon name="play" fill="currentColor" size={15} /> Try step 1 now</button>
+        <button className="btn btn--ink btn--block v3-try" onClick={onTry}><Icon name="play" fill="currentColor" size={15} /> {f.demo ? 'Open it in cook mode' : 'Try step 1 now'}</button>
         <button className="btn btn--cherry btn--block" onClick={onNext}>Save it to my cookbook</button>
       </div>
     </>

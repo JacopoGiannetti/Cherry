@@ -18,6 +18,7 @@ export type Funnel = {
   cookFor?: 'partner' | 'friends' | 'family' | 'me';
   spendOn?: string;
   firstNight?: string; // YYYY-MM-DD
+  usesOn?: 'tiktok' | 'instagram' | 'both';
 };
 
 export const DEFAULT_FUNNEL: Funnel = { saved: 50, cooked: 1, blockers: [], household: 2, nights: 3, takeout: 2 };

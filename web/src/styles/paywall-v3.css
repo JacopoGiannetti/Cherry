@@ -36,3 +36,4 @@
 .pwh-more__title { font-size: 28px; line-height: 1; margin-bottom: 14px; }
 .pwh-more__title em { color: var(--cherry); }
 .pwh-reviews { margin: 0 -20px 22px; }
+.pwh-anchor { color: var(--mute); text-decoration-color: var(--cherry); text-decoration-thickness: 2px; }
