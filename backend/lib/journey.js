@@ -9,10 +9,13 @@
 // Niente IP: solo il paese, che serve al consenso e ai numeri per paese.
 const { db, FieldValue } = require('./firebase');
 
-// L'onboarding dal 26 nov 2026 (web/src/app/screens/OnboardingNext.tsx), nell'ordine in cui si vede.
-const STEPS_NOW = ['hello', 'saved', 'cooked', 'reveal', 'blockers', 'magic', 'nights', 'receipt', 'chart', 'proof', 'team', 'account'];
+// L'onboarding v3, online dal 30 nov 2026 (web/src/app/screens/OnboardingV3.tsx), nell'ordine in cui si vede.
+// 'lost' si salta senza asporto, 'money' senza soldi da far vedere.
+const STEPS_NOW = ['hello', 'saved', 'cooked', 'reveal', 'evening', 'nights', 'receipt', 'lost', 'unmade', 'turn', 'calm', 'friends', 'chart', 'identity', 'money', 'proof', 'team', 'night', 'platform', 'paste', 'result', 'account'];
+// L'onboarding dal 26 al 30 nov (OnboardingNext.tsx, ora su /start-classic).
+const STEPS_V2 = ['hello', 'saved', 'cooked', 'reveal', 'blockers', 'magic', 'nights', 'receipt', 'chart', 'proof', 'team', 'account'];
 // I passi di prima restano validi: servono a leggere i percorsi già scritti.
-const STEPS = [...new Set([...STEPS_NOW, 'fix', 'table', 'takeout', 'math', 'paste', 'ready'])];
+const STEPS = [...new Set([...STEPS_NOW, ...STEPS_V2, 'fix', 'table', 'takeout', 'math', 'ready'])];
 // offer / offer_checkout: l'offerta di abbandono del paywall (vista, e premuto il bottone).
 const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'paid', 'pixel', 'consent', 'offer', 'offer_checkout']);
 const OFFER_WHY = new Set(['back', 'canceled', 'comeback']);
@@ -21,6 +24,8 @@ const BLOCKERS = new Set(['rewind', 'fast', 'amounts', 'lost', 'shopping']);
 
 const str = (v, n = 80) => (typeof v === 'string' && v ? v.slice(0, n) : undefined);
 const num = (v, lo, hi) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : undefined);
+// Un id di opzione (es. 'proud', 'weekend'): corto, solo minuscole.
+const word = (v) => (typeof v === 'string' && /^[a-z0-9-]{1,20}$/.test(v) ? v : undefined);
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
 function cleanCtx(c, country) {
@@ -41,6 +46,11 @@ function cleanAnswers(a) {
     household: num(a.household, 1, 20), nights: num(a.nights, 0, 7), takeout: num(a.takeout, 0, 14),
     paste: ['demo', 'own'].includes(a.paste) ? a.paste : undefined,
     platform: ['instagram', 'tiktok', 'youtube', 'other'].includes(a.platform) ? a.platform : undefined,
+    // v3
+    evening: ['rarely', 'some', 'most'].includes(a.evening) ? a.evening : undefined,
+    feel: word(a.feel), cookFor: ['partner', 'friends', 'family', 'me'].includes(a.cookFor) ? a.cookFor : undefined,
+    spendOn: word(a.spendOn), usesOn: ['tiktok', 'instagram', 'both'].includes(a.usesOn) ? a.usesOn : undefined,
+    firstNight: /^\d{4}-\d{2}-\d{2}$/.test(String(a.firstNight || '')) ? a.firstNight : undefined,
   });
 }
 
@@ -88,4 +98,4 @@ async function markPaid(fid, { plan, value, currency, uid, live, offer, offerFro
   }, { merge: true }).catch((e) => console.warn('[journey] paid:', e.message));
 }
 
-module.exports = { record, markPaid, STEPS, STEPS_NOW };
+module.exports = { record, markPaid, STEPS, STEPS_NOW, STEPS_V2 };
