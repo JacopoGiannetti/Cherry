@@ -1,0 +1,230 @@
+/* ========== Onboarding v3 (in prova): /app/start-v3 ==========
+   Stesso sistema dell'onboarding attuale (flow-next.css): carta, inchiostro,
+   una sola ciliegia; piatti tondi; ogni schermata è una scena che si muove.
+   Qui si aggiungono le scene emotive: la serata, l'anno di asporto, le salvate
+   che si spengono, la svolta, il futuro (serata, chat, carta, barattolo),
+   la prima sera, la prova con il proprio video. */
+
+.v3-cherry { color: var(--cherry); }
+.v3-fine { font-size: 13.5px; margin-top: 8px; }
+.v3-q { margin-top: 22px; font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1.1; font-variation-settings: "wdth" 80, "opsz" 48; letter-spacing: -.02em; }
+.v3-q em { font-weight: 400; }
+
+/* ---------- Scelte ---------- */
+.v3-choices { display: grid; gap: 8px; margin-top: 12px; }
+.v3-choices--2 { grid-template-columns: 1fr 1fr; }
+.v3-choices--3 { grid-template-columns: repeat(3, 1fr); }
+.v3-choice { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 10px 10px 10px 14px; border-radius: 18px; background: var(--white); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); text-align: left; font-weight: 700; font-size: 15.5px; line-height: 1.2; transition: background var(--quick) var(--ease), color var(--quick), box-shadow var(--quick); }
+.v3-choice > span { flex: 1; display: grid; gap: 2px; }
+.v3-choice small { font-weight: 500; font-size: 13px; color: var(--mute); }
+.v3-choice > i { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--white); box-shadow: inset 0 0 0 1.5px var(--line-2); transition: background var(--press), box-shadow var(--press); }
+.v3-choice > i span { display: grid; }
+.v3-choice.on { background: var(--ink); color: var(--paper); box-shadow: 0 10px 22px rgba(27, 19, 19, .2); }
+.v3-choice.on > i { background: var(--cherry); box-shadow: none; }
+.v3-choices--3 .v3-choice { justify-content: center; text-align: center; padding: 10px 8px; }
+.v3-choices--3 .v3-choice > i { display: none; }
+.flow--dark .v3-choice { background: rgba(244, 238, 228, .08); color: var(--paper); box-shadow: inset 0 0 0 1.5px rgba(244, 238, 228, .14); }
+.flow--dark .v3-choice.on { background: var(--cherry); color: #fff; box-shadow: 0 10px 26px rgba(232, 51, 74, .45); }
+
+/* ---------- DOLORE 1: la serata ---------- */
+.v3-evening__title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; font-size: clamp(30px, 8.6vw, 40px); line-height: 1; }
+.v3-clock { font-size: clamp(64px, 19vw, 92px); color: var(--cherry); letter-spacing: -.05em; }
+.v3-clock small { font-size: .32em; margin-left: 4px; letter-spacing: 0; color: rgba(244, 238, 228, .55); }
+.v3-evening__title em { font-size: .9em; }
+.v3-evening { position: relative; display: flex; gap: 16px; align-items: flex-end; margin-top: 18px; }
+.v3-phone { position: relative; width: 58%; max-width: 230px; height: 250px; flex: none; border-radius: 30px; padding: 8px; background: #0B0707; box-shadow: 0 0 0 1.5px rgba(244, 238, 228, .14), 0 30px 60px rgba(0, 0, 0, .55); overflow: hidden; }
+.v3-phone::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(to bottom, #0B0707 0, transparent 18%, transparent 82%, #0B0707 100%); }
+.v3-phone__feed { display: grid; gap: 8px; animation: v3-scroll 9s linear infinite; }
+@keyframes v3-scroll { to { transform: translateY(-50%); } }
+.v3-reel { position: relative; height: 116px; border-radius: 20px; overflow: hidden; background: #222; }
+.v3-reel img { width: 100%; height: 100%; object-fit: cover; filter: saturate(1.1) brightness(.85); }
+.v3-reel b { position: absolute; left: 10px; right: 36px; bottom: 9px; color: #fff; font-size: 12.5px; line-height: 1.15; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+.v3-reel__save { position: absolute; right: 9px; bottom: 9px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .22); color: #fff; backdrop-filter: blur(4px); }
+.v3-notif { position: absolute; z-index: 2; left: 8px; right: 8px; top: 10px; display: flex; gap: 9px; align-items: center; padding: 9px 10px; border-radius: 16px; background: rgba(244, 238, 228, .96); color: var(--ink); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.v3-notif__icon { width: 30px; height: 30px; flex: none; border-radius: 9px; display: grid; place-items: center; background: var(--cherry); color: #fff; }
+.v3-notif b { display: block; font-size: 13px; line-height: 1.15; }
+.v3-notif small { display: block; font-size: 11.5px; color: var(--mute); }
+.v3-evening__side { flex: 1; display: grid; gap: 14px; padding-bottom: 8px; }
+.v3-evening__side .num { display: block; font-size: 54px; color: var(--paper); }
+.v3-evening__side div:last-child .num { color: var(--cherry); }
+.v3-evening__side small { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(244, 238, 228, .55); }
+
+/* ---------- DOLORE 2: un anno di scontrini ---------- */
+.v3-pile { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 8px; margin-top: 22px; }
+.v3-pile__cell { height: 66px; border-radius: 6px; background: rgba(27, 19, 19, .04); box-shadow: inset 0 0 0 1.5px var(--line); }
+.v3-slip { position: relative; height: 100%; display: grid; align-content: center; justify-items: center; gap: 4px; background: var(--white); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; box-shadow: 0 6px 14px rgba(27, 19, 19, .14); }
+.v3-slip::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; background: linear-gradient(135deg, var(--white) 50%, transparent 50%) 0 0 / 10px 6px repeat-x, linear-gradient(225deg, var(--white) 50%, transparent 50%) 0 0 / 10px 6px repeat-x; }
+.v3-slip span { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
+.v3-slip b { font-size: 15px; color: var(--cherry); }
+.v3-total { display: grid; gap: 8px; margin-top: 18px; }
+.v3-total .num { font-size: clamp(76px, 23vw, 112px); color: var(--cherry); line-height: .84; }
+.v3-total p { font-size: 17px; line-height: 1.4; color: var(--ink-2); max-width: 34ch; }
+.v3-total p b { color: var(--ink); }
+
+/* ---------- DOLORE 3: le salvate si spengono ---------- */
+.v3-unmade__title { font-size: clamp(30px, 8.6vw, 40px); line-height: 1; }
+.v3-unmade__title .num { display: block; font-size: clamp(80px, 24vw, 118px); color: var(--cherry); line-height: .86; margin-bottom: 6px; }
+.v3-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 20px; }
+.v3-grid__card { position: relative; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: #2a2020; }
+.v3-grid__card img { width: 100%; height: 100%; object-fit: cover; transition: filter .6s var(--ease), opacity .6s, transform .6s var(--ease); }
+.v3-grid__card.is-grey img { filter: grayscale(1) brightness(.55); opacity: .7; transform: scale(.96); }
+.v3-grid__stamp { position: absolute; inset: auto 2px 40% 2px; padding: 2px 0; border: 1.5px solid var(--cherry); border-radius: 4px; color: var(--cherry); background: rgba(27, 19, 19, .55); font-size: 8.5px; font-weight: 800; letter-spacing: .08em; text-align: center; text-transform: uppercase; transform: rotate(-12deg); }
+.v3-unmade__body { margin-top: 18px; font-family: var(--serif); font-size: 24px; line-height: 1.15; color: rgba(244, 238, 228, .86); max-width: 24ch; }
+
+/* ---------- SVOLTA ---------- */
+.v3-turn { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.v3-turn__clock { display: flex; align-items: center; gap: 16px; }
+.v3-turn__clock .num { font-size: clamp(84px, 26vw, 128px); color: var(--paper); }
+.v3-turn__ring { width: 58px; height: 58px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--cherry); color: #fff; box-shadow: 0 10px 30px rgba(232, 51, 74, .5); }
+.v3-turn__title { margin-top: 30px; font-size: clamp(40px, 11.6vw, 54px); line-height: .96; color: var(--paper); }
+.v3-turn__title .nx-mask { display: block; overflow: hidden; padding-bottom: .06em; }
+.v3-turn__title .nx-mask > span { display: block; }
+.v3-turn__sub { margin-top: 18px; font-size: 18px; line-height: 1.4; color: rgba(244, 238, 228, .72); }
+
+/* ---------- FUTURO 1: la stessa serata ---------- */
+.v3-moments { position: relative; display: grid; gap: 14px; margin-top: 22px; }
+.v3-moments::before { content: ""; position: absolute; left: 61px; top: 22px; bottom: 22px; width: 2px; background: linear-gradient(var(--cherry), var(--cherry-wash)); border-radius: 1px; }
+.v3-moments li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.v3-moments__t { width: 48px; flex: none; font-size: 22px; text-align: right; }
+.v3-moments__dot { position: relative; z-index: 1; width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--cherry); box-shadow: 0 0 0 4px var(--paper), 0 0 0 6px var(--cherry-wash); }
+.v3-moments__copy { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.v3-moments__copy b { font-size: 16.5px; line-height: 1.2; }
+.v3-moments__copy small { font-size: 13.5px; color: var(--mute); line-height: 1.3; }
+.v3-moment__plate { width: 52px; flex: none; }
+.v3-moment__loop { width: 52px; height: 52px; flex: none; border-radius: 16px; display: grid; place-items: center; background: var(--ink); color: var(--cherry); animation: v3-spin 2.4s linear infinite; }
+@keyframes v3-spin { to { transform: rotate(-360deg); } }
+.v3-steamy { position: relative; width: 58px; flex: none; }
+.v3-steamy .plate { width: 58px; }
+.v3-steamy i { position: absolute; bottom: 70%; width: 6px; height: 26px; border-radius: 50%; background: linear-gradient(to top, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0)); filter: blur(2px); opacity: 0; animation: v3-steam 2.4s ease-in-out infinite; }
+.v3-steamy i:nth-of-type(1) { left: 16px; }
+.v3-steamy i:nth-of-type(2) { left: 26px; animation-delay: .7s; }
+.v3-steamy i:nth-of-type(3) { left: 36px; animation-delay: 1.4s; }
+@keyframes v3-steam { 0% { transform: translateY(6px) scaleX(1); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateY(-22px) scaleX(2.2); opacity: 0; } }
+
+/* ---------- FUTURO 2: la chat ---------- */
+.v3-chat { margin-top: 14px; border-radius: 26px; background: var(--white); box-shadow: var(--shadow-2); overflow: hidden; }
+.v3-chat__head { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.v3-chat__head b { font-size: 14px; }
+.v3-chat__head small { font-size: 12.5px; color: var(--mute); }
+.v3-chat__body { display: flex; flex-direction: column; gap: 5px; min-height: 214px; padding: 12px 12px 14px; justify-content: flex-end; }
+.v3-msg { display: grid; justify-items: start; gap: 2px; max-width: 78%; }
+.v3-msg small { padding-left: 10px; font-size: 11.5px; font-weight: 700; color: var(--mute); }
+.v3-msg.is-me { align-self: flex-end; justify-items: end; }
+.v3-msg__text { padding: 7px 12px; border-radius: 18px 18px 18px 5px; background: var(--paper-2); font-size: 15px; font-weight: 600; line-height: 1.25; }
+.v3-msg.is-me .v3-msg__text { border-radius: 18px 18px 5px 18px; background: var(--cherry); color: #fff; }
+.v3-msg__photo { width: 104px; height: 80px; border-radius: 18px 18px 5px 18px; overflow: hidden; box-shadow: 0 6px 16px rgba(27, 19, 19, .18); }
+.v3-msg__photo img { width: 100%; height: 100%; object-fit: cover; }
+.v3-typing { display: inline-flex; gap: 4px; align-self: flex-start; padding: 11px 13px; border-radius: 18px; background: var(--paper-2); }
+.v3-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--mute); animation: v3-dot 1s infinite ease-in-out; }
+.v3-typing i:nth-child(2) { animation-delay: .15s; }
+.v3-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes v3-dot { 0%, 80%, 100% { transform: translateY(0); opacity: .4; } 40% { transform: translateY(-4px); opacity: 1; } }
+
+/* ---------- FUTURO 3: la carta che si gira ---------- */
+.v3-flip { display: block; width: 100%; margin-top: 24px; perspective: 1200px; text-align: left; }
+.v3-flip__inner { position: relative; height: 270px; transform-style: preserve-3d; }
+.v3-card { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 22px; border-radius: 28px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: var(--shadow-2); }
+.v3-card--front { background: var(--paper-2); color: var(--ink-2); }
+.v3-card--back { transform: rotateY(180deg); background: var(--ink); color: var(--paper); }
+.v3-card__tag { align-self: flex-start; padding: 5px 10px; border-radius: 99px; background: rgba(27, 19, 19, .08); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.v3-card--back .v3-card__tag { background: var(--cherry); color: #fff; }
+.v3-card > b { margin-top: 14px; font-size: 40px; line-height: .95; }
+.v3-card--front > b { color: var(--mute); }
+.v3-card dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: auto 0 0; }
+.v3-card dt { font-size: 54px; }
+.v3-card--back dt { color: var(--cherry); }
+.v3-card dd { margin: 6px 0 0; font-size: 13.5px; line-height: 1.25; opacity: .75; }
+.v3-card em { margin-top: 14px; font-size: 22px; }
+
+/* ---------- FUTURO 4: il barattolo ---------- */
+.v3-money__title { font-size: clamp(30px, 8.6vw, 40px); line-height: 1; }
+.v3-money__title .num { display: block; font-size: clamp(76px, 23vw, 110px); color: var(--cherry); line-height: .86; margin-bottom: 4px; }
+.v3-jar { position: relative; width: 150px; margin: 14px auto 0; }
+.v3-jar svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 16px 20px rgba(27, 19, 19, .16)); }
+.v3-jar__label { position: absolute; left: 50%; top: 52%; translate: -50% -50%; padding: 6px 10px; border-radius: 6px; background: var(--white); box-shadow: var(--shadow-1); font-family: var(--serif); font-size: 18px; white-space: nowrap; }
+
+/* ---------- IMPEGNO: la prima sera ---------- */
+.v3-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 22px; }
+.v3-day { display: grid; justify-items: center; gap: 6px; padding: 10px 0 12px; border-radius: 16px; background: var(--white); box-shadow: inset 0 0 0 1.5px var(--line); transition: background var(--quick), color var(--quick), box-shadow var(--quick); }
+.v3-day small { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); }
+.v3-day b { font-size: 30px; }
+.v3-day.on { background: var(--cherry); color: #fff; box-shadow: var(--shadow-cherry); }
+.v3-day.on small { color: rgba(255, 255, 255, .8); }
+.v3-cal { position: relative; min-height: 210px; margin-top: 26px; display: grid; place-items: center; }
+.v3-cal__card { position: relative; width: 100%; padding: 30px 22px 22px; border-radius: 22px; background: var(--white); box-shadow: var(--shadow-2); }
+.v3-cal__ring { position: absolute; top: -9px; width: 14px; height: 26px; border-radius: 7px; background: var(--ink); box-shadow: inset 0 -6px 0 rgba(255, 255, 255, .15); }
+.v3-cal__ring:nth-of-type(1) { left: 30%; }
+.v3-cal__ring:nth-of-type(2) { right: 30%; }
+.v3-cal__card small { font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--cherry); }
+.v3-cal__card > b { display: block; margin-top: 6px; font-size: clamp(48px, 14vw, 64px); line-height: .9; }
+.v3-cal__card p { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+.v3-cal__card p svg { flex: none; margin-top: 2px; color: var(--cherry); }
+.v3-cal__stamp { position: absolute; right: 14px; top: 22px; padding: 6px 10px; border: 2.5px solid var(--cherry); border-radius: 8px; color: var(--cherry); font-family: var(--serif); font-size: 22px; line-height: 1; }
+.v3-cal__empty { font-family: var(--serif); font-size: 22px; color: var(--mute); }
+
+/* ---------- PROVA 1: incolla ---------- */
+.v3-guide { margin-top: 16px; padding: 14px; border-radius: 22px; background: var(--white); box-shadow: var(--shadow-1); }
+.v3-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; padding: 4px; border-radius: 14px; background: var(--paper-2); }
+.v3-tabs button { height: 38px; border-radius: 10px; font-size: 14.5px; font-weight: 700; color: var(--mute); transition: background var(--quick), color var(--quick); }
+.v3-tabs button.on { background: var(--white); color: var(--ink); box-shadow: var(--shadow-1); }
+.v3-guide ol { display: grid; gap: 6px; }
+.v3-guide li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; font-size: 15px; font-weight: 600; }
+.v3-guide li .num { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: 15px; line-height: 1; }
+.v3-guide li svg { margin-left: auto; color: var(--mute); }
+.v3-paste { display: flex; align-items: center; gap: 10px; height: 60px; margin-top: 14px; padding: 0 8px 0 16px; border-radius: 18px; background: var(--white); box-shadow: inset 0 0 0 2px var(--line-2); color: var(--mute); transition: box-shadow var(--quick); }
+.v3-paste:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+.v3-paste.is-valid { box-shadow: inset 0 0 0 2px var(--cherry); color: var(--cherry); }
+.v3-paste input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; font-size: 16px; color: var(--ink); }
+.v3-paste__btn { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 14px; border-radius: 12px; background: var(--ink); color: var(--paper); font-size: 14.5px; font-weight: 700; }
+
+/* ---------- Il lavoro che si vede ---------- */
+.v3-build { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 40px; }
+.v3-build__ring { position: relative; width: 150px; height: 150px; }
+.v3-build__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.v3-build__track { fill: none; stroke: var(--paper-3); stroke-width: 8; }
+.v3-build__arc { fill: none; stroke: var(--cherry); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 327; transition: stroke-dashoffset .3s linear; }
+.v3-build__ring .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 46px; }
+.v3-build__title { margin-top: 22px; }
+.v3-build__rows { display: grid; gap: 10px; width: 100%; margin-top: 26px; text-align: left; }
+.v3-build__rows li { position: relative; display: grid; gap: 8px; padding: 14px 44px 14px 16px; border-radius: 18px; background: var(--white); box-shadow: var(--shadow-1); font-size: 15px; font-weight: 700; color: var(--faint); transition: color var(--quick); }
+.v3-build__rows li.is-on, .v3-build__rows li.is-done { color: var(--ink); }
+.v3-build__rows i { height: 5px; border-radius: 3px; background: var(--paper-2); overflow: hidden; }
+.v3-build__rows i b { display: block; height: 100%; background: var(--cherry); border-radius: 3px; }
+.v3-build__rows em { position: absolute; right: 14px; top: 14px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--cherry); color: #fff; }
+
+/* ---------- PROVA 2: la ricetta pronta ---------- */
+.v3-recipe { margin-top: 18px; border-radius: 28px; overflow: hidden; background: var(--white); box-shadow: var(--shadow-2); }
+.v3-recipe__img { position: relative; height: 170px; background: var(--paper-2); }
+.v3-recipe__img img { width: 100%; height: 100%; object-fit: cover; }
+.v3-recipe__stamp { position: absolute; right: 14px; bottom: -16px; padding: 8px 14px; border-radius: 10px; background: var(--cherry); color: #fff; font-family: var(--serif); font-size: 22px; line-height: 1; box-shadow: var(--shadow-cherry); }
+.v3-recipe__body { padding: 18px 18px 16px; }
+.v3-recipe__body > small { font-size: 13px; font-weight: 700; color: var(--mute); }
+.v3-recipe__body > b { display: block; margin-top: 4px; font-size: 28px; line-height: 1; }
+.v3-recipe__meta { display: flex; gap: 16px; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--mute); }
+.v3-recipe__meta .num { font-size: 22px; color: var(--ink); margin-right: 3px; }
+.v3-recipe__ing { display: grid; margin-top: 12px; border-top: 1.5px solid var(--ink); }
+.v3-recipe__ing li { display: flex; align-items: center; gap: 8px; height: 36px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.v3-recipe__ing li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v3-recipe__ing li i { flex: 1; }
+.v3-recipe__ing li b { flex: none; font-weight: 700; }
+.v3-recipe__ing li.is-more { color: var(--cherry); font-weight: 700; border-bottom: 0; }
+.v3 .flow__cta .v3-try { margin-bottom: 10px; }
+
+/* ---------- Account ---------- */
+.v3-chip { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; padding: 10px 14px 10px 10px; border-radius: 20px; background: var(--paper); }
+.v3-chip .plate { width: 50px; flex: none; }
+.v3-chip > span:nth-child(2) { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.v3-chip b { font-size: 15.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v3-chip small { font-size: 13px; color: var(--mute); }
+.v3-chip > svg { color: var(--cherry); }
+.v3-account .nx-lead { margin: 10px 0 22px; }
+
+@media (max-height: 720px) {
+  .v3-phone { height: 200px; }
+  .v3-pile__cell { height: 54px; }
+  .v3-flip__inner { height: 236px; }
+  .v3-chat__body { min-height: 180px; }
+  .v3-msg small { display: none; }
+  .v3-moments { gap: 8px; margin-top: 14px; }
+  .v3-cal { min-height: 180px; }
+}

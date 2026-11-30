@@ -12,6 +12,12 @@ export type Funnel = {
   url?: string;
   recipe?: Recipe;
   demo?: boolean;
+  // Onboarding v3 (in prova, /app/start-v3): le risposte emotive che tornano nel paywall.
+  evening?: 'rarely' | 'some' | 'most';
+  feel?: string;
+  cookFor?: 'partner' | 'friends' | 'family' | 'me';
+  spendOn?: string;
+  firstNight?: string; // YYYY-MM-DD
 };
 
 export const DEFAULT_FUNNEL: Funnel = { saved: 50, cooked: 1, blockers: [], household: 2, nights: 3, takeout: 2 };

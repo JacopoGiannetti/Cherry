@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Redirect, useLocation } from 'wouter';
 import '../../styles/paywall.css';
@@ -10,6 +10,10 @@ import { useSession } from '../../lib/store';
 import { journey, journeyId } from '../../lib/journey';
 import { signOut } from '../../lib/firebase';
 import { isPreview } from '../../lib/preview';
+
+// Onboarding v3 (in prova): paywall con la ricetta, la sera e i numeri dell'utente. Solo in anteprima con ?v3.
+const PaywallHero = lazy(() => import('../../components/PaywallHero').then((m) => ({ default: m.PaywallHero })));
+const v3Cta = () => import('../../components/PaywallHero').then((m) => m.paywallCta());
 
 // Paywall rigido. In cima l'immagine fatta e finita (titolo e telefoni con l'app vera,
 // public/assets/paywall/phones.jpg), poi i due piani affiancati e un bottone.
@@ -37,6 +41,9 @@ export function Join() {
   // In sviluppo, o con l'anteprima accesa (lib/preview.ts): /app/join?preview mostra il paywall
   // anche senza account e anche a chi è già abbonato (che però non può pagare due volte).
   const devPreview = (import.meta.env.DEV || isPreview()) && new URLSearchParams(location.search).has('preview');
+  const v3 = (import.meta.env.DEV || isPreview()) && new URLSearchParams(location.search).has('v3');
+  const [v3Label, setV3Label] = useState<string | null>(null);
+  useEffect(() => { if (v3) void v3Cta().then(setV3Label); }, [v3]);
   useEffect(() => { getPlans().then((r) => setPlans(r.plans)).catch(() => setPlans([])); }, []);
   useEffect(() => { if (entitled && !devPreview) navigate('/'); }, [entitled]);
   useEffect(() => { if (user) void journey('paywall', { canceled: canceled || undefined }); }, [!!user]);
@@ -137,9 +144,11 @@ export function Join() {
         {user && <button className="pw__out" onClick={() => signOut()}>Not {first || 'you'}?</button>}
       </header>
 
-      <motion.div className="pw__phones" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 80, damping: 16, delay: 0.15 }}>
-        <img src="/assets/paywall/phones.jpg" alt="Always know what to eat. Meal planning just got unfairly easy." />
-      </motion.div>
+      {v3 ? <Suspense fallback={<div className="pwh" />}><PaywallHero /></Suspense> : (
+        <motion.div className="pw__phones" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 80, damping: 16, delay: 0.15 }}>
+          <img src="/assets/paywall/phones.jpg" alt="Always know what to eat. Meal planning just got unfairly easy." />
+        </motion.div>
+      )}
 
       <section className="pw__body">
         {canceled && <p className="pw__note">Nothing was charged. Pick a plan whenever you're ready.</p>}
@@ -170,7 +179,7 @@ export function Join() {
         <p className="pw__cancel"><Icon name="check" size={15} stroke={3} /> Cancel anytime. No hidden fees.</p>
 
         <button className={`btn btn--ink btn--block btn--xl pw__cta ${busy ? 'is-busy' : ''}`} onClick={checkout} disabled={!selected}>
-          {busy ? 'Opening secure checkout' : selected?.trialDays ? `Start ${selected.trialDays} days free` : 'Start today'}
+          {busy ? 'Opening secure checkout' : selected?.trialDays ? `Start ${selected.trialDays} days free` : v3 && v3Label ? v3Label : 'Start today'}
         </button>
         {error && <p className="err" role="alert">{error}</p>}
 

@@ -32,6 +32,8 @@ import { used } from '../lib/usage';
 import { isPreview } from '../lib/preview';
 
 // L'onboarding (dal 26 nov 2026). Quello di prima resta in screens/Onboarding.tsx, non più collegato.
+// Onboarding v3, in prova: solo con la chiave d'anteprima (lib/preview.ts), altrimenti rimanda a /start.
+const OnboardingV3 = lazy(() => import('./screens/OnboardingV3').then((m) => ({ default: m.OnboardingV3 })));
 const OnboardingNext = lazy(() => import('./screens/OnboardingNext').then((m) => ({ default: m.OnboardingNext })));
 
 document.body.classList.add('is-app');
@@ -122,6 +124,7 @@ function App() {
         <Switch>
           <Route path="/start"><Suspense fallback={<Boot />}><OnboardingNext /></Suspense></Route>
           <Route path="/start-next"><Redirect to="/start" /></Route>
+          <Route path="/start-v3"><Suspense fallback={<Boot />}><OnboardingV3 /></Suspense></Route>
           <Route path="/signin"><SignIn /></Route>
           <Route path="/l/:id">{(p) => <SharedList id={p.id} />}</Route>
           <Route path="/join"><Join /></Route>

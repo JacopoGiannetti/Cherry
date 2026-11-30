@@ -41,17 +41,17 @@ type Step = typeof ALL[number];
 const MIRROR: Step[] = ['saved', 'cooked', 'reveal'];
 const DARK: Step[] = ['hello', 'reveal'];
 const DEMO: Partial<Funnel> = { recipe: demo as unknown as Recipe, url: DEMO_URL, demo: true };
-type Set = (patch: Partial<Funnel> | ((f: Funnel) => Partial<Funnel>)) => void;
-type Question = 'saved' | 'cooked' | 'nights' | 'household' | 'takeout';
-type Picked = Partial<Record<Question, boolean>>;
-type Pick = (k: Question) => void;
+export type Set = (patch: Partial<Funnel> | ((f: Funnel) => Partial<Funnel>)) => void;
+export type Question = 'saved' | 'cooked' | 'nights' | 'household' | 'takeout';
+export type Picked = Partial<Record<Question, boolean>>;
+export type Pick = (k: Question) => void;
 const EASE = [0.2, 0.8, 0.2, 1] as const;
 
 const SAVED_STOPS = [10, 20, 30, 50, 75, 100, 150, 200, 300, 500];
 const SAVED_PILE = [4, 7, 10, 14, 18, 22, 27, 31, 36, 40];
 const savedLabel = (n: number) => (n >= 300 ? 'A full-blown archive.' : n >= 100 ? 'A serious collection.' : n >= 30 ? 'A healthy habit.' : 'Just getting started.');
 
-const BLOCKERS = [
+export const BLOCKERS = [
   { id: 'rewind', label: 'I keep rewinding with messy hands', fix: 'On TikTok videos every step loops by itself. Hands stay in the bowl.' },
   { id: 'fast', label: 'The video goes way too fast', fix: 'One step at a time. It waits for you.' },
   { id: 'amounts', label: 'Amounts are missing or buried in comments', fix: 'Every ingredient written out, with amounts.' },
@@ -64,7 +64,7 @@ function answersOf(f: Funnel) {
 }
 
 /** Un numero che sale fino al suo valore, una volta. */
-function useCount(to: number, ms = 900) {
+export function useCount(to: number, ms = 900) {
   const [v, setV] = useState(0);
   useEffect(() => {
     let raf = 0;
@@ -195,7 +195,7 @@ export function OnboardingNext() {
 
 // ---------- Pezzi comuni ----------
 
-function Head({ kicker, children }: { kicker: string; children: React.ReactNode }) {
+export function Head({ kicker, children }: { kicker: string; children: React.ReactNode }) {
   return (
     <>
       <p className="eyebrow flow__kicker">{kicker}</p>
@@ -204,7 +204,7 @@ function Head({ kicker, children }: { kicker: string; children: React.ReactNode 
   );
 }
 
-function Cta({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
+export function Cta({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
     <div className="flow__cta">
       <button className="btn btn--cherry btn--block" onClick={onClick} disabled={disabled}>{children}</button>
@@ -213,7 +213,7 @@ function Cta({ children, onClick, disabled }: { children: React.ReactNode; onCli
 }
 
 /** `empty`: nessuna risposta ancora. Il primo tocco su − dà il minimo, su + dà 1. */
-function Stepper({ value, min, max, onChange, label, empty }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string; empty?: boolean }) {
+export function Stepper({ value, min, max, onChange, label, empty }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string; empty?: boolean }) {
   const bump = (n: number) => {
     navigator.vibrate?.(6);
     onChange(empty ? (n < 0 ? min : Math.max(min, 1)) : Math.max(min, Math.min(max, value + n)));
@@ -234,7 +234,7 @@ function Stepper({ value, min, max, onChange, label, empty }: { value: number; m
 }
 
 // 1 ---------- La presentazione
-function Hello({ onNext }: { onNext: () => void }) {
+export function Hello({ onNext }: { onNext: () => void }) {
   const line = (text: React.ReactNode, delay: number) => (
     <span className="nx-mask"><motion.span initial={{ y: '112%' }} animate={{ y: 0 }} transition={{ duration: 0.8, delay, ease: EASE }}>{text}</motion.span></span>
   );
@@ -261,7 +261,7 @@ function Hello({ onNext }: { onNext: () => void }) {
 }
 
 // 2·3·4 ---------- Lo specchio: la scatola "Someday" (components/Scenes), tre momenti
-function Mirror({ phase, f, set, picked, pick, onNext }: { phase: 'saved' | 'cooked' | 'reveal'; f: Funnel; set: Set; picked: Picked; pick: Pick; onNext: () => void }) {
+export function Mirror({ phase, f, set, picked, pick, onNext }: { phase: 'saved' | 'cooked' | 'reveal'; f: Funnel; set: Set; picked: Picked; pick: Pick; onNext: () => void }) {
   const idx = Math.max(0, SAVED_STOPS.indexOf(f.saved));
   const d = derive(f);
   const waiting = (phase === 'saved' && !picked.saved) || (phase === 'cooked' && !picked.cooked);
@@ -406,7 +406,7 @@ function Magic({ f, onCook, onNext }: { f: Funnel; onCook: () => void; onNext: (
 }
 
 // 7 ---------- L'impegno: quante sere, sette posti a tavola
-function Nights({ f, set, picked, pick, onNext }: { f: Funnel; set: Set; picked: Picked; pick: Pick; onNext: () => void }) {
+export function Nights({ f, set, picked, pick, onNext }: { f: Funnel; set: Set; picked: Picked; pick: Pick; onNext: () => void }) {
   const n = picked.nights ? f.nights : 0;
   const choose = (k: number) => { navigator.vibrate?.(6); pick('nights'); set({ nights: k }); };
   return (
@@ -439,7 +439,7 @@ function Nights({ f, set, picked, pick, onNext }: { f: Funnel; set: Set; picked:
 // 8 ---------- Il costo di oggi: lo scontrino
 const TAB = ['Delivery', 'Drive-thru', 'Pizza night', '"Just grabbing something"', 'Delivery, again', 'Late-night order', 'Sunday takeout'];
 
-function Receipt({ f, set, picked, pick, onNext }: { f: Funnel; set: Set; picked: Picked; pick: Pick; onNext: () => void }) {
+export function Receipt({ f, set, picked, pick, onNext }: { f: Funnel; set: Set; picked: Picked; pick: Pick; onNext: () => void }) {
   const per = f.household * TAKEOUT_USD;
   const takeout = picked.takeout ? f.takeout : 0;
   const month = Math.round((takeout * 4.3 * per) / 5) * 5;
@@ -492,7 +492,7 @@ function curve(pts: [number, number][]) {
   }).join(' ');
 }
 
-function Chart({ f, onNext }: { f: Funnel; onNext: () => void }) {
+export function Chart({ f, onNext }: { f: Funnel; onNext: () => void }) {
   const d = derive(f);
   const money = d.swapped > 0 && d.monthly > 0;
   const goal = Math.round(f.nights * 4.3);
@@ -567,7 +567,7 @@ function Gain({ n, plus }: { n: number; plus: boolean }) {
 }
 
 // 10 ---------- Chi c'è dietro: una nota firmata dal team
-function Proof({ onNext }: { onNext: () => void }) {
+export function Proof({ onNext }: { onNext: () => void }) {
   return (
     <>
       <Head kicker="From our first testers">They saved it. <em>Then they cooked it.</em></Head>
@@ -577,7 +577,7 @@ function Proof({ onNext }: { onNext: () => void }) {
   );
 }
 
-function Team({ onNext }: { onNext: () => void }) {
+export function Team({ onNext }: { onNext: () => void }) {
   const rules = ['Made for cooking, not for scrolling.', 'Creators always get the credit.', 'Your cookbook, on every device you own.'];
   return (
     <>
