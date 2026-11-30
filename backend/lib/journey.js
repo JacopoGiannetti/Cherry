@@ -13,7 +13,9 @@ const { db, FieldValue } = require('./firebase');
 const STEPS_NOW = ['hello', 'saved', 'cooked', 'reveal', 'blockers', 'magic', 'nights', 'receipt', 'chart', 'proof', 'team', 'account'];
 // I passi di prima restano validi: servono a leggere i percorsi già scritti.
 const STEPS = [...new Set([...STEPS_NOW, 'fix', 'table', 'takeout', 'math', 'paste', 'ready'])];
-const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'paid', 'pixel', 'consent']);
+// offer / offer_checkout: l'offerta di abbandono del paywall (vista, e premuto il bottone).
+const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'paid', 'pixel', 'consent', 'offer', 'offer_checkout']);
+const OFFER_WHY = new Set(['back', 'canceled', 'comeback']);
 const PIXEL = new Set(['PageView', 'CompleteRegistration', 'InitiateCheckout', 'Purchase', 'Subscribe']);
 const BLOCKERS = new Set(['rewind', 'fast', 'amounts', 'lost', 'shopping']);
 
@@ -66,6 +68,7 @@ async function record({ fid, event, data, ctx, test, uid, country, ab }) {
     const answers = cleanAnswers(data.answers);
     if (answers && Object.keys(answers).length) patch.answers = answers;
     if (event === 'checkout' && ['yearly', 'monthly'].includes(data.plan)) patch.plan = data.plan;
+    if (event === 'offer' && !cur.offer) patch.offer = { why: OFFER_WHY.has(data.why) ? data.why : 'other', at: now };
     if (event === 'paid') patch.paid = clean({ plan: str(data.plan, 10), value: num(data.value, 0, 10000), currency: str(data.currency, 3), at: cur.paid?.at || now });
     if (event === 'pixel' && PIXEL.has(data.name)) {
       patch.pixel = { [data.name]: { first: cur.pixel?.[data.name]?.first || now, n: FieldValue.increment(1) } };
@@ -77,11 +80,11 @@ async function record({ fid, event, data, ctx, test, uid, country, ab }) {
 }
 
 /** Dal webhook di Stripe: il pagamento arriva sul percorso anche se il browser non torna. */
-async function markPaid(fid, { plan, value, currency, uid, live }) {
+async function markPaid(fid, { plan, value, currency, uid, live, offer, offerFrom }) {
   if (!/^[a-z0-9]{10,40}$/.test(String(fid || ''))) return;
   const now = Date.now();
   await db().doc(`journeys/${fid}`).set({
-    steps: { paid: now }, paid: clean({ plan, value, currency, at: now, live }), ...(uid ? { uid } : {}), updatedAt: now,
+    steps: { paid: now }, paid: clean({ plan, value, currency, at: now, live, offer: offer ? str(offer, 20) : undefined, offerFrom: offerFrom ? str(offerFrom, 10) : undefined }), ...(uid ? { uid } : {}), updatedAt: now,
   }, { merge: true }).catch((e) => console.warn('[journey] paid:', e.message));
 }
 

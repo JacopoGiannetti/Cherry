@@ -592,7 +592,7 @@ async function stripeWebhook(req, res) {
         amount: (obj.amount_total || 0) / 100, currency: obj.currency, live: !!obj.livemode, ts: (obj.created || 0) * 1000 || Date.now(),
         source: obj.metadata?.meta_fbc ? 'meta_click' : null,
       }, obj.livemode ? { sessionId: obj.id } : null);
-      if (obj.metadata?.fid) journeyLog.markPaid(obj.metadata.fid, { plan: obj.metadata?.plan, value: (obj.amount_total || 0) / 100, currency: obj.currency, uid: obj.client_reference_id, live: !!obj.livemode });
+      if (obj.metadata?.fid) journeyLog.markPaid(obj.metadata.fid, { plan: obj.metadata?.plan, value: (obj.amount_total || 0) / 100, currency: obj.currency, uid: obj.client_reference_id, live: !!obj.livemode, offer: obj.metadata?.offer, offerFrom: obj.metadata?.offerFrom });
     } else if (event.type === 'invoice.paid' && obj.billing_reason === 'subscription_cycle') {
       // I rinnovi (se l'endpoint del webhook su Stripe li manda).
       const uid = obj.subscription_details?.metadata?.uid || obj.parent?.subscription_details?.metadata?.uid || null;
