@@ -1,7 +1,7 @@
 // L'email con l'offerta a chi ha fatto l'account e non ha pagato.
 //
 // Un'ora dopo la registrazione (users/{uid}.onboardedWebAt) parte UNA email: l'annuale
-// a $24.99 invece del listino, per sempre finché resta abbonato; l'offerta vale 48 ore. Il bottone porta a GET /mail/offer?t=…, che
+// a $19.99 invece del listino (dal 30 nov 2026; prima $24.99), per sempre finché resta abbonato; l'offerta vale 48 ore. Il bottone porta a GET /mail/offer?t=…, che
 // apre Stripe Checkout con lo sconto già messo: niente login, niente codice da copiare.
 //
 // Regole:
@@ -24,9 +24,11 @@ const COUNTRIES = new Set(['US']);
 const DELAY_MS = 60 * 60 * 1000;  // quanto dopo la registrazione
 const WINDOW_MS = 24 * 60 * 60 * 1000; // chi si è registrato più di un giorno fa non la riceve più
 const VALID_MS = 48 * 60 * 60 * 1000;  // quanto vale l'offerta
-const OFFER_CENTS = 2499;
-const COUPON_ID = 'cherry-yearly-2499';
-const OFFER = 'yearly-2499';
+// Lo stesso prezzo vale per l'email e per l'offerta che compare nel paywall quando uno se ne va.
+const OFFER_CENTS = 1999;
+// L'id dello sconto porta anche quanto toglie: se cambia il listino ne nasce uno nuovo da solo.
+const couponId = (off) => `cherry-yearly-1999-off${off}`;
+const OFFER = 'yearly-1999';
 
 // Aperture e clic si leggono in dashboard (Cherry → Email offerta): a ogni invio ripartono da zero.
 const FRESH = { offerOpenedAt: FieldValue.delete(), offerOpens: FieldValue.delete(), offerClickedAt: FieldValue.delete(), offerClicks: FieldValue.delete(), offerCheckoutAt: FieldValue.delete() };
@@ -75,24 +77,27 @@ async function yearlyPrice() {
   return yearly.value;
 }
 
-/** Lo sconto su Stripe: si crea da solo la prima volta ($24.99 l'anno, a ogni rinnovo, finché resta abbonato). */
+/** Lo sconto su Stripe: si crea da solo la prima volta ($19.99 l'anno, a ogni rinnovo, finché resta abbonato). */
 async function ensureCoupon() {
   const price = await yearlyPrice();
   const off = price.cents - OFFER_CENTS;
   if (off <= 0) throw new Error('il listino annuale è già sotto il prezzo dell’offerta');
+  const id = couponId(off);
   try {
-    const c = await stripe().coupons.retrieve(COUPON_ID);
-    if (c.amount_off !== off || c.currency !== price.currency) throw new Error(`lo sconto ${COUPON_ID} su Stripe non porta più l’annuale a $24.99: va ricreato`);
-    return COUPON_ID;
+    const c = await stripe().coupons.retrieve(id);
+    if (c.amount_off !== off || c.currency !== price.currency) throw new Error(`lo sconto ${id} su Stripe non porta l’annuale a ${usd(OFFER_CENTS)}`);
+    return id;
   } catch (e) {
     if (e.code !== 'resource_missing') throw e;
   }
-  await stripe().coupons.create({ id: COUPON_ID, name: 'Welcome offer: $24.99 a year', amount_off: off, currency: price.currency, duration: 'forever' });
-  return COUPON_ID;
+  await stripe().coupons.create({ id, name: `One-time offer: ${usd(OFFER_CENTS)} a year`, amount_off: off, currency: price.currency, duration: 'forever' });
+  return id;
 }
 
-/** Apre il checkout dell'offerta per quell'account. Ritorna l'indirizzo dove mandarlo. */
-async function offerCheckoutUrl(uid) {
+/** Apre il checkout dell'offerta per quell'account. Ritorna l'indirizzo dove mandarlo.
+ *  from: 'mail' (il bottone dell'email) o 'paywall' (l'offerta che compare nel paywall);
+ *  extra: metadati in più sulla sessione (percorso e dati per l'API Conversions di Meta). */
+async function offerCheckoutUrl(uid, { from = 'mail', extra = {} } = {}) {
   const ref = db().doc(`users/${uid}`);
   const user = (await ref.get()).data();
   if (!user) return `${keys.web.appUrl}/app/start`;
@@ -112,12 +117,13 @@ async function offerCheckoutUrl(uid) {
     client_reference_id: uid,
     line_items: [{ price: keys.stripe.priceYearly, quantity: 1 }],
     discounts: [{ coupon }],
-    subscription_data: { metadata: { uid, offer: OFFER } },
-    metadata: { uid, plan: 'yearly', offer: OFFER },
+    subscription_data: { metadata: { uid, offer: OFFER, offerFrom: from } },
+    metadata: { ...extra, uid, plan: 'yearly', offer: OFFER, offerFrom: from },
     success_url: `${keys.web.appUrl}/app/welcome?session={CHECKOUT_SESSION_ID}`,
     cancel_url: `${keys.web.appUrl}/app/join?canceled=1`,
   });
-  ref.set({ mail: { offerCheckoutAt: FieldValue.serverTimestamp() } }, { merge: true }).catch(() => {});
+  if (from === 'mail') ref.set({ mail: { offerCheckoutAt: FieldValue.serverTimestamp() } }, { merge: true }).catch(() => {});
+  else ref.set({ paywallOffer: { checkoutAt: FieldValue.serverTimestamp() } }, { merge: true }).catch(() => {});
   return session.url;
 }
 
@@ -265,4 +271,4 @@ function start() {
   setInterval(run, (MODE === 'test' ? 1 : 5) * 60 * 1000).unref();
 }
 
-module.exports = { start, tick, render, mark, offerToken, readOfferToken, openToken, readOpenToken, unsubToken, readUnsubToken, offerCheckoutUrl, OFFER_CENTS };
+module.exports = { start, tick, render, mark, offerToken, readOfferToken, openToken, readOpenToken, unsubToken, readUnsubToken, offerCheckoutUrl, yearlyPrice, OFFER_CENTS, VALID_MS };

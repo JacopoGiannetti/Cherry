@@ -47,3 +47,20 @@
   .pw__title { font-size: clamp(38px, 10.6vw, 52px); }
 }
 @media (min-width: 640px) { .pw { padding-top: 28px; } }
+
+/* Offerta di abbandono: un foglio che sale dal basso sopra il paywall. */
+.pwo { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(27, 19, 19, .55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.pwo__sheet { width: 100%; max-width: 560px; display: grid; justify-items: center; gap: 12px; padding: 30px 22px calc(20px + var(--safe-b)); border-radius: 30px 30px 0 0; background: var(--pw-bg, #FEFEFE); text-align: center; box-shadow: 0 -20px 50px rgba(27, 19, 19, .25); }
+.pwo__pill { height: 26px; padding: 0 12px; border-radius: 13px; background: var(--cherry); color: var(--white); font-size: 12px; font-weight: 800; letter-spacing: .08em; line-height: 26px; text-transform: uppercase; }
+.pwo__title { margin: 4px 0 0; font-size: clamp(28px, 8vw, 36px); line-height: 1.05; color: var(--ink); }
+.pwo__title em { color: var(--cherry); font-style: italic; white-space: nowrap; }
+.pwo__price { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; color: var(--ink); }
+.pwo__price s { font-size: 20px; color: var(--faint); }
+.pwo__price b { font-size: 48px; font-weight: 800; letter-spacing: -.02em; }
+.pwo__price span { font-size: 17px; color: var(--muted, #6b5f5f); }
+.pwo__sub { margin: 0; max-width: 30ch; font-size: 15.5px; color: var(--muted, #6b5f5f); }
+.pwo__timer { margin: 4px 0 6px; font-size: 14px; color: var(--muted, #6b5f5f); }
+.pwo__timer b { color: var(--cherry); font-weight: 800; }
+.pwo__cta { height: 62px; font-size: 18px; box-shadow: 0 14px 30px rgba(27, 19, 19, .25); }
+.pwo__fine { margin: 0; font-size: 13px; color: var(--faint); }
+.pwo__no { margin-top: 2px; padding: 8px 14px; background: none; border: 0; font: inherit; font-size: 15px; color: var(--muted, #6b5f5f); text-decoration: underline; cursor: pointer; }

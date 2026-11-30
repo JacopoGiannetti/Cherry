@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Redirect, useLocation } from 'wouter';
 import '../../styles/paywall.css';
 import { Icon } from '../../components/Icon';
-import { getPlans, money, startCheckout, type Plan } from '../../lib/api';
+import { getPaywallOffer, getPlans, money, startCheckout, startOfferCheckout, type Plan, type PaywallOffer } from '../../lib/api';
 import { perMonth as monthOf, savePct } from '../../lib/plans';
 import { eventId, metaForServer, track } from '../../lib/meta';
 import { useSession } from '../../lib/store';
@@ -16,6 +16,13 @@ import { isPreview } from '../../lib/preview';
 // Pagamento su Stripe Checkout (Apple Pay e Google Pay inclusi).
 
 const EASE = [0.2, 0.8, 0.2, 1] as const;
+
+// L'offerta compare quando uno dice "no" al paywall: torna indietro, esce da Stripe senza
+// pagare, o riapre Cherry almeno 30 minuti dopo aver visto il paywall. Una volta sola a persona
+// (il server la fa partire e la tiene valida 48 ore).
+const SEEN_KEY = 'cherry.paywallSeenAt';
+const COMEBACK_MS = 30 * 60 * 1000;
+const seenAt = () => { try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; } };
 
 export function Join() {
   const { user, entitled, ready } = useSession();
@@ -33,6 +40,43 @@ export function Join() {
   useEffect(() => { getPlans().then((r) => setPlans(r.plans)).catch(() => setPlans([])); }, []);
   useEffect(() => { if (entitled && !devPreview) navigate('/'); }, [entitled]);
   useEffect(() => { if (user) void journey('paywall', { canceled: canceled || undefined }); }, [!!user]);
+
+  // ---- Offerta di abbandono ----
+  const [offer, setOffer] = useState<PaywallOffer | null>(null);
+  const [showOffer, setShowOffer] = useState(false);
+  const forceOffer = devPreview && new URLSearchParams(location.search).has('offer');
+  const armed = useRef(false);
+  const openOffer = async (why: 'back' | 'canceled' | 'comeback') => {
+    if (showOffer) return;
+    if (forceOffer) { setShowOffer(true); return; }
+    if (!user || entitled) return;
+    const o = await getPaywallOffer(true).catch(() => null);
+    if (!o?.available) return;
+    setOffer(o);
+    setShowOffer(true);
+    void journey('offer', { why });
+  };
+  const openRef = useRef(openOffer);
+  openRef.current = openOffer;
+  useEffect(() => {
+    if ((!user && !forceOffer) || armed.current) return;
+    armed.current = true;
+    // Torna dopo almeno mezz'ora, o esce da Stripe senza pagare: l'offerta subito.
+    const before = seenAt();
+    if (forceOffer) setShowOffer(true);
+    else if (canceled) void openOffer('canceled');
+    else if (before && Date.now() - before > COMEBACK_MS) void openOffer('comeback');
+    try { if (!before) localStorage.setItem(SEEN_KEY, String(Date.now())); } catch { /* niente storage: pazienza */ }
+    // Indietro (tasto o swipe): una voce in più nella cronologia con lo stesso indirizzo,
+    // così il primo "indietro" resta qui e apre l'offerta; il secondo esce davvero.
+    history.pushState({ cherryOffer: 1 }, '', location.href);
+  }, [!!user]);
+  useEffect(() => {
+    let done = false;
+    const onBack = () => { if (done || !armed.current) return; done = true; void openRef.current('back'); };
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, []);
   // Il paywall è bianco (come la foto dei telefoni): la barra del browser e lo sfondo lo seguono.
   useEffect(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#FEFEFE');
@@ -59,6 +103,22 @@ export function Join() {
       void journey('checkout', { plan: choice });
       if (selected) void track('InitiateCheckout', { value: selected.amount, currency: (selected.currency || 'usd').toUpperCase(), content_name: `Cherry ${choice}`, num_items: 1 }, id);
       const { url } = await startCheckout(choice, await metaForServer(id), journeyId());
+      location.href = url;
+    } catch (e: any) {
+      setError(e.message || 'Checkout is not available right now.');
+      setBusy(false);
+    }
+  };
+
+  const claimOffer = async () => {
+    if (entitled || forceOffer) { setError('Preview: checkout is off here.'); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      const id = eventId('ic');
+      void journey('offer_checkout');
+      if (offer?.offerCents) void track('InitiateCheckout', { value: offer.offerCents / 100, currency: (offer.currency || 'usd').toUpperCase(), content_name: 'Cherry yearly offer', num_items: 1 }, id);
+      const { url } = await startOfferCheckout(await metaForServer(id), journeyId());
       location.href = url;
     } catch (e: any) {
       setError(e.message || 'Checkout is not available right now.');
@@ -117,6 +177,56 @@ export function Join() {
         <p className="pw__fine">{fine}</p>
         <p className="pw__links"><Icon name="lock" size={12} /> Secure checkout by Stripe · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
       </section>
+
+      <AnimatePresence>
+        {showOffer && (
+          <OfferSheet
+            listCents={offer?.listCents ?? Math.round((yearly?.amount ?? 29.99) * 100)}
+            offerCents={offer?.offerCents ?? 1999}
+            currency={offer?.currency ?? yearly?.currency ?? 'usd'}
+            endsAt={offer?.endsAt ?? Date.now() + 48 * 3600e3}
+            busy={busy}
+            error={error}
+            onClaim={claimOffer}
+            onClose={() => { setShowOffer(false); setError(null); }}
+          />
+        )}
+      </AnimatePresence>
     </div>
+  );
+}
+
+/** Il foglio dell'offerta: il prezzo di prima barrato, quello nuovo grande, quanto viene al mese,
+ *  il tempo che resta, un bottone. "No thanks" torna al paywall normale. */
+function OfferSheet({ listCents, offerCents, currency, endsAt, busy, error, onClaim, onClose }: {
+  listCents: number; offerCents: number; currency: string; endsAt: number; busy: boolean; error: string | null; onClaim: () => void; onClose: () => void;
+}) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const left = Math.max(0, endsAt - now);
+  const hh = Math.floor(left / 3600e3), mm = Math.floor((left % 3600e3) / 60e3), ss = Math.floor((left % 60e3) / 1e3);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const pct = Math.round((1 - offerCents / listCents) * 100);
+  const month = Math.floor((offerCents / 12)) / 100;
+  return (
+    <motion.div className="pwo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+      <motion.div className="pwo__sheet" role="dialog" aria-modal="true" aria-label="One-time offer"
+        initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
+        <span className="pwo__pill">One-time offer</span>
+        <h2 className="display pwo__title">Wait. Here's <em>{pct}% off</em>, just for you.</h2>
+        <div className="pwo__price">
+          <s className="num">{money(listCents / 100, currency)}</s>
+          <b className="num">{money(offerCents / 100, currency)}</b><span>/year</span>
+        </div>
+        <p className="pwo__sub">That's {money(month, currency)} a month, at this price for as long as you stay.</p>
+        <p className="pwo__timer">Offer ends in <b className="num">{pad(hh)}:{pad(mm)}:{pad(ss)}</b></p>
+        <button className={`btn btn--ink btn--block btn--xl pwo__cta ${busy ? 'is-busy' : ''}`} onClick={onClaim} disabled={busy || left === 0}>
+          {busy ? 'Opening secure checkout' : 'Claim my offer'}
+        </button>
+        {error && <p className="err" role="alert">{error}</p>}
+        <p className="pwo__fine">Billed {money(offerCents / 100, currency)} per year. Cancel anytime.</p>
+        <button className="pwo__no" onClick={onClose}>No thanks</button>
+      </motion.div>
+    </motion.div>
   );
 }

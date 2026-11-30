@@ -315,6 +315,52 @@ router.post('/event', express.json({ limit: '1kb' }), (req, res) => {
 });
 
 // ---------- Abbonamento (Stripe) ----------
+// ---------- Offerta del paywall ----------
+// Chi se ne va dal paywall (indietro, esce da Stripe senza pagare, o torna dopo un po')
+// vede una volta l'annuale scontato: lo stesso prezzo e lo stesso sconto Stripe dell'email.
+// Vale 48 ore da quando compare la prima volta (users/{uid}.paywallOffer.shownAt).
+const offerMail = require('../lib/offer-mail');
+router.post('/paywall-offer', express.json(), async (req, res) => {
+  try {
+    const ref = db().doc(`users/${req.uid}`);
+    const user = (await ref.get()).data() || {};
+    if (isEntitled(user)) return res.json({ available: false });
+    const list = await offerMail.yearlyPrice();
+    if (list.cents <= offerMail.OFFER_CENTS) return res.json({ available: false });
+    const shownAt = user.paywallOffer?.shownAt?.toMillis?.() || null;
+    if (shownAt && Date.now() - shownAt > offerMail.VALID_MS) return res.json({ available: false, expired: true });
+    let at = shownAt;
+    if (!at && (req.body || {}).show) {
+      at = Date.now();
+      await ref.set({ paywallOffer: { shownAt: FieldValue.serverTimestamp() } }, { merge: true });
+    }
+    res.json({ available: true, listCents: list.cents, offerCents: offerMail.OFFER_CENTS, currency: list.currency, endsAt: at ? at + offerMail.VALID_MS : null });
+  } catch (e) {
+    console.error('[paywall-offer]', e.message);
+    res.json({ available: false });
+  }
+});
+
+router.post('/checkout/offer', express.json(), async (req, res) => {
+  try {
+    const ref = db().doc(`users/${req.uid}`);
+    const user = (await ref.get()).data() || {};
+    if (isEntitled(user)) return res.json({ url: `${keys.web.appUrl}/app` });
+    const shownAt = user.paywallOffer?.shownAt?.toMillis?.() || null;
+    if (!shownAt || Date.now() - shownAt > offerMail.VALID_MS) return res.status(410).json({ error: 'offer_ended', message: 'This offer has ended.' });
+    const body = req.body || {};
+    const extra = { ...(/^[a-z0-9]{10,40}$/.test(String(body.fid || '')) ? { fid: body.fid } : {}), ...metaCapi.checkoutMetadata(body.meta, req) };
+    const url = await offerMail.offerCheckoutUrl(req.uid, { from: 'paywall', extra });
+    res.json({ url });
+    if (body.meta?.eventId) {
+      auth().getUser(req.uid).then((fb) => metaCapi.sendInitiateCheckout({ meta: body.meta, req, uid: req.uid, email: fb?.email, eventId: body.meta.eventId, value: offerMail.OFFER_CENTS / 100, currency: 'usd', plan: 'yearly' })).catch(() => {});
+    }
+  } catch (e) {
+    console.error('[checkout/offer]', e.message);
+    res.status(500).json({ error: 'checkout_failed', message: 'Checkout is not available right now.' });
+  }
+});
+
 router.post('/checkout', express.json(), async (req, res) => {
   try {
     const plan = (req.body || {}).plan === 'monthly' ? 'monthly' : 'yearly';
