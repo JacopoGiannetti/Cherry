@@ -46,8 +46,8 @@ export function Join() {
   const [welcome, setWelcome] = useState<PaywallOffer | null>(null);
   const [tick, setTick] = useState(Date.now());
   useEffect(() => {
-    // Anteprima senza account (?welcome): solo per vedere il timer, il checkout resta spento.
-    if (v3 && !user && devPreview && new URLSearchParams(location.search).has('welcome')) { setWelcome({ available: true, listCents: 3999, offerCents: 2999, currency: 'usd', endsAt: Date.now() + 5 * 60e3 }); return; }
+    // Anteprima senza account: la special offer si vede com'è (il pagamento senza account non parte comunque).
+    if (v3 && !user && devPreview) { setWelcome({ available: true, listCents: 3999, offerCents: 2999, currency: 'usd', endsAt: Date.now() + 5 * 60e3 }); return; }
     if (!v3 || !user) return;
     // In anteprima anche chi è già abbonato (Jacopo) deve vedere il timer: il server non gliela dà,
     // quindi qui si mostra com'è, con il pagamento spento (un abbonato non può pagare due volte).
