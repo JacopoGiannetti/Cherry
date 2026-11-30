@@ -361,6 +361,31 @@ router.post('/checkout/offer', express.json(), async (req, res) => {
   }
 });
 
+// ---------- Paywall dell'onboarding v3: annuale $39.99 e special offer $29.99 per 5 minuti (lib/welcome-offer.js) ----------
+const welcome = require('../lib/welcome-offer');
+router.post('/paywall-welcome', express.json(), async (req, res) => {
+  try { res.json(await welcome.status(req.uid, !!(req.body || {}).show)); } catch (e) {
+    console.error('[paywall-welcome]', e.message);
+    res.json({ available: false });
+  }
+});
+router.post('/checkout/welcome', express.json(), async (req, res) => {
+  try {
+    const body = req.body || {};
+    const extra = { ...(/^[a-z0-9]{10,40}$/.test(String(body.fid || '')) ? { fid: body.fid } : {}), ...metaCapi.checkoutMetadata(body.meta, req) };
+    const special = body.special === true;
+    const url = await welcome.checkoutUrl(req.uid, { special, extra });
+    if (!url) return res.status(410).json({ error: 'offer_ended', message: 'This offer has ended.' });
+    res.json({ url });
+    if (body.meta?.eventId) {
+      welcome.prices().then(({ list, offer }) => auth().getUser(req.uid).then((fb) => metaCapi.sendInitiateCheckout({ meta: body.meta, req, uid: req.uid, email: fb?.email, eventId: body.meta.eventId, value: (special ? offer.cents : list.cents) / 100, currency: list.currency, plan: 'yearly' }))).catch(() => {});
+    }
+  } catch (e) {
+    console.error('[checkout/welcome]', e.message);
+    res.status(500).json({ error: 'checkout_failed', message: 'Checkout is not available right now.' });
+  }
+});
+
 router.post('/checkout', express.json(), async (req, res) => {
   try {
     const plan = (req.body || {}).plan === 'monthly' ? 'monthly' : 'yearly';

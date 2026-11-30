@@ -47,7 +47,7 @@ export function Join() {
   const [tick, setTick] = useState(Date.now());
   useEffect(() => {
     // Anteprima senza account (?welcome): solo per vedere il timer, il checkout resta spento.
-    if (v3 && !user && devPreview && new URLSearchParams(location.search).has('welcome')) { setWelcome({ available: true, listCents: 2999, offerCents: 2499, currency: 'usd', endsAt: Date.now() + 5 * 60e3 }); return; }
+    if (v3 && !user && devPreview && new URLSearchParams(location.search).has('welcome')) { setWelcome({ available: true, listCents: 3999, offerCents: 2999, currency: 'usd', endsAt: Date.now() + 5 * 60e3 }); return; }
     if (v3 && user && !entitled) getWelcome(true).then(setWelcome).catch(() => setWelcome(null));
   }, [v3, !!user]);
   useEffect(() => { if (!welcome?.endsAt) return; const t = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(t); }, [welcome?.endsAt]);
@@ -108,8 +108,11 @@ export function Join() {
   const yearly = plans?.find((p) => p.plan === 'yearly');
   const monthly = plans?.find((p) => p.plan === 'monthly');
   const selected = choice === 'yearly' ? yearly : monthly;
-  const save = yearly && monthly ? savePct(yearly.amount, monthly.amount) : 0;
-  const perMonth = yearly ? monthOf(yearly.amount) : null;
+  // v3: l'annuale è a listino $39.99 (dal server); durante la special offer $29.99.
+  const v3Yearly = v3 && welcome?.listCents ? (special ? welcome.offerCents! : welcome.listCents) / 100 : null;
+  const yearAmount = v3Yearly ?? yearly?.amount ?? 0;
+  const save = yearly && monthly ? savePct(yearAmount, monthly.amount) : 0;
+  const perMonth = yearly ? monthOf(yearAmount) : null;
 
   const checkout = async () => {
     if (entitled) { setError('Preview: you already have a membership, so checkout is off.'); return; }
@@ -120,8 +123,8 @@ export function Join() {
       const id = eventId('ic');
       void journey('checkout', { plan: choice });
       if (selected) void track('InitiateCheckout', { value: selected.amount, currency: (selected.currency || 'usd').toUpperCase(), content_name: `Cherry ${choice}`, num_items: 1 }, id);
-      if (special && choice === 'yearly') {
-        const { url } = await startWelcomeCheckout(await metaForServer(id), journeyId());
+      if (v3Yearly !== null && choice === 'yearly') {
+        const { url } = await startWelcomeCheckout(special, await metaForServer(id), journeyId());
         location.href = url;
         return;
       }
@@ -149,8 +152,8 @@ export function Join() {
     }
   };
 
-  const fine = !selected ? '' : selected.plan === 'yearly' && special
-    ? `${money(welcome!.offerCents! / 100, selected.currency)} for the first year, then ${money(selected.amount, selected.currency)} per year. Cancel anytime.`
+  const fine = !selected ? '' : selected.plan === 'yearly' && v3Yearly !== null
+    ? `Billed ${money(v3Yearly, selected.currency)} per year${special ? ', at this price for as long as you stay' : ''}. Cancel anytime.`
     : selected.plan === 'yearly'
     ? `Billed as ${money(selected.amount, selected.currency)} per year${perMonth !== null ? ` (${money(perMonth, selected.currency)}/mo)` : ''}`
     : `Billed ${money(selected.amount, selected.currency)} every month`;
@@ -172,7 +175,7 @@ export function Join() {
         {canceled && <p className="pw__note">Nothing was charged. Pick a plan whenever you're ready.</p>}
 
         {special && (
-          <p className="pw__timer" role="timer"><span>Special offer</span> ends in <b className="num">{String(Math.floor(left / 60e3)).padStart(2, '0')}:{String(Math.floor((left % 60e3) / 1e3)).padStart(2, '0')}</b></p>
+          <p className="pw__timer" role="timer"><span>Special offer</span> <s className="pw__was">{money(welcome!.listCents! / 100, welcome!.currency || 'usd')}</s> {money(welcome!.offerCents! / 100, welcome!.currency || 'usd')}/yr · ends in <b className="num">{String(Math.floor(left / 60e3)).padStart(2, '0')}:{String(Math.floor((left % 60e3) / 1e3)).padStart(2, '0')}</b></p>
         )}
         <div className="pw__plans" role="radiogroup" aria-label="Choose a plan">
           {plans === null && <><div className="pw__plan shimmer" /><div className="pw__plan shimmer" /></>}
@@ -191,7 +194,7 @@ export function Join() {
               {/* L'annuale si mostra al mese, come sulla pagina prezzi; il totale sta sotto. */}
               {v3 && monthly
                 // v3: il mensile vero barrato davanti al prezzo al mese dell'annuale; sotto niente (il totale sta sotto il bottone).
-                ? <span className="pw__price"><s className="pw__was">{money(monthly.amount, monthly.currency)}</s> <b className="num">{money(special ? monthOf(welcome!.offerCents! / 100) : perMonth ?? yearly.amount, yearly.currency)}</b>/month</span>
+                ? <span className="pw__price"><s className="pw__was">{money(monthly.amount, monthly.currency)}</s> <b className="num">{money(perMonth ?? yearAmount, yearly.currency)}</b>/month</span>
                 : <>
                     <span className="pw__price"><b className="num">{money(perMonth ?? yearly.amount, yearly.currency)}</b>{perMonth !== null ? '/month' : '/year'}</span>
                     {perMonth !== null && <span className="pw__billed">{money(yearly.amount, yearly.currency)} billed yearly</span>}
