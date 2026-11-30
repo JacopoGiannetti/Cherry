@@ -445,17 +445,39 @@ function Identity({ f, onNext }: { f: Funnel; onNext: () => void }) {
 }
 
 // ---------- FUTURO 4: i soldi che restano ----------
-const SPEND = [
-  { id: 'trip', label: 'A weekend away' },
-  { id: 'tickets', label: 'Concert tickets' },
-  { id: 'pan', label: 'A really good pan' },
-  { id: 'keep', label: 'Just keep it' },
-];
+// Cosa farci con i soldi: le opzioni crescono con la cifra (300$ non è un viaggio, 5.000$ non è una padella).
+function spendOptions(kept: number) {
+  if (kept < 800) return [
+    { id: 'date', label: 'A great dinner out, twice' },
+    { id: 'tickets', label: 'Concert tickets' },
+    { id: 'kitchen', label: 'A kitchen upgrade' },
+    { id: 'keep', label: 'Just keep it' },
+  ];
+  if (kept < 2500) return [
+    { id: 'weekend', label: 'A weekend away' },
+    { id: 'phone', label: 'A new phone' },
+    { id: 'gift', label: 'Spoil someone I love' },
+    { id: 'savings', label: 'Straight to savings' },
+  ];
+  if (kept < 5000) return [
+    { id: 'trip', label: 'A real vacation' },
+    { id: 'laptop', label: 'A new laptop' },
+    { id: 'debt', label: 'Pay off a card' },
+    { id: 'savings', label: 'An emergency fund' },
+  ];
+  return [
+    { id: 'trip', label: 'The trip of a lifetime' },
+    { id: 'car', label: 'A down payment on a car' },
+    { id: 'debt', label: 'Clear my debt' },
+    { id: 'invest', label: 'Invest it' },
+  ];
+}
 
 function Money({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }) {
   const d = derive(f);
   const kept = yearlyKept(f);
   const v = useCount(kept, 1300);
+  const SPEND = spendOptions(kept);
   const fill = f.spendOn ? 0.86 : Math.min(0.86, (v / Math.max(1, kept)) * 0.6);
   return (
     <>

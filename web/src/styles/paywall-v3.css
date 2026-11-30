@@ -15,3 +15,24 @@
 .pwh__stats .num { font-size: 40px; }
 .pwh__stats > div:last-child .num { color: var(--cherry); }
 .pwh__stats span { font-size: 13px; line-height: 1.25; color: rgba(244, 238, 228, .72); }
+.pwh__plot { margin-top: 16px; padding: 12px 14px 8px; border-radius: 20px; background: var(--paper); }
+.pwh__legend { display: flex; gap: 14px; font-size: 12px; font-weight: 700; color: var(--mute); }
+.pwh__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.pwh__legend i { width: 14px; border-top: 2px dashed var(--faint); }
+.pwh__legend .is-cherry { color: var(--ink); }
+.pwh__legend .is-cherry i { height: 4px; border: 0; border-radius: 2px; background: var(--cherry); }
+.pwh__chart { display: block; width: 100%; height: auto; margin-top: 6px; overflow: visible; }
+.pwh__chart-today { fill: none; stroke: var(--faint); stroke-width: 2.5; stroke-dasharray: 4 5; stroke-linecap: round; }
+.pwh__chart-line { fill: none; stroke: var(--cherry); stroke-width: 4.5; stroke-linecap: round; filter: drop-shadow(0 6px 8px rgba(232, 51, 74, .3)); }
+.pwh__chart-dot { fill: var(--cherry); stroke: #fff; stroke-width: 3; transform-box: fill-box; transform-origin: center; }
+.pwh__est { margin-top: 2px; font-size: 11.5px; color: var(--faint); text-align: right; }
+.pwh__cardbody { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.pwh__first { display: grid; gap: 1px; }
+.pwh__first small { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--cherry); }
+.pwh__first b { font-size: 16px; line-height: 1.15; }
+.pwh__first span { font-size: 13px; color: var(--mute); }
+.pwh-sticky { position: sticky; bottom: 0; z-index: 6; margin: 0 -20px; padding: 12px 20px calc(12px + var(--safe-b)); background: linear-gradient(to bottom, rgba(254, 254, 254, 0), #FEFEFE 18px); }
+.pwh-more { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); }
+.pwh-more__title { font-size: 28px; line-height: 1; margin-bottom: 14px; }
+.pwh-more__title em { color: var(--cherry); }
+.pwh-reviews { margin: 0 -20px 22px; }
