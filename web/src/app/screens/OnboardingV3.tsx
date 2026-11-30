@@ -13,8 +13,8 @@ import { getPreview, saveProfile, startPreview } from '../../lib/api';
 import { DEMO_URL, derive, hasFunnel, loadFunnel, saveFunnel, TAKEOUT_USD, type Funnel } from '../../lib/funnel';
 import { journey } from '../../lib/journey';
 import { isPreview } from '../../lib/preview';
-import demo from '../../lib/demo.json';
 import demoIg from '../../lib/demo-instagram.json';
+import demoTt from '../../lib/demo-tiktok.json';
 import type { Recipe } from '../../lib/types';
 import { COOK_FOR, monthlySpend, nightOf, yearlyKept } from '../../lib/funnel-v3';
 import { Chart, Head, Hello, Mirror, Nights, Proof, Receipt, Team, useCount, type Pick, type Picked, type Set } from './OnboardingNext';
@@ -51,9 +51,10 @@ const ALL = ['hello', 'saved', 'cooked', 'reveal', 'evening', 'nights', 'receipt
 type Step = typeof ALL[number];
 const MIRROR: Step[] = ['saved', 'cooked', 'reveal'];
 const DARK: Step[] = ['hello', 'reveal', 'evening', 'unmade', 'turn'];
-const DEMO: Partial<Funnel> = { recipe: demo as unknown as Recipe, url: DEMO_URL, demo: true };
+// Le stesse ricette che si vedono sul sito (Camembert Christmas Trees su TikTok, i ravioli con le pere su Instagram).
+const DEMO: Partial<Funnel> = { recipe: demoTt as unknown as Recipe, url: (demoTt as any).sourceUrl || DEMO_URL, demo: true };
 // L'esempio Instagram: niente video in loop, ogni step con la sua foto (com'è Cherry con i reel).
-const DEMO_IG: Partial<Funnel> = { recipe: demoIg as unknown as Recipe, url: undefined, demo: true };
+const DEMO_IG: Partial<Funnel> = { recipe: demoIg as unknown as Recipe, url: (demoIg as any).sourceUrl || undefined, demo: true };
 const demoFor = (f: Funnel) => (f.usesOn === 'instagram' ? DEMO_IG : DEMO);
 const EASE = [0.2, 0.8, 0.2, 1] as const;
 
@@ -747,12 +748,12 @@ function Result({ f, onTry, onNext, onRedo }: { f: Funnel; onTry: () => void; on
             {!!r.cookMinutes && <span><b className="num">{r.cookMinutes}</b> min</span>}
           </p>
           <ul className="v3-recipe__ing">
-            {r.ingredients.slice(0, 4).map((g, i) => (
+            {r.ingredients.slice(0, 3).map((g, i) => (
               <motion.li key={i} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + 0.08 * i }}>
                 <span>{g.name}</span><i /><b>{g.quantity || 'to taste'}</b>
               </motion.li>
             ))}
-            {r.ingredients.length > 4 && <li className="is-more">+{r.ingredients.length - 4} more, all with amounts</li>}
+            {r.ingredients.length > 3 && <li className="is-more">+{r.ingredients.length - 3} more, all with amounts</li>}
           </ul>
         </div>
       </motion.article>

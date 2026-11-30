@@ -1,239 +1,160 @@
 {
  "id": "demo-ig",
- "title": "Creamy Coconut Noodles with Crispy Pork",
+ "title": "Fresh Pasta Ravioli with Gorgonzola and Caramelized Pears",
  "status": "ready",
  "platform": "instagram",
- "servings": 4,
- "cookMinutes": 20,
- "imageUrl": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/covers%2Fauto%2Fb-gKg6y9L5i7CrbeZ4qeqL-71b1def3.jpg?alt=media&token=12bcd389-0e44-4a0f-a709-6c2d0fb6f575",
- "cuisine": "Asian",
+ "servings": 2,
+ "cookMinutes": 35,
+ "imageUrl": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/covers%2Fauto%2Fb-o7QeumK6grRBrLmx3O0V-9f89502c.jpg?alt=media&token=a2157992-c848-44be-b9e7-edf768c13075",
+ "cuisine": null,
  "creator": {
-  "profileUrl": "https://www.instagram.com/alessio.pellizzoni/",
+  "profileUrl": "https://www.instagram.com/fabiohofame/",
   "name": null,
-  "handle": "alessio.pellizzoni",
-  "platform": "instagram",
-  "avatar": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/creators%2Finstagram-alessio.pellizzoni.jpg?alt=media&token=cc051c3a-1aea-4727-9e92-499b75dced03"
+  "handle": "fabiohofame",
+  "avatar": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/creators%2Finstagram-fabiohofame.jpg?alt=media&token=ee085bda-bdfc-4a45-9b5a-4bb1197b56a2",
+  "platform": "instagram"
  },
- "sourceUrl": "https://www.instagram.com/reel/Debm3nTokSP/",
- "embed": {
-  "type": "instagram",
-  "shortcode": "Debm3nTokSP"
- },
+ "sourceUrl": "https://www.instagram.com/reel/Ddi4kvnIcaT/",
  "ingredients": [
   {
-   "costUsd": 3.99,
-   "name": "ground pork",
-   "quantity": "400 g (approx. 14 oz)",
-   "storeSection": "proteins"
+   "costUsd": 1.5,
+   "emoji": "🍐",
+   "name": "pears",
+   "quantity": "2",
+   "storeSection": "produce"
   },
   {
-   "costUsd": 0.15,
-   "name": "cooking oil",
+   "costUsd": 0.8,
+   "emoji": "🧈",
+   "name": "butter",
+   "quantity": "4 tbsp (divided)",
+   "storeSection": "dairy_alternatives"
+  },
+  {
+   "costUsd": 0.1,
+   "emoji": "🤎",
+   "name": "brown sugar",
    "quantity": "1 tbsp",
    "storeSection": "spices_condiments"
   },
   {
-   "costUsd": 0.3,
-   "name": "garlic",
-   "quantity": "2 cloves",
-   "storeSection": "produce"
-  },
-  {
-   "costUsd": 0.4,
-   "name": "fresh ginger",
-   "quantity": "1-inch piece",
-   "storeSection": "produce"
-  },
-  {
-   "costUsd": 0.05,
-   "name": "salt",
-   "quantity": "to taste",
-   "storeSection": "spices_condiments"
-  },
-  {
-   "costUsd": 0.5,
-   "name": "dry white wine",
-   "quantity": "2 tbsp",
-   "storeSection": "spices_condiments"
-  },
-  {
-   "costUsd": 0.15,
-   "name": "rice vinegar",
-   "quantity": "1 tsp",
-   "storeSection": "spices_condiments"
-  },
-  {
-   "costUsd": 0.6,
-   "name": "peanut butter",
-   "quantity": "4 tbsp",
-   "storeSection": "nuts_seeds"
-  },
-  {
-   "costUsd": 0.75,
-   "name": "gochujang",
-   "quantity": "2 tbsp",
-   "storeSection": "spices_condiments"
-  },
-  {
-   "costUsd": 2.29,
-   "name": "unsweetened coconut milk",
-   "quantity": "400 g (1 can, ~13.5 oz)",
-   "storeSection": "canned_jarred"
-  },
-  {
-   "costUsd": 0.4,
-   "name": "soy sauce",
-   "quantity": "4 tbsp (divided)",
-   "storeSection": "spices_condiments"
-  },
-  {
-   "costUsd": 0.4,
-   "name": "broth or water",
-   "quantity": "1/2 cup",
-   "storeSection": "canned_jarred"
-  },
-  {
-   "costUsd": 2.5,
-   "name": "ramen or instant noodles",
-   "quantity": "4 packs",
+   "costUsd": 0.45,
+   "emoji": "🌾",
+   "name": "all-purpose flour",
+   "quantity": "300 g",
    "storeSection": "grains_pasta"
   },
   {
-   "costUsd": 0.3,
-   "name": "chili oil",
-   "quantity": "to taste (optional for serving)",
-   "storeSection": "spices_condiments"
+   "costUsd": 0.75,
+   "emoji": "🥚",
+   "name": "eggs",
+   "quantity": "3",
+   "storeSection": "dairy_alternatives"
+  },
+  {
+   "costUsd": 4.5,
+   "emoji": "🧀",
+   "name": "Gorgonzola Dolce cheese",
+   "quantity": "200 g",
+   "storeSection": "dairy_alternatives"
+  },
+  {
+   "costUsd": 1.2,
+   "emoji": "🌿",
+   "name": "fresh sage leaves",
+   "quantity": "8-10 leaves",
+   "storeSection": "produce"
   }
  ],
  "steps": [
-  "Heat a splash of oil in a skillet over high heat. Add the ground pork and cook, breaking it apart, until nicely browned and crispy.",
-  "Grate the garlic cloves and ginger directly into the crispy pork. Stir and toast briefly until fragrant.",
-  "Season with a pinch of salt, then deglaze with white wine and allow it to cook off.",
-  "Add a splash of soy sauce and a splash of rice vinegar to the pork; stir until juicy and well combined, then remove from heat.",
-  "In a medium saucepan, combine the peanut butter and gochujang over medium-low heat.",
-  "Gradually whisk in the unsweetened coconut milk in batches, whisking out any lumps, and bring to a gentle simmer.",
-  "Stir in soy sauce and thin out the sauce slightly with broth or water.",
-  "Add the noodles directly into the simmering sauce and cook until tender and coated in the thick, creamy sauce.",
-  "Transfer the noodles to serving bowls, pour remaining creamy sauce over the top, crown with the crispy pork, and drizzle with chili oil before serving."
+  "Peel and finely dice the pears.",
+  "Melt 1 tablespoon of butter in a skillet, stir in the brown sugar, then add the diced pears and cook until softened and golden caramelized.",
+  "Make a well in the flour on a clean work surface, add the eggs, and knead into a smooth dough. Roll it out into thin pasta sheets.",
+  "Trim the crust from the Gorgonzola and mix or mash until smooth.",
+  "Cut the pasta sheet into squares. Place a dollop of Gorgonzola in the center of each square and top with a small spoonful of caramelized pears.",
+  "Fold the pasta diagonally and shape into tortelloni/ravioli dumplings, sealing the edges well.",
+  "In a large skillet, melt the remaining butter with hand-torn fresh sage leaves over low heat.",
+  "Boil the ravioli in salted water for 2-3 minutes, then transfer them directly to the butter and sage sauce along with a splash of pasta water. Toss gently to emulsify.",
+  "Plate the ravioli, spoon over the butter-sage sauce, and garnish with extra caramelized pears on top."
  ],
  "segments": [
   {
-   "start": 3,
    "end": 8,
-   "title": "Brown the pork",
-   "steps": [
-    0
-   ],
    "ingredients": [
     0,
-    1
-   ]
-  },
-  {
-   "start": 8,
-   "end": 10,
-   "title": "Add garlic and ginger",
+    1,
+    2
+   ],
+   "start": 0,
    "steps": [
+    0,
     1
    ],
-   "ingredients": [
-    2,
-    3
-   ]
+   "title": "Caramelize the pears"
   },
   {
-   "start": 10,
-   "end": 13,
-   "title": "Season and deglaze with wine",
+   "end": 12,
+   "ingredients": [
+    3,
+    4
+   ],
+   "start": 8,
    "steps": [
     2
    ],
+   "title": "Make and roll the pasta"
+  },
+  {
+   "end": 22,
    "ingredients": [
+    5
+   ],
+   "start": 12,
+   "steps": [
+    3,
     4,
     5
-   ]
-  },
-  {
-   "start": 13,
-   "end": 16,
-   "title": "Add soy sauce and vinegar",
-   "steps": [
-    3
    ],
-   "ingredients": [
-    6,
-    10
-   ]
+   "title": "Fill and shape the ravioli"
   },
   {
-   "start": 16,
-   "end": 19,
-   "title": "Combine peanut butter and gochujang",
-   "steps": [
-    4
-   ],
+   "end": 27,
    "ingredients": [
-    7,
-    8
-   ]
-  },
-  {
-   "start": 19,
-   "end": 26,
-   "title": "Whisk in coconut milk",
-   "steps": [
-    5
-   ],
-   "ingredients": [
-    9
-   ]
-  },
-  {
-   "start": 26,
-   "end": 28,
-   "title": "Add soy sauce and broth",
-   "steps": [
+    1,
     6
    ],
-   "ingredients": [
-    10,
-    11
-   ]
-  },
-  {
-   "start": 28,
-   "end": 31,
-   "title": "Cook the noodles",
+   "start": 22,
    "steps": [
+    6,
     7
    ],
-   "ingredients": [
-    12
-   ]
+   "title": "Cook ravioli and make sage butter"
   },
   {
-   "start": 31,
-   "end": 37,
-   "title": "Plate and serve",
+   "end": 35,
+   "ingredients": [],
+   "start": 27,
    "steps": [
     8
    ],
-   "ingredients": [
-    13
-   ]
+   "title": "Plate and garnish"
   }
  ],
+ "embed": {
+  "type": "instagram",
+  "shortcode": "Ddi4kvnIcaT"
+ },
  "stepFrames": [
   {
    "step": 0,
    "frames": [
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F0-0-de70e3fa.jpg?alt=media&token=96c3ed8e-8d3f-45dd-a6cc-3435eb16c75e",
-     "caption": "Adding oil to skillet"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F0-0-412e475d.jpg?alt=media&token=2e59ed3d-ac81-4698-881e-32266bf92743",
+     "caption": "Peeling the pear"
     },
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F0-1-2520463e.jpg?alt=media&token=0cee4eec-3634-4794-b41a-4c39f1f21f10",
-     "caption": "Crispy browned pork"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F0-1-6fc6c800.jpg?alt=media&token=62c66de5-60c0-4813-afb8-3b49902ad420",
+     "caption": "Finely dicing pear"
     }
    ]
   },
@@ -241,12 +162,12 @@
    "step": 1,
    "frames": [
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F1-0-7375a30a.jpg?alt=media&token=5fd39f2e-f754-4de0-a9df-07b88ba4dfce",
-     "caption": "Grating garlic into pork"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F1-0-88bda1b9.jpg?alt=media&token=19b6caf0-f19e-4047-b796-25ddc9252dfc",
+     "caption": "Melting butter in skillet"
     },
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F1-1-9c0dae31.jpg?alt=media&token=50ec4139-7de3-4717-93e4-57ad6c37d941",
-     "caption": "Grating ginger into pork"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F1-1-449f6c7b.jpg?alt=media&token=3db3d86a-277c-44c3-ac83-871c472b8fa2",
+     "caption": "Caramelizing pears in skillet"
     }
    ]
   },
@@ -254,12 +175,12 @@
    "step": 2,
    "frames": [
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F2-0-5e76657f.jpg?alt=media&token=08d40dd3-d0cc-4b5a-8d19-db969caffdf9",
-     "caption": "Sprinkling with salt"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F2-0-4636e396.jpg?alt=media&token=7e20ec2e-5d80-4a08-aed4-028859f44b0c",
+     "caption": "Making well in flour"
     },
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F2-1-703038df.jpg?alt=media&token=5c4e4d2a-2e8a-4506-9587-686a21f39038",
-     "caption": "Deglazing with white wine"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F2-1-13d1f8bd.jpg?alt=media&token=17328abd-4830-43f9-967c-bfa162cf9994",
+     "caption": "Rolling out pasta sheet"
     }
    ]
   },
@@ -267,8 +188,12 @@
    "step": 3,
    "frames": [
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F3-0-0c2d0fe9.jpg?alt=media&token=98dfe37e-4f0d-423e-a37b-2cc64827e043",
-     "caption": "Adding rice vinegar"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F3-0-e2a4f83e.jpg?alt=media&token=da1d923a-333e-4a14-9281-efa62d493939",
+     "caption": "Gorgonzola cheese wedge"
+    },
+    {
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F3-1-426d990e.jpg?alt=media&token=6ac16098-1c88-4fce-a188-7f1c2bdd6aca",
+     "caption": "Trimming Gorgonzola crust"
     }
    ]
   },
@@ -276,8 +201,12 @@
    "step": 4,
    "frames": [
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F4-0-ad055f95.jpg?alt=media&token=451be080-ea7f-43fb-b734-a78e06c8b3fb",
-     "caption": "Adding gochujang paste"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F4-0-9e3a10af.jpg?alt=media&token=c0d6cabb-bac7-4db7-95e1-a7032c1cb073",
+     "caption": "Dolloping Gorgonzola on pasta"
+    },
+    {
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F4-1-3006280e.jpg?alt=media&token=02908ff2-629a-40b4-8273-de7d67c172cd",
+     "caption": "Topping with caramelized pears"
     }
    ]
   },
@@ -285,12 +214,16 @@
    "step": 5,
    "frames": [
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F5-0-55164e9f.jpg?alt=media&token=f5514506-bb02-47ae-a56c-1e61985e0cd6",
-     "caption": "Pouring coconut milk"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F5-0-05223dfc.jpg?alt=media&token=34c8b68e-80d7-4ffa-b382-f7a6600ab3a1",
+     "caption": "Folding pasta diagonally"
     },
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F5-1-bf82ef44.jpg?alt=media&token=d7f50f7d-297e-4f01-974c-0668d0c44720",
-     "caption": "Whisking sauce smooth"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F5-1-a048cc8c.jpg?alt=media&token=cf72192f-c3b8-459c-a140-00960d7aaccd",
+     "caption": "Sealing pasta edges"
+    },
+    {
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F5-2-881248c7.jpg?alt=media&token=4cccac8b-329b-437c-9b1c-5cdfe333cf54",
+     "caption": "Completed shaped tortellone"
     }
    ]
   },
@@ -298,8 +231,8 @@
    "step": 6,
    "frames": [
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F6-0-98c7c29a.jpg?alt=media&token=0ed0ae39-f79c-45ac-96c1-c511350f5b96",
-     "caption": "Adding soy sauce"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F6-0-79415406.jpg?alt=media&token=122a8aec-f987-41ec-95e2-b74481e2995d",
+     "caption": "Adding sage to butter"
     }
    ]
   },
@@ -307,12 +240,12 @@
    "step": 7,
    "frames": [
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F7-0-23e1c021.jpg?alt=media&token=e98b323f-5227-4fdb-8bfa-ca1dfa672b5f",
-     "caption": "Adding noodles to sauce"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F7-0-6afb975b.jpg?alt=media&token=92ebfcb9-be4f-429e-b736-b9dbc7c9a7e1",
+     "caption": "Dropping ravioli into water"
     },
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F7-1-0074c77c.jpg?alt=media&token=caad71be-4693-4324-8c48-95e03627b018",
-     "caption": "Lifting creamy cooked noodles"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F7-1-68b0cf50.jpg?alt=media&token=e713ddce-1825-40d6-a9c9-53df7af5339d",
+     "caption": "Tossing ravioli in sauce"
     }
    ]
   },
@@ -320,20 +253,16 @@
    "step": 8,
    "frames": [
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F8-0-68afd833.jpg?alt=media&token=0f62af2b-a067-4f0c-bcc5-91515a4cc0c1",
-     "caption": "Placing noodles in bowl"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F8-0-645c70f6.jpg?alt=media&token=d4d97c64-d42f-40e0-bd7b-2c65dbcf0f0b",
+     "caption": "Spoon over butter-sage sauce"
     },
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F8-1-b5f1b163.jpg?alt=media&token=a3de17ba-548c-414a-95f9-213de06082b9",
-     "caption": "Pouring sauce over noodles"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F8-1-01f02be1.jpg?alt=media&token=3b35fa4b-7a65-463c-95b1-b70b8fc9c7a6",
+     "caption": "Garnishing with caramelized pears"
     },
     {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F8-2-ac9db5cc.jpg?alt=media&token=8cc12b59-6840-4e15-b8a1-eb8a5b96278b",
-     "caption": "Topping with crispy pork"
-    },
-    {
-     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Debm3nTokSP%2F8-3-696d398c.jpg?alt=media&token=6d4ec454-bcb3-4f10-be0f-e17fd874dd77",
-     "caption": "Drizzling with chili oil"
+     "url": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/stepFrames%2Ftest-Ddi4kvnIcaT%2F8-2-ad1f80f1.jpg?alt=media&token=eeabec26-e1a0-44e0-b70c-c9aebcd36bfd",
+     "caption": "Finished ravioli dish"
     }
    ]
   }

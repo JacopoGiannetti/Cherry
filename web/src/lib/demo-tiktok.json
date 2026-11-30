@@ -1,0 +1,134 @@
+{
+ "id": "demo",
+ "title": "Camembert Christmas Trees",
+ "status": "ready",
+ "platform": "tiktok",
+ "servings": 12,
+ "cookMinutes": 10,
+ "imageUrl": "https://firebasestorage.googleapis.com/v0/b/cherry-662ac.firebasestorage.app/o/covers%2Fauto%2Fb-w3e087b73936b6eeafba14d59-87a8e63a.jpg?alt=media&token=0d7a7a9b-1771-4129-94d0-6b75d8ae881e",
+ "cuisine": "French",
+ "creator": {
+  "handle": "yuliia_z3",
+  "name": null,
+  "avatar": null,
+  "platform": "tiktok",
+  "profileUrl": "https://www.tiktok.com/@yuliia_z3"
+ },
+ "sourceUrl": "https://vm.tiktok.com/ZGdXEbYy6/",
+ "ingredients": [
+  {
+   "name": "Camembert cheese",
+   "quantity": "250 g (1 wheel)",
+   "storeSection": "dairy_eggs",
+   "costUsd": 5,
+   "emoji": "🧀"
+  },
+  {
+   "name": "pretzel sticks",
+   "quantity": "6 sticks (halved into 12 pieces)",
+   "storeSection": "snacks_drinks",
+   "costUsd": 0.5,
+   "emoji": "🥨"
+  },
+  {
+   "name": "honey",
+   "quantity": "3 tbsp",
+   "storeSection": "spices_condiments",
+   "costUsd": 0.75,
+   "emoji": "🍯"
+  },
+  {
+   "name": "chopped walnuts",
+   "quantity": "1/4 cup",
+   "storeSection": "produce",
+   "costUsd": 0.8,
+   "emoji": "🥜"
+  },
+  {
+   "name": "pomegranate seeds",
+   "quantity": "1/4 cup",
+   "storeSection": "produce",
+   "costUsd": 1,
+   "emoji": "🫐"
+  },
+  {
+   "name": "fresh parsley (or basil), finely chopped",
+   "quantity": "2 tbsp",
+   "storeSection": "produce",
+   "costUsd": 0.5,
+   "emoji": "🌿"
+  }
+ ],
+ "steps": [
+  "Unwrap the Camembert wheel and cut it into 12 equal triangular wedges.",
+  "Insert a halved pretzel stick into the wide base of each cheese wedge to resemble a tree trunk.",
+  "Pour honey onto a shallow plate.",
+  "On another plate, combine the chopped walnuts, pomegranate seeds, and chopped fresh parsley, mixing well.",
+  "Dip the flat top side of each cheese wedge into the honey to coat.",
+  "Press the honey-coated side into the walnut, pomegranate, and parsley mixture until covered.",
+  "Arrange the decorated Christmas trees on a platter or cutting board and serve."
+ ],
+ "segments": [
+  {
+   "start": 1,
+   "end": 9,
+   "title": "Cut Camembert into wedges",
+   "steps": [
+    0
+   ],
+   "ingredients": [
+    0
+   ]
+  },
+  {
+   "start": 10,
+   "end": 14,
+   "title": "Insert pretzel sticks",
+   "steps": [
+    1
+   ],
+   "ingredients": [
+    1
+   ]
+  },
+  {
+   "start": 14,
+   "end": 19,
+   "title": "Prepare honey and dip cheese",
+   "steps": [
+    2,
+    4
+   ],
+   "ingredients": [
+    2
+   ]
+  },
+  {
+   "start": 19,
+   "end": 23,
+   "title": "Mix toppings and coat cheese",
+   "steps": [
+    3,
+    5
+   ],
+   "ingredients": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "start": 23,
+   "end": 28,
+   "title": "Plate and serve",
+   "steps": [
+    6
+   ],
+   "ingredients": []
+  }
+ ],
+ "embed": {
+  "type": "tiktok",
+  "postId": "7440830620332330273"
+ }
+}
