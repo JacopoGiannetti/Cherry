@@ -355,14 +355,15 @@ function Turn({ onNext }: { onNext: () => void }) {
 
 // ---------- FUTURO 1: la stessa serata ----------
 function Calm({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }) {
+  // Emozioni, non funzioni: la stessa serata, raccontata da come ti senti. Chi non sa cos'è Cherry la capisce.
   const moments = [
-    { t: '6:47', title: 'You open the one you saved.', note: 'No scrolling. You already chose it.', art: <span className="plate v3-moment__plate"><img src={plate('v-fettuccine')} alt="" /></span> },
-    { t: '6:52', title: 'Step 1 loops while you chop.', note: 'Hands in the bowl. Screen stays awake.', art: <span className="v3-moment__loop"><Icon name="refresh" size={18} stroke={2.6} /></span> },
-    { t: '7:24', title: 'Dinner. You made that.', note: 'Hot, on a real plate, at your table.', art: <span className="v3-steamy"><span className="plate"><img src={plate('v-fettuccine')} alt="" /></span><i /><i /><i /></span> },
+    { t: '6:47', title: 'You already know what\u2019s for dinner.', note: 'That video you saved last week. Tonight\u2019s the night.', art: <span className="plate v3-moment__plate"><img src={plate('v-fettuccine')} alt="" /></span> },
+    { t: '7:05', title: 'The kitchen smells incredible.', note: 'Music on. No rush. You\u2019re actually enjoying this.', art: <span className="v3-steamy"><span className="plate"><img src={plate('v-curry')} alt="" /></span><i /><i /><i /></span> },
+    { t: '7:30', title: 'One bite. Silence. "You made this?"', note: 'Yes. Yes, you did.', art: <span className="v3-moment__wow"><Icon name="heart" size={22} fill="currentColor" stroke={0} /></span> },
   ];
   return (
     <>
-      <Head kicker="Same Tuesday, with Cherry">6:47pm. You already know <em>what's for dinner.</em></Head>
+      <Head kicker="Same Tuesday. Different night.">For once, dinner feels <em>easy.</em></Head>
       <ol className="v3-moments">
         {moments.map((m, i) => (
           <motion.li key={m.t} initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35 + i * 0.55, duration: 0.45, ease: EASE }}>

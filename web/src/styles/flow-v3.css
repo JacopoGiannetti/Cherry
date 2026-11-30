@@ -235,3 +235,7 @@
 .v3-plat__phone video { width: 100%; height: 100%; object-fit: cover; border-radius: 22px; display: block; background: #000; }
 .v3-plat__note { flex: 1; font-family: var(--serif); font-size: 24px; line-height: 1.12; color: var(--ink-2); }
 @media (max-height: 720px) { .v3-plat__phone { max-width: 150px; } }
+.v3-moment__wow { width: 52px; height: 52px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--cherry); color: #fff; box-shadow: var(--shadow-cherry); animation: v3-beat 1.6s ease-in-out infinite; }
+@keyframes v3-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 30% { transform: scale(1); } 45% { transform: scale(1.08); } }
+.v3-steamy .plate { display: block; border-radius: 50%; overflow: hidden; aspect-ratio: 1; }
+.v3-steamy .plate img { width: 100%; height: 100%; object-fit: cover; }
