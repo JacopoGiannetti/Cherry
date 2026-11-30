@@ -71,3 +71,5 @@
 .pw__timer b { font-size: 19px; color: var(--cherry); letter-spacing: -.02em; }
 .pw__price { white-space: nowrap; }
 .pw__was { margin-right: 5px; font-size: 17px; font-weight: 700; letter-spacing: 0; color: var(--faint); text-decoration: line-through; text-decoration-color: var(--faint); text-decoration-thickness: 2px; }
+/* v3: la testa personalizzata non è la foto dei telefoni, i piani non ci vanno sopra. */
+.pw__body--v3 { margin-top: 18px; }

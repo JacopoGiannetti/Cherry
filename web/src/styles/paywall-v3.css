@@ -1,5 +1,5 @@
 /* Paywall dell'onboarding v3 (in prova): la testa personalizzata al posto della foto dei telefoni. */
-.pwh { padding: 6px 22px 4px; max-width: 520px; margin: 0 auto; }
+.pwh { padding: 14px 22px 0; max-width: 520px; margin: 0 auto; }
 .pwh__kicker { margin-bottom: 10px; color: var(--cherry); }
 .pwh__title { font-size: clamp(32px, 9vw, 42px); line-height: .98; }
 .pwh__title em { color: var(--cherry); }

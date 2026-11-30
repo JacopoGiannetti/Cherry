@@ -168,7 +168,7 @@ export function Join() {
         </motion.div>
       )}
 
-      <section className="pw__body">
+      <section className={`pw__body ${v3 ? "pw__body--v3" : ""}`}>
         {canceled && <p className="pw__note">Nothing was charged. Pick a plan whenever you're ready.</p>}
 
         {special && (
