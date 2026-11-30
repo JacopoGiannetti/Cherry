@@ -187,5 +187,3 @@
 
 /* Domande senza risposta già data: il numero è un "?" spento finché non si sceglie. */
 .nx-stepper.is-empty .nx-stepper__value .num, .nx-readout.is-empty .num { color: var(--faint); }
-.nx-hello__signin { display: block; margin-top: 12px; text-align: center; color: rgba(244, 238, 228, .72); }
-.nx-hello__signin b { color: var(--paper); text-decoration: underline; text-underline-offset: 3px; }
