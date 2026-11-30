@@ -217,7 +217,7 @@ const FEED_TITLES = ['Crispy garlic noodles', '15-min butter chicken', 'Viral fe
 function Evening({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }) {
   // Il tempo passa da solo: 6:47 → 7:12. Il feed scorre, a 7:12 parte l'ordine.
   const [t, setT] = useState(0);
-  useEffect(() => { const id = setInterval(() => setT((x) => (x >= 25 ? x : x + 1)), 210); return () => clearInterval(id); }, []);
+  useEffect(() => { const id = setInterval(() => setT((x) => (x >= 25 ? x : x + 1)), 80); return () => clearInterval(id); }, []);
   const ordered = t >= 25;
   const scrolled = Math.round(t * 1.3);
   return (
@@ -242,7 +242,7 @@ function Evening({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }
             {ordered && (
               <motion.div className="v3-notif" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 22 }}>
                 <span className="v3-notif__icon"><Icon name="cart" size={16} /></span>
-                <span><b>Order placed · ${f.household * TAKEOUT_USD}</b><small>Arriving in 45 min. Again.</small></span>
+                <span><b>You ordered takeout. Again.</b><small>${f.household * TAKEOUT_USD} · arriving in 45 min</small></span>
               </motion.div>
             )}
           </AnimatePresence>
@@ -252,9 +252,12 @@ function Evening({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void }
           <div><span className="num">0</span><small>cooked</small></div>
         </div>
       </div>
-      <motion.p className="v3-q" initial={{ opacity: 0 }} animate={{ opacity: ordered ? 1 : 0.35 }}>How often is this <em className="voice">you?</em></motion.p>
-      <Choices cols={3} value={f.evening} onPick={(v) => set({ evening: v })}
-        options={[{ id: 'rarely', label: 'Rarely' }, { id: 'some', label: 'Some nights' }, { id: 'most', label: 'Most nights' }]} />
+      {/* Le risposte arrivano solo dopo l'ordine: prima si deve vedere come finisce la serata. */}
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={ordered ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }} transition={{ delay: 0.6, duration: 0.35 }} style={{ pointerEvents: ordered ? 'auto' : 'none' }}>
+        <p className="v3-q">How often is this <em className="voice">you?</em></p>
+        <Choices cols={3} value={f.evening} onPick={(v) => set({ evening: v })}
+          options={[{ id: 'rarely', label: 'Rarely' }, { id: 'some', label: 'Some nights' }, { id: 'most', label: 'Most nights' }]} />
+      </motion.div>
       <Cta onClick={onNext} disabled={!f.evening}>{f.evening ? (f.evening === 'rarely' ? 'Continue' : 'Yeah. Continue') : 'Pick one'}</Cta>
     </>
   );
@@ -578,7 +581,7 @@ function Platform({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void 
       <div className="v3-plat">
         <AnimatePresence mode="wait">
           <motion.div key={show} className="v3-plat__phone" initial={{ opacity: 0, y: 18, rotate: -2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35, ease: EASE }}>
-            <video src={`/assets/demo/clip-${show}.mp4`} poster={`/assets/demo/clip-${show}.jpg`} autoPlay muted loop playsInline />
+            <video src={`/assets/demo/clip-${show}.mp4?v=2`} poster={`/assets/demo/clip-${show}.jpg?v=2`} autoPlay muted loop playsInline />
           </motion.div>
         </AnimatePresence>
         <AnimatePresence mode="wait">
