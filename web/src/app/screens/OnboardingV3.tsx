@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Redirect, useLocation } from 'wouter';
+import { useLocation } from 'wouter';
 import '../../styles/flow-next.css';
 import '../../styles/flow-v3.css';
 import { Icon } from '../../components/Icon';
@@ -9,7 +9,9 @@ import { GoogleButton } from '../../components/GoogleButton';
 import { EmailAuth } from '../../components/EmailAuth';
 import { PLATES, plate } from '../../components/Scenes';
 import { useSession } from '../../lib/store';
-import { getPreview, saveProfile, startPreview } from '../../lib/api';
+import { getPreview, saveProfile, sendRegistrationEvent, startPreview } from '../../lib/api';
+import { metaForServer, once, track } from '../../lib/meta';
+import { takeNext } from '../../lib/next';
 import { DEMO_URL, derive, hasFunnel, loadFunnel, saveFunnel, TAKEOUT_USD, type Funnel } from '../../lib/funnel';
 import { journey } from '../../lib/journey';
 import { isPreview } from '../../lib/preview';
@@ -72,7 +74,7 @@ function answersOf(f: Funnel) {
 
 export function OnboardingV3() {
   const [, navigate] = useLocation();
-  const { user, ready } = useSession();
+  const { user, entitled, ready } = useSession();
   const preview = useMemo(() => isPreview(), []);
   const [f, setF] = useState<Funnel>(() => {
     const cur = hasFunnel() ? loadFunnel() : { ...loadFunnel(), saved: 10 };
@@ -105,9 +107,9 @@ export function OnboardingV3() {
     document.documentElement.style.background = color;
     return () => { meta?.setAttribute('content', before.meta); document.body.style.background = before.body; document.documentElement.style.background = before.html; };
   }, [dark, name === 'account']);
-  useEffect(() => { void journey('step', { id: `v3.${name}`, answers: answersOf(f) }); }, [name]);
-
-  if (!preview) return <Redirect to="/start" />;
+  useEffect(() => { void journey('step', { id: name, answers: answersOf(f) }); }, [name]);
+  // Chi ha già pagato non rifà l'onboarding.
+  useEffect(() => { if (ready && user && entitled && !preview) navigate(takeNext() || '/'); }, [ready, user, entitled]);
 
   const go = (to: Step) => { setDir(STEPS.indexOf(to) >= step ? 1 : -1); setName(to); window.scrollTo(0, 0); };
   const next = () => go(STEPS[Math.min(STEPS.length - 1, step + 1)]);
@@ -122,7 +124,15 @@ export function OnboardingV3() {
       }).catch(() => {});
     }
     void journey('account', { answers: answersOf(f) });
-    navigate('/join?preview&v3');
+    if (user && !preview) {
+      void once(`reg-${user.uid}`, async () => {
+        const id = `reg_${user.uid}`;
+        const meta = await metaForServer(id);
+        if (meta) void sendRegistrationEvent(meta, id);
+        return track('CompleteRegistration', { status: true, content_name: 'Cherry account' }, id);
+      });
+    }
+    navigate(preview ? '/join?preview' : '/join');
   }
 
   return (

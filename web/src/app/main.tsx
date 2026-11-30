@@ -122,9 +122,10 @@ function App() {
       <ScrollTop />
       <div className="shell">
         <Switch>
-          <Route path="/start"><Suspense fallback={<Boot />}><OnboardingNext /></Suspense></Route>
+          <Route path="/start"><Suspense fallback={<Boot />}><OnboardingV3 /></Suspense></Route>
           <Route path="/start-next"><Redirect to="/start" /></Route>
-          <Route path="/start-v3"><Suspense fallback={<Boot />}><OnboardingV3 /></Suspense></Route>
+          <Route path="/start-v3"><Redirect to="/start" /></Route>
+          <Route path="/start-classic"><Suspense fallback={<Boot />}><OnboardingNext /></Suspense></Route>
           <Route path="/signin"><SignIn /></Route>
           <Route path="/l/:id">{(p) => <SharedList id={p.id} />}</Route>
           <Route path="/join"><Join /></Route>

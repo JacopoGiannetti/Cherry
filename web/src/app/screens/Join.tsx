@@ -41,7 +41,7 @@ export function Join() {
   // In sviluppo, o con l'anteprima accesa (lib/preview.ts): /app/join?preview mostra il paywall
   // anche senza account e anche a chi è già abbonato (che però non può pagare due volte).
   const devPreview = (import.meta.env.DEV || isPreview()) && new URLSearchParams(location.search).has('preview');
-  const v3 = (import.meta.env.DEV || isPreview()) && new URLSearchParams(location.search).has('v3');
+  const v3 = !new URLSearchParams(location.search).has('classic');
   // ---- Special offer a tempo (solo v3): finestra di 5 minuti decisa dal server ----
   const [welcome, setWelcome] = useState<PaywallOffer | null>(null);
   const [tick, setTick] = useState(Date.now());

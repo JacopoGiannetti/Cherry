@@ -81,7 +81,7 @@ async function checkoutUrl(uid, { special, extra = {} }) {
     subscription_data: { metadata: { uid, ...(special ? { offer: OFFER, offerFrom: 'v3' } : {}) } },
     metadata: { ...extra, uid, plan: 'yearly', ...(special ? { offer: OFFER, offerFrom: 'v3' } : { list: 'v3' }) },
     success_url: `${keys.web.appUrl}/app/welcome?session={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${keys.web.appUrl}/app/join?canceled=1&preview&v3`,
+    cancel_url: `${keys.web.appUrl}/app/join?canceled=1`,
   });
   if (special) ref.set({ welcomeOffer: { checkoutAt: FieldValue.serverTimestamp() } }, { merge: true }).catch(() => {});
   return session.url;
