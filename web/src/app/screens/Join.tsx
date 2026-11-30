@@ -13,7 +13,6 @@ import { isPreview } from '../../lib/preview';
 
 // Onboarding v3 (in prova): paywall con la ricetta, la sera e i numeri dell'utente. Solo in anteprima con ?v3.
 const PaywallHero = lazy(() => import('../../components/PaywallHero').then((m) => ({ default: m.PaywallHero })));
-const ReviewsLazy = lazy(() => import('../../components/Reviews').then((m) => ({ default: m.Reviews })));
 const v3Cta = () => import('../../components/PaywallHero').then((m) => m.paywallCta());
 
 // Paywall rigido. In cima l'immagine fatta e finita (titolo e telefoni con l'app vera,
@@ -138,40 +137,6 @@ export function Join() {
     ? `Billed as ${money(selected.amount, selected.currency)} per year${perMonth !== null ? ` (${money(perMonth, selected.currency)}/mo)` : ''}`
     : `Billed ${money(selected.amount, selected.currency)} every month`;
 
-  // I piani come blocco: nel paywall v3 si ripetono anche sotto le recensioni.
-  const plansEl = (
-        <div className="pw__plans" role="radiogroup" aria-label="Choose a plan">
-          {plans === null && <><div className="pw__plan shimmer" /><div className="pw__plan shimmer" /></>}
-          {monthly && (
-            <button role="radio" aria-checked={choice === 'monthly'} className={`pw__plan ${choice === 'monthly' ? 'on' : ''}`} onClick={() => setChoice('monthly')}>
-              <span className="pw__planName">Monthly</span>
-              <span className="pw__price"><b className="num">{money(monthly.amount, monthly.currency)}</b>/month</span>
-              <span className="pw__billed">Billed monthly</span>
-              <i className="pw__radio">{choice === 'monthly' && <Icon name="check" size={13} stroke={3.4} />}</i>
-            </button>
-          )}
-          {yearly && (
-            <button role="radio" aria-checked={choice === 'yearly'} className={`pw__plan ${choice === 'yearly' ? 'on' : ''}`} onClick={() => setChoice('yearly')}>
-              {save > 0 && <span className="pw__save">Save {save}%</span>}
-              <span className="pw__planName">Yearly</span>
-              {/* L'annuale si mostra al mese, come sulla pagina prezzi; il totale sta sotto. */}
-              <span className="pw__price"><b className="num">{money(perMonth ?? yearly.amount, yearly.currency)}</b>{perMonth !== null ? '/month' : '/year'}</span>
-              {perMonth !== null && (v3 && monthly
-                // Prezzo barrato VERO: quanto paghi in un anno se scegli il mensile.
-                ? <span className="pw__billed"><s className="pwh-anchor">{money(monthly.amount * 12, monthly.currency)}</s> <b>{money(yearly.amount, yearly.currency)}</b>/year</span>
-                : <span className="pw__billed">{money(yearly.amount, yearly.currency)} billed yearly</span>)}
-              <i className="pw__radio">{choice === 'yearly' && <Icon name="check" size={13} stroke={3.4} />}</i>
-            </button>
-          )}
-        </div>
-  );
-
-  const ctaEl = (
-    <button className={`btn btn--ink btn--block btn--xl pw__cta ${busy ? 'is-busy' : ''}`} onClick={checkout} disabled={!selected}>
-      {busy ? 'Opening secure checkout' : selected?.trialDays ? `Start ${selected.trialDays} days free` : v3 && v3Label ? v3Label : 'Start today'}
-    </button>
-  );
-
   return (
     <div className="pw">
       <header className="pw__bar">
@@ -188,24 +153,38 @@ export function Join() {
       <section className="pw__body">
         {canceled && <p className="pw__note">Nothing was charged. Pick a plan whenever you're ready.</p>}
 
-        {plansEl}
+        <div className="pw__plans" role="radiogroup" aria-label="Choose a plan">
+          {plans === null && <><div className="pw__plan shimmer" /><div className="pw__plan shimmer" /></>}
+          {monthly && (
+            <button role="radio" aria-checked={choice === 'monthly'} className={`pw__plan ${choice === 'monthly' ? 'on' : ''}`} onClick={() => setChoice('monthly')}>
+              <span className="pw__planName">Monthly</span>
+              <span className="pw__price"><b className="num">{money(monthly.amount, monthly.currency)}</b>/month</span>
+              <span className="pw__billed">Billed monthly</span>
+              <i className="pw__radio">{choice === 'monthly' && <Icon name="check" size={13} stroke={3.4} />}</i>
+            </button>
+          )}
+          {yearly && (
+            <button role="radio" aria-checked={choice === 'yearly'} className={`pw__plan ${choice === 'yearly' ? 'on' : ''}`} onClick={() => setChoice('yearly')}>
+              {save > 0 && <span className="pw__save">Save {save}%</span>}
+              <span className="pw__planName">Yearly</span>
+              {/* L'annuale si mostra al mese, come sulla pagina prezzi; il totale sta sotto. */}
+              <span className="pw__price"><b className="num">{money(perMonth ?? yearly.amount, yearly.currency)}</b>{perMonth !== null ? '/month' : '/year'}</span>
+              {perMonth !== null && <span className="pw__billed">{money(yearly.amount, yearly.currency)} billed yearly</span>}
+              <i className="pw__radio">{choice === 'yearly' && <Icon name="check" size={13} stroke={3.4} />}</i>
+            </button>
+          )}
+        </div>
         {plans && !plans.length && <p className="err">Plans are not available right now. Please try again in a moment.</p>}
 
         <p className="pw__cancel"><Icon name="check" size={15} stroke={3} /> Cancel anytime. No hidden fees.</p>
 
-        {!v3 && ctaEl}
+        <button className={`btn btn--ink btn--block btn--xl pw__cta ${busy ? 'is-busy' : ''}`} onClick={checkout} disabled={!selected}>
+          {busy ? 'Opening secure checkout' : selected?.trialDays ? `Start ${selected.trialDays} days free` : v3 && v3Label ? v3Label : 'Start today'}
+        </button>
         {error && <p className="err" role="alert">{error}</p>}
 
         <p className="pw__fine">{fine}</p>
         <p className="pw__links"><Icon name="lock" size={12} /> Secure checkout by Stripe · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
-        {v3 && (
-          <div className="pwh-more">
-            <h2 className="display pwh-more__title">They saved it. <em>Then they cooked it.</em></h2>
-            <Suspense fallback={null}><ReviewsLazy className="pwh-reviews" /></Suspense>
-            {plansEl}
-          </div>
-        )}
-        {v3 && <div className="pwh-sticky">{ctaEl}</div>}
       </section>
 
       <AnimatePresence>
