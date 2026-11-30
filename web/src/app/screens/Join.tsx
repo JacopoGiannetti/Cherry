@@ -48,8 +48,14 @@ export function Join() {
   useEffect(() => {
     // Anteprima senza account (?welcome): solo per vedere il timer, il checkout resta spento.
     if (v3 && !user && devPreview && new URLSearchParams(location.search).has('welcome')) { setWelcome({ available: true, listCents: 3999, offerCents: 2999, currency: 'usd', endsAt: Date.now() + 5 * 60e3 }); return; }
-    if (v3 && user && !entitled) getWelcome(true).then(setWelcome).catch(() => setWelcome(null));
-  }, [v3, !!user]);
+    if (!v3 || !user) return;
+    // In anteprima anche chi è già abbonato (Jacopo) deve vedere il timer: il server non gliela dà,
+    // quindi qui si mostra com'è, con il pagamento spento (un abbonato non può pagare due volte).
+    const fake = (r?: PaywallOffer | null) => setWelcome({ available: true, listCents: r?.listCents || 3999, offerCents: r?.offerCents || 2999, currency: r?.currency || 'usd', endsAt: Date.now() + 5 * 60e3 });
+    getWelcome(!entitled).then((r) => {
+      if (devPreview && (entitled || (r as any)?.reason === 'entitled')) fake(r); else setWelcome(r);
+    }).catch((e) => { console.warn('[paywall-welcome]', e); setWelcome(null); if (devPreview) setError(`Preview: special offer not available from the server (${e?.message || 'error'}).`); });
+  }, [v3, !!user, entitled]);
   useEffect(() => { if (!welcome?.endsAt) return; const t = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(t); }, [welcome?.endsAt]);
   const left = welcome?.available && welcome.endsAt ? Math.max(0, welcome.endsAt - tick) : 0;
   const special = left > 0 && !!welcome?.offerCents;

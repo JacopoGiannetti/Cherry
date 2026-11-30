@@ -42,9 +42,9 @@ async function status(uid, show) {
   const base = { listCents: list.cents, offerCents: offer.cents, currency: list.currency };
   const ref = db().doc(`users/${uid}`);
   const user = (await ref.get()).data() || {};
-  if (isEntitled(user)) return { available: false, ...base };
+  if (isEntitled(user)) return { available: false, reason: 'entitled', ...base };
   let at = user.welcomeOffer?.shownAt?.toMillis?.() || null;
-  if (at && Date.now() - at > VALID_MS) return { available: false, expired: true, ...base };
+  if (at && Date.now() - at > VALID_MS) return { available: false, expired: true, reason: 'expired', ...base };
   if (!at && show) {
     at = Date.now();
     await ref.set({ welcomeOffer: { shownAt: FieldValue.serverTimestamp() } }, { merge: true });
