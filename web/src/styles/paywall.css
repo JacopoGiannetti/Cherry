@@ -76,14 +76,14 @@
 .pw__timer .pw__was { font-size: 13px; margin-right: 0; }
 
 /* ---- Paywall lifetime (prova): un prezzo solo, a scaglioni ---- */
-.pwl { display: grid; gap: 10px; }
+.pwl { display: grid; gap: 9px; }
 .pwl__spots + .pwl__card { margin-top: 10px; }
 .pwl__spots { justify-self: center; display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 999px; background: var(--cherry-wash); color: var(--ink); font-size: 14.5px; box-shadow: inset 0 0 0 1.5px rgba(232, 51, 74, .35); }
 .pwl__spots b { font-weight: 800; }
 .pwl__spots span { color: var(--mute); }
 .pwl__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cherry); box-shadow: 0 0 0 0 rgba(232, 51, 74, .5); animation: pwl-pulse 1.8s infinite; }
 @keyframes pwl-pulse { 70% { box-shadow: 0 0 0 8px rgba(232, 51, 74, 0); } 100% { box-shadow: 0 0 0 0 rgba(232, 51, 74, 0); } }
-.pwl__card { position: relative; padding: 20px 18px 16px; border-radius: 24px; background: var(--white); box-shadow: inset 0 0 0 2.5px var(--cherry), 0 14px 34px rgba(27, 19, 19, .08); text-align: left; }
+.pwl__card { position: relative; padding: 18px 18px 14px; border-radius: 24px; background: var(--white); box-shadow: inset 0 0 0 2.5px var(--cherry), 0 14px 34px rgba(27, 19, 19, .08); text-align: left; }
 .pwl__tag { position: absolute; top: -12px; left: 18px; padding: 4px 11px; border-radius: 999px; background: var(--cherry); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .pwl__price { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 2px; }
 .pwl__price b { font-size: 46px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
@@ -108,3 +108,8 @@
 .is-now .pwl__price-t { font-size: 16px; font-weight: 800; fill: var(--ink); }
 .pwl__label-t { font-size: 11.5px; fill: var(--faint); }
 .is-now .pwl__label-t { fill: var(--cherry); font-weight: 700; }
+
+/* La prova di 3 giorni: la seconda strada, più leggera del lifetime */
+.pwl__or { display: flex; align-items: center; gap: 12px; color: var(--faint); font-size: 13px; margin: -4px 0; }
+.pwl__or::before, .pwl__or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.pwl__trial { height: 46px; font-size: 16px; font-weight: 700; background: var(--white); box-shadow: inset 0 0 0 1.5px var(--line-2); color: var(--ink); }

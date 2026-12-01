@@ -191,7 +191,10 @@ router.post('/auth/verify', express.json(), codeLimit, async (req, res) => {
 // ---------- Paywall lifetime: scaglione e posti rimasti (pubblico, lib/lifetime.js) ----------
 const lifetime = require('../lib/lifetime');
 router.get('/lifetime', async (req, res) => {
-  try { res.set('Cache-Control', 'no-store').json(await lifetime.status()); } catch (e) {
+  try {
+    const [l, t] = await Promise.all([lifetime.status(), trial.status(null).catch(() => ({ available: false }))]);
+    res.set('Cache-Control', 'no-store').json({ ...l, trial: t });
+  } catch (e) {
     console.error('[lifetime] stato:', e.message);
     res.json({ available: false });
   }
@@ -438,6 +441,30 @@ router.post('/checkout/welcome', express.json(), async (req, res) => {
   }
 });
 
+// ---------- Prova di 3 giorni, poi annuale (lib/trial.js) ----------
+const trial = require('../lib/trial');
+router.get('/trial', async (req, res) => {
+  try { res.set('Cache-Control', 'no-store').json(await trial.status(req.uid)); } catch (e) {
+    console.error('[trial] stato:', e.message);
+    res.json({ available: false });
+  }
+});
+router.post('/checkout/trial', express.json(), async (req, res) => {
+  try {
+    const body = req.body || {};
+    const extra = { ...(/^[a-z0-9]{10,40}$/.test(String(body.fid || '')) ? { fid: body.fid } : {}), ...metaCapi.checkoutMetadata(body.meta, req) };
+    const r = await trial.checkoutUrl(req.uid, { extra });
+    if (!r.url) return res.status(410).json({ error: r.reason === 'used' ? 'trial_used' : 'trial_off', message: r.reason === 'used' ? 'You already used your free trial.' : 'The free trial is not available right now.' });
+    res.json({ url: r.url });
+    if (body.meta?.eventId && r.cents) {
+      auth().getUser(req.uid).then((fb) => metaCapi.sendInitiateCheckout({ meta: body.meta, req, uid: req.uid, email: fb?.email, eventId: body.meta.eventId, value: r.cents / 100, currency: r.currency || 'usd', plan: 'yearly trial' })).catch(() => {});
+    }
+  } catch (e) {
+    console.error('[checkout/trial]', e.message);
+    res.status(500).json({ error: 'checkout_failed', message: 'Checkout is not available right now.' });
+  }
+});
+
 router.post('/checkout/lifetime', express.json(), async (req, res) => {
   try {
     const body = req.body || {};
@@ -562,9 +589,12 @@ router.post('/checkout/confirm', express.json(), async (req, res) => {
     if (s.client_reference_id !== req.uid) return res.status(403).json({ error: 'not_yours' });
     if (s.subscription && typeof s.subscription === 'object') await writeSubscription(req.uid, s.subscription);
     if (lifetime.isLifetimeSession(s) && await lifetime.grant(s)) afterLifetime(s);
+    if (trial.isTrialSession(s)) await trial.onStarted(s).catch((e) => console.warn('[trial] start:', e.message));
     const email = await saveCheckoutEmail(req.uid, s);
     const user = (await db().doc(`users/${req.uid}`).get()).data() || {};
     // Il valore serve all'evento Purchase del browser (stesso id della Conversions API).
+    // Prova: oggi non si paga niente, quindi niente Purchase dal browser (arriva dal server al primo addebito).
+    if (trial.isTrialSession(s)) return res.json({ entitled: isEntitled(user), trial: true, value: 0, currency: String(s.currency || 'usd').toUpperCase(), plan: 'yearly-trial', email });
     const { value, currency } = metaCapi.purchaseValue(s, await planPrice(s.metadata?.plan));
     res.json({ entitled: isEntitled(user), value, currency, plan: s.metadata?.plan || null, email });
   } catch (e) {
@@ -592,6 +622,7 @@ async function writeSubscription(uid, sub) {
       interval: item?.price?.recurring?.interval || null,
       currentPeriodEnd: (item?.current_period_end || sub.current_period_end || 0) * 1000 || null,
       cancelAtPeriodEnd: !!sub.cancel_at_period_end,
+      trialEnd: sub.trial_end ? sub.trial_end * 1000 : null,
       updatedAt: Date.now(),
     },
   }, { merge: true });
@@ -697,6 +728,20 @@ async function stripeWebhook(req, res) {
     if (event.type.startsWith('customer.subscription.')) {
       const uid = obj.metadata?.uid;
       if (uid) await writeSubscription(uid, obj);
+      // Da "trialing" ad "active": il primo addebito vero dopo la prova (Purchase a Meta, pagamento in dashboard).
+      if (event.type === 'customer.subscription.updated') {
+        const paid = await trial.onUpdated(event).catch((e) => { console.warn('[trial] conversione:', e.message); return null; });
+        if (paid) {
+          await recordPayment(paid.id, { uid: paid.uid, fid: paid.fid, plan: trial.PLAN, kind: 'first', amount: paid.amount, currency: paid.currency, live: paid.live, ts: paid.ts, source: paid.source },
+            paid.live && paid.invoiceId ? { invoiceId: paid.invoiceId } : null);
+        }
+      }
+    } else if (event.type === 'checkout.session.completed' && obj.subscription && obj.client_reference_id && trial.isTrialSession(obj)) {
+      // Prova iniziata: oggi $0. Niente Purchase e niente pagamento: arrivano al primo addebito.
+      const sub = await stripe().subscriptions.retrieve(obj.subscription);
+      await writeSubscription(obj.client_reference_id, sub);
+      await saveCheckoutEmail(obj.client_reference_id, obj);
+      await trial.onStarted(obj);
     } else if (event.type === 'checkout.session.completed' && obj.subscription && obj.client_reference_id) {
       const sub = await stripe().subscriptions.retrieve(obj.subscription);
       await writeSubscription(obj.client_reference_id, sub);

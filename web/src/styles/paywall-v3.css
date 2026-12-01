@@ -18,5 +18,5 @@
 
 .pwh--lifetime { padding-top: 4px; }
 .pwh--lifetime .pwh__title { font-size: clamp(30px, 8.4vw, 40px); }
-.pwh__kept { margin: 10px 0 14px; font-size: 15px; line-height: 1.35; color: var(--ink-2); }
+.pwh__kept { margin: 8px 0 8px; font-size: 15px; line-height: 1.35; color: var(--ink-2); }
 .pwh__kept b { color: var(--cherry); }

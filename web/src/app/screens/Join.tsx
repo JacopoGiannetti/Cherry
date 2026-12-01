@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Redirect, useLocation } from 'wouter';
 import '../../styles/paywall.css';
 import { Icon } from '../../components/Icon';
-import { getPaywallOffer, getWelcome, startWelcomeCheckout, getPlans, money, startCheckout, startOfferCheckout, getLifetime, startLifetimeCheckout, type Plan, type PaywallOffer, type LifetimeStatus } from '../../lib/api';
+import { getPaywallOffer, getWelcome, startWelcomeCheckout, getPlans, money, startCheckout, startOfferCheckout, getLifetime, startLifetimeCheckout, getTrial, startTrialCheckout, type Plan, type PaywallOffer, type LifetimeStatus, type TrialStatus } from '../../lib/api';
 import { perMonth as monthOf, savePct } from '../../lib/plans';
 import { eventId, metaForServer, track } from '../../lib/meta';
 import { useSession } from '../../lib/store';
@@ -54,6 +54,9 @@ export function Join() {
   // In anteprima si può vedere un altro scaglione: ?tier=2&left=7.
   const lifeTier = devPreview && qs.has('tier') ? Number(qs.get('tier')) : life?.tier ?? 1;
   const lifeLeft = devPreview && qs.has('left') ? Number(qs.get('left')) : life?.left ?? null;
+  // ---- Prova di 3 giorni, poi annuale: sotto il lifetime, solo a chi non l'ha già fatta (lo decide il server) ----
+  const [trialSt, setTrialSt] = useState<TrialStatus | null>(null);
+  useEffect(() => { if (user) getTrial().then(setTrialSt).catch(() => setTrialSt(null)); }, [user?.uid]);
   const lifeTiers = life?.tiers?.length ? life.tiers : [{ cents: 3999, spots: 10 }, { cents: 4999, spots: 10 }, { cents: 6999, spots: 25 }, { cents: 9999, spots: null }];
   // ---- Special offer a tempo (solo v3): finestra di 5 minuti decisa dal server ----
   const [welcome, setWelcome] = useState<PaywallOffer | null>(null);
@@ -134,6 +137,23 @@ export function Join() {
   const save = yearly && monthly ? savePct(yearAmount, monthly.amount) : 0;
   const perMonth = yearly ? monthOf(yearAmount) : null;
 
+  const buyTrial = async () => {
+    if (entitled) { setError('Preview: you already have a membership, so checkout is off.'); return; }
+    if (!trialSt?.available) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const id = eventId('ic');
+      void journey('checkout', { plan: 'yearly-trial' });
+      if (trialSt.cents) void track('InitiateCheckout', { value: trialSt.cents / 100, currency: (trialSt.currency || 'usd').toUpperCase(), content_name: 'Cherry yearly trial', num_items: 1 }, id);
+      const { url } = await startTrialCheckout(await metaForServer(id), journeyId());
+      location.href = url;
+    } catch (e: any) {
+      setError(e.message || 'Checkout is not available right now.');
+      setBusy(false);
+    }
+  };
+
   const buyLifetime = async () => {
     if (entitled) { setError('Preview: you already have a membership, so checkout is off.'); return; }
     if (!life?.available) { setError('Preview: lifetime is off on the server.'); return; }
@@ -213,7 +233,8 @@ export function Join() {
         {/* Paywall lifetime: scaglione e posti dal server (lib/lifetime.js). Finché non risponde, uno spazio vuoto. */}
         {!lifeKnown && !qs.has('subs') ? <div className="pw__plan shimmer" style={{ height: 420 }} /> : lifetime ? (
           <>
-            <LifetimeOffer tiers={lifeTiers} tier={lifeTier} left={lifeLeft} busy={busy} onBuy={buyLifetime} />
+            <LifetimeOffer tiers={lifeTiers} tier={lifeTier} left={lifeLeft} busy={busy} onBuy={buyLifetime}
+              trial={trialSt?.available && trialSt.cents ? { days: trialSt.days || 3, yearlyCents: trialSt.cents, onStart: buyTrial } : undefined} />
             {error && <p className="err" role="alert">{error}</p>}
             <p className="pw__links"><Icon name="lock" size={12} /> Secure checkout by Stripe · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
           </>

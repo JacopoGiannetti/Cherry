@@ -7,7 +7,11 @@ export type Tier = { cents: number; spots: number | null };
 
 const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-export function LifetimeOffer({ tiers, tier, left, busy, onBuy }: { tiers: Tier[]; tier: number; left: number | null; busy: boolean; onBuy: () => void }) {
+// trial: la seconda strada, più piccola sotto il lifetime: 3 giorni gratis con la carta, poi l'annuale.
+export function LifetimeOffer({ tiers, tier, left, busy, onBuy, trial }: {
+  tiers: Tier[]; tier: number; left: number | null; busy: boolean; onBuy: () => void;
+  trial?: { days: number; yearlyCents: number; onStart: () => void };
+}) {
   const now = tiers[Math.min(tier, tiers.length - 1)];
   const next = tiers[tier + 1];
   const taken = now.spots && left !== null ? now.spots - left : 0;
@@ -38,14 +42,24 @@ export function LifetimeOffer({ tiers, tier, left, busy, onBuy }: { tiers: Tier[
       <button className={`btn btn--ink btn--block btn--xl pw__cta ${busy ? 'is-busy' : ''}`} onClick={onBuy}>
         {busy ? 'Opening secure checkout' : `Get lifetime access · ${usd(now.cents)}`}
       </button>
-      <p className="pw__fine">One payment of {usd(now.cents)}. No renewals, ever.</p>
+      {trial ? (
+        <>
+          <div className="pwl__or"><span>or</span></div>
+          <button className="btn btn--ghost btn--block pwl__trial" onClick={trial.onStart} disabled={busy}>
+            Try it free for {trial.days} days
+          </button>
+          <p className="pw__fine">Then {usd(trial.yearlyCents)}/year. Cancel within {trial.days} days, pay $0.</p>
+        </>
+      ) : (
+        <p className="pw__fine">One payment of {usd(now.cents)}. No renewals, ever.</p>
+      )}
     </div>
   );
 }
 
 /** La linea dei prezzi che sale: piena fino a oggi (si disegna da sola), tratteggiata dopo. */
 function PriceLine({ tiers, tier }: { tiers: Tier[]; tier: number }) {
-  const W = 330, H = 104, padX = 34, top = 30, bottom = 72;
+  const W = 330, H = 92, padX = 34, top = 28, bottom = 62;
   const prices = tiers.map((t) => t.cents);
   const lo = Math.min(...prices), hi = Math.max(...prices);
   const pts = tiers.map((t, i) => ({

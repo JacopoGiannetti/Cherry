@@ -36,10 +36,14 @@ export const startWelcomeCheckout = (special: boolean, meta?: Record<string, unk
 // Paywall lifetime (backend lib/lifetime.js): scaglione e posti veri, pagamento singolo.
 export type LifetimeStatus = { available: boolean; currency?: string; tier?: number; cents?: number; left?: number | null; tiers?: { cents: number; spots: number | null }[] };
 export const getLifetime = () => api<LifetimeStatus>('/lifetime');
+// Prova di 3 giorni con la carta, poi annuale (backend lib/trial.js).
+export type TrialStatus = { available: boolean; days?: number; cents?: number; currency?: string };
+export const getTrial = () => api<TrialStatus>('/trial');
+export const startTrialCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/trial', { meta, fid });
 export const startLifetimeCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/lifetime', { meta, fid });
 export const startOfferCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/offer', { meta, fid });
 export const sendRegistrationEvent = (meta: Record<string, unknown>, eventId: string) => api<{ sent: boolean }>('/meta/registration', { meta, eventId, url: location.href }).catch(() => null);
-export const confirmCheckout = (session: string) => api<{ entitled: boolean; value?: number; currency?: string; plan?: string; email?: string | null }>('/checkout/confirm', { session });
+export const confirmCheckout = (session: string) => api<{ entitled: boolean; trial?: boolean; value?: number; currency?: string; plan?: string; email?: string | null }>('/checkout/confirm', { session });
 // Accesso con il codice via email (per chi ha pagato senza account).
 export const sendLoginCode = (email: string) => api<{ found?: boolean; sent?: boolean }>('/auth/code', { email: email.trim() });
 export const verifyLoginCode = (email: string, code: string, opts: { password?: string; skip?: boolean } = {}) =>

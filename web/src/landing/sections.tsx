@@ -307,6 +307,7 @@ export function Pricing() {
             <li><Icon name="check" size={16} stroke={3} /> One payment, works on any device. No subscription</li>
           </ul>
           <a href={START} className="btn btn--cherry btn--block">Get lifetime access · {usd(life.cents)}</a>
+          {life.trial?.available && life.trial.cents ? <p className="life__trial">Or try it free for {life.trial.days || 3} days, then {usd(life.trial.cents)}/year.</p> : null}
         </Reveal>
       </section>
     );

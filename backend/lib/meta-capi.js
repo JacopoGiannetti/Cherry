@@ -163,4 +163,17 @@ async function sendPurchase(session, { uid, plan, appUrl, planPrice, subscribe =
   ], { live: !!session.livemode });
 }
 
-module.exports = { checkoutMetadata, sendPurchase, sendRegistration, sendInitiateCheckout, purchaseValue, enabled };
+/** Prova iniziata (checkout della prova completato): StartTrial, solo per i report. Il valore è il prezzo atteso. */
+async function sendStartTrial(session, { uid, value, currency, appUrl }) {
+  const md = session.metadata || {};
+  if (md.meta_consent !== '1') return 0;
+  return send([{
+    event_name: 'StartTrial', event_time: session.created || Math.floor(Date.now() / 1000), event_id: `trial_${session.id}`,
+    action_source: 'website', event_source_url: `${appUrl}/app/welcome`,
+    user_data: userData({ email: session.customer_details?.email, uid, country: session.customer_details?.address?.country, zip: session.customer_details?.address?.postal_code,
+      fbp: md.meta_fbp, fbc: md.meta_fbc, ip: md.meta_ip, ua: md.meta_ua }),
+    custom_data: { value: 0, currency: String(currency || 'usd').toUpperCase(), predicted_ltv: value, content_name: 'Cherry yearly trial' },
+  }], { live: !!session.livemode });
+}
+
+module.exports = { sendStartTrial, checkoutMetadata, sendPurchase, sendRegistration, sendInitiateCheckout, purchaseValue, enabled };

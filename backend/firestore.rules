@@ -12,10 +12,10 @@ service cloud.firestore {
       // abbonamento, l'accesso a vita (lifetime), le offerte a tempo né i contatori
       // quota: li scrive solo il backend.
       allow create: if request.auth != null && request.auth.uid == uid
-        && !request.resource.data.keys().hasAny(['subscription', 'stripe', 'lifetime', 'welcomeOffer', 'paywallOffer', 'dailyUsage', 'usage']);
+        && !request.resource.data.keys().hasAny(['subscription', 'stripe', 'lifetime', 'trial', 'welcomeOffer', 'paywallOffer', 'dailyUsage', 'usage']);
       allow update: if request.auth != null && request.auth.uid == uid
         && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['subscription', 'stripe', 'lifetime', 'welcomeOffer', 'paywallOffer', 'dailyUsage', 'usage']);
+            .hasAny(['subscription', 'stripe', 'lifetime', 'trial', 'welcomeOffer', 'paywallOffer', 'dailyUsage', 'usage']);
 
       // Serie giornaliera dei costi: solo backend.
       match /usageDays/{day} {

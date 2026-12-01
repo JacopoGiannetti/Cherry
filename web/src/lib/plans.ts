@@ -20,7 +20,7 @@ export function money(amount: number, currency = 'usd') {
 }
 
 // Lifetime (backend lib/lifetime.js): pubblico, serve alla pagina prezzi. Senza Firebase, come i piani.
-export type Lifetime = { available: boolean; currency?: string; tier?: number; cents?: number; left?: number | null; tiers?: { cents: number; spots: number | null }[] };
+export type Lifetime = { available: boolean; currency?: string; tier?: number; cents?: number; left?: number | null; tiers?: { cents: number; spots: number | null }[]; trial?: { available: boolean; days?: number; cents?: number } };
 export async function getLifetimePublic(): Promise<Lifetime> {
   const res = await fetch(`${BASE}/v1/lifetime`);
   if (!res.ok) return { available: false };

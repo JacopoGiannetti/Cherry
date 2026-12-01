@@ -17,7 +17,7 @@ const STEPS_V2 = ['hello', 'saved', 'cooked', 'reveal', 'blockers', 'magic', 'ni
 // I passi di prima restano validi: servono a leggere i percorsi già scritti.
 const STEPS = [...new Set([...STEPS_NOW, ...STEPS_V2, 'fix', 'table', 'takeout', 'math', 'ready'])];
 // offer / offer_checkout: l'offerta di abbandono del paywall (vista, e premuto il bottone).
-const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'paid', 'pixel', 'consent', 'offer', 'offer_checkout']);
+const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'trial', 'paid', 'pixel', 'consent', 'offer', 'offer_checkout']);
 const OFFER_WHY = new Set(['back', 'canceled', 'comeback']);
 const PIXEL = new Set(['PageView', 'CompleteRegistration', 'InitiateCheckout', 'Purchase', 'Subscribe']);
 const BLOCKERS = new Set(['rewind', 'fast', 'amounts', 'lost', 'shopping']);
@@ -77,7 +77,7 @@ async function record({ fid, event, data, ctx, test, uid, country, ab }) {
     if (Object.keys(steps).length) patch.steps = steps;
     const answers = cleanAnswers(data.answers);
     if (answers && Object.keys(answers).length) patch.answers = answers;
-    if (event === 'checkout' && ['yearly', 'monthly', 'lifetime'].includes(data.plan)) patch.plan = data.plan;
+    if (event === 'checkout' && ['yearly', 'monthly', 'lifetime', 'yearly-trial'].includes(data.plan)) patch.plan = data.plan;
     if (event === 'offer' && !cur.offer) patch.offer = { why: OFFER_WHY.has(data.why) ? data.why : 'other', at: now };
     if (event === 'paid') patch.paid = clean({ plan: str(data.plan, 10), value: num(data.value, 0, 10000), currency: str(data.currency, 3), at: cur.paid?.at || now });
     if (event === 'pixel' && PIXEL.has(data.name)) {
@@ -98,4 +98,11 @@ async function markPaid(fid, { plan, value, currency, uid, live, offer, offerFro
   }, { merge: true }).catch((e) => console.warn('[journey] paid:', e.message));
 }
 
-module.exports = { record, markPaid, STEPS, STEPS_NOW, STEPS_V2 };
+/** Prova iniziata (dal webhook): il passo "trial" del percorso. */
+async function markTrial(fid, { uid, live }) {
+  if (!/^[a-z0-9]{10,40}$/.test(String(fid || ''))) return;
+  const now = Date.now();
+  await db().doc(`journeys/${fid}`).set({ steps: { trial: now }, trial: { at: now, live: !!live }, ...(uid ? { uid } : {}), updatedAt: now }, { merge: true }).catch((e) => console.warn('[journey] trial:', e.message));
+}
+
+module.exports = { markTrial, record, markPaid, STEPS, STEPS_NOW, STEPS_V2 };

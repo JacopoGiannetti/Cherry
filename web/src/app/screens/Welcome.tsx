@@ -22,6 +22,7 @@ export function Welcome() {
   // Chi ha pagato da ospite sceglie qui la password per l'email data a Stripe (o usa Google).
   const [paidEmail, setPaidEmail] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [onTrial, setOnTrial] = useState(false);
   const guest = !!user?.isAnonymous && !saved;
   const email = paidEmail || doc?.stripe?.email || '';
   const [, navigate] = useLocation();
@@ -39,6 +40,12 @@ export function Welcome() {
     const attempt = () => confirmCheckout(session)
       .then((r) => {
         if (r.email) setPaidEmail(r.email);
+        if (r.entitled && r.trial) {
+          // Prova: oggi $0. Il Purchase lo manda il server al primo addebito, al terzo giorno.
+          setOnTrial(true);
+          void journey('trial', { session }, { once: true });
+          void once(`trial-${session}`, () => track('StartTrial', { value: 0, currency: (r.currency || 'USD').toUpperCase(), content_name: 'Cherry yearly trial' }, `trial_${session}`));
+        }
         if (r.entitled && r.value) {
           // Stesso id della Conversions API (la Checkout Session): Meta tiene un solo acquisto.
           void journey('paid', { plan: r.plan, value: r.value, currency: r.currency, session }, { once: true });
@@ -96,7 +103,7 @@ export function Welcome() {
           <motion.img src="/assets/mascot.png" alt="" className="welcome__mascot"
             initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 11 }} />
           <motion.h1 className="display" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            You're <em>in</em>{user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}.
+            {onTrial ? <>Your 3 free days <em>start now</em>.</> : <>You're <em>in</em>{user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}.</>}
           </motion.h1>
           {guest ? (
             <>

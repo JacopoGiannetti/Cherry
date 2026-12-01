@@ -157,6 +157,7 @@ section { padding: clamp(84px, 11vw, 160px) clamp(18px, 5vw, 64px); max-width: 1
 .life { max-width: 500px; margin: 40px auto 0; padding: 32px; border-radius: var(--r-xl); background: var(--white); box-shadow: inset 0 0 0 2.5px var(--ink), var(--shadow-2); text-align: left; display: grid; gap: 8px; }
 .life__name { font-size: 18px; font-weight: 700; }
 .life__left { color: var(--mute); margin: 0; }
+.life__trial { margin: 6px 0 0; text-align: center; color: var(--mute); font-size: 14.5px; }
 .life__list { list-style: none; margin: 14px 0 20px; padding: 0; display: grid; gap: 10px; }
 .life__list li { display: flex; gap: 10px; align-items: flex-start; font-size: 16px; line-height: 1.35; }
 .life__list svg { flex: none; margin-top: 2px; color: var(--cherry); }
