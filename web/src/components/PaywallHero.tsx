@@ -16,7 +16,28 @@ export function paywallCta() {
   return night ? `Keep my ${night.day} dinner` : 'Start cooking what I saved';
 }
 
-export function PaywallHero() {
+/** Paywall lifetime: un titolo e una riga sola presa dalle risposte (quanto spende oggi in asporto),
+ *  così tutto il paywall sta in una schermata. */
+function LifetimeHero() {
+  const kept = yearlyKept(loadFunnel());
+  return (
+    <div className="pwh pwh--lifetime">
+      <motion.p className="eyebrow pwh__kicker" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>Your plan is ready</motion.p>
+      <h1 className="display pwh__title">
+        <motion.span initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, ease: EASE }}>Cook what you save.</motion.span>{' '}
+        <motion.em initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, ease: EASE }}>Pay once.</motion.em>
+      </h1>
+      {kept > 0 && (
+        <motion.p className="pwh__kept" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
+          By your answers, that's about <b>${kept.toLocaleString('en-US')} a year</b> back from takeout.
+        </motion.p>
+      )}
+    </div>
+  );
+}
+
+export function PaywallHero({ lifetime = false }: { lifetime?: boolean }) {
+  if (lifetime) return <LifetimeHero />;
   const f = loadFunnel();
   const r = f.recipe;
   const night = nightOf(f.firstNight);

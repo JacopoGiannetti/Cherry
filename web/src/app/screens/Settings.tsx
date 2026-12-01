@@ -11,9 +11,13 @@ import { deleteAccount, openPortal } from '../../lib/api';
 import { signOut } from '../../lib/firebase';
 import { SUPPORT_EMAIL } from '../../lib/pwa';
 import { openCookiePrefs } from '../../lib/meta';
+import { SaveLogin } from '../../components/SaveLogin';
 
 export function Settings() {
   const { user, doc } = useSession();
+  // Chi ha pagato da ospite e non ha ancora scelto la password: qui la può salvare.
+  const [saved, setSaved] = useState(false);
+  const guest = !!user?.isAnonymous && !saved;
   const [, navigate] = useLocation();
   const [sheet, setSheet] = useState<'install' | 'delete' | 'lang' | null>(null);
   const [from, setFrom] = useState<Origin>(null);
@@ -25,9 +29,10 @@ export function Settings() {
   const lang = LANGUAGES.find(([c]) => c === prefs.language) || LANGUAGES[0];
   const stripe = doc?.stripe;
   const fromApple = !stripe?.status && doc?.subscription?.status === 'active';
+  const life = doc?.lifetime?.active === true;
   const date = stripe?.currentPeriodEnd ? new Date(stripe.currentPeriodEnd).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : null;
-  const plan = stripe?.interval === 'month' ? 'Monthly' : stripe?.interval === 'year' ? 'Yearly' : 'Member';
-  const status = fromApple ? 'Billed through the App Store'
+  const plan = life ? 'Lifetime' : stripe?.interval === 'month' ? 'Monthly' : stripe?.interval === 'year' ? 'Yearly' : 'Member';
+  const status = life ? 'Paid once, yours forever' : fromApple ? 'Billed through the App Store'
     : stripe?.cancelAtPeriodEnd ? `Ends ${date}`
     : stripe?.status === 'trialing' ? `Free trial · renews ${date}`
     : date ? `Renews ${date}` : 'Active';
@@ -47,13 +52,20 @@ export function Settings() {
 
       <section className="profile">
         <span className="profile__avatar">{user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <Icon name="user" />}</span>
-        <div><b>{user?.displayName || 'Your account'}</b><small>{user?.email}</small></div>
+        <div><b>{user?.displayName || 'Your account'}</b><small>{guest ? 'Login not saved yet' : user?.email}</small></div>
       </section>
+      {guest && (
+        <>
+          <p className="group-label">Save your login</p>
+          <p className="settings__hint" style={{ margin: '0 0 12px', color: 'var(--muted, #6F6560)' }}>So you can open Cherry on any device{doc?.stripe?.email ? ` with ${doc.stripe.email}` : ''}.</p>
+          <SaveLogin initialEmail={doc?.stripe?.email || ''} onSaved={() => { setSaved(true); toast('Login saved', 'check'); }} />
+        </>
+      )}
 
       <p className="group-label">Membership</p>
       <div className="group">
         <div className="group__row"><span>Cherry {plan}</span><em>{status}</em></div>
-        {!fromApple && stripe?.customerId && (
+        {!fromApple && !life && stripe?.customerId && (
           <button className={`group__row group__row--btn ${busy ? 'is-busy' : ''}`} onClick={manage}>
             <span>Manage or cancel</span><Icon name="next" size={18} />
           </button>
@@ -79,7 +91,7 @@ export function Settings() {
       </div>
 
       <div className="group">
-        <button className="group__row group__row--btn" onClick={() => signOut().then(() => { location.href = '/'; })}><span>Sign out</span></button>
+        {!guest && <button className="group__row group__row--btn" onClick={() => signOut().then(() => { location.href = '/'; })}><span>Sign out</span></button>}
         <button ref={deleteBtn} className="group__row group__row--btn group__row--danger" onClick={() => { setFrom(originOf(deleteBtn.current)); setSheet('delete'); }}>
           <span>Delete account</span>
         </button>

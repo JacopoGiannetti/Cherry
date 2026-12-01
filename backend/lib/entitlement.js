@@ -9,6 +9,8 @@ function isEntitled(user) {
   if (!user) return false;
   if (STRIPE_OK.has(user.stripe?.status)) return true;
   if (user.subscription?.status === 'active') return true;
+  // Accesso a vita (paywall lifetime, lib/lifetime.js): pagato una volta, si spegne solo col rimborso.
+  if (user.lifetime?.active === true) return true;
   return false;
 }
 

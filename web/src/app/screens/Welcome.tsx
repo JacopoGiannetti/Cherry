@@ -13,10 +13,17 @@ import '../../styles/flow-next.css';
 import { Logo } from '../../components/Icon';
 import { EmailAuth } from '../../components/EmailAuth';
 import { GoogleButton } from '../../components/GoogleButton';
+import { CodeLogin } from '../../components/CodeLogin';
+import { SaveLogin } from '../../components/SaveLogin';
 
 /** Ritorno da Stripe: si conferma l'abbonamento, festa, poi l'app sulla Home. */
 export function Welcome() {
-  const { user, entitled, ready } = useSession();
+  const { user, entitled, ready, doc } = useSession();
+  // Chi ha pagato da ospite sceglie qui la password per l'email data a Stripe (o usa Google).
+  const [paidEmail, setPaidEmail] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const guest = !!user?.isAnonymous && !saved;
+  const email = paidEmail || doc?.stripe?.email || '';
   const [, navigate] = useLocation();
   const [stage, setStage] = useState<'confirming' | 'ready' | 'install' | 'error'>('confirming');
   const session = new URLSearchParams(location.search).get('session');
@@ -31,11 +38,12 @@ export function Welcome() {
     let tries = 0;
     const attempt = () => confirmCheckout(session)
       .then((r) => {
+        if (r.email) setPaidEmail(r.email);
         if (r.entitled && r.value) {
           // Stesso id della Conversions API (la Checkout Session): Meta tiene un solo acquisto.
           void journey('paid', { plan: r.plan, value: r.value, currency: r.currency, session }, { once: true });
           const p = { value: r.value, currency: (r.currency || 'usd').toUpperCase(), content_name: `Cherry ${r.plan || ''}`.trim() };
-          void once(`buy-${session}`, async () => { const ok = await track('Purchase', p, session); if (ok) void track('Subscribe', { ...p, predicted_ltv: p.value }, session); return ok; });
+          void once(`buy-${session}`, async () => { const ok = await track('Purchase', p, session); if (ok && r.plan !== 'lifetime') void track('Subscribe', { ...p, predicted_ltv: p.value }, session); return ok; });
         }
         if (!r.entitled && ++tries < 6) setTimeout(attempt, 1500); else if (!r.entitled) setStage('error');
       })
@@ -51,8 +59,10 @@ export function Welcome() {
         <section className="flow__body save">
           <Logo size={40} />
           <h1 className="display save__title" style={{ marginTop: 28 }}>Payment received</h1>
-          <p className="save__lead">Sign in with the account you created to open your cookbook.</p>
+          <p className="save__lead">Enter the email you used to pay. We'll send you a code to open your cookbook.</p>
           <div className="nx-account" style={{ width: '100%' }}>
+            <CodeLogin />
+            <div className="nx-or"><span>or</span></div>
             <EmailAuth mode="signin" />
             <div className="nx-or"><span>or</span></div>
             <GoogleButton />
@@ -88,6 +98,15 @@ export function Welcome() {
           <motion.h1 className="display" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
             You're <em>in</em>{user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}.
           </motion.h1>
+          {guest ? (
+            <>
+              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
+                Choose a password so you can open Cherry on any device{email ? <> with <b>{email}</b></> : ''}.
+              </motion.p>
+              <SaveLogin initialEmail={email} onSaved={() => setSaved(true)} />
+              <button className="flow__link" onClick={() => setSaved(true)}>Later</button>
+            </>
+          ) : (<>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
             One last thing: put Cherry on your Home Screen so it opens like an app.
           </motion.p>
@@ -95,6 +114,7 @@ export function Welcome() {
             Add to Home Screen <Icon name="next" stroke={2.6} />
           </motion.button>
           <button className="flow__link" onClick={() => navigate(first)}>{title ? `Later, take me to ${title}` : 'Later, take me to my cookbook'}</button>
+          </>)}
         </>
       )}
     </div>

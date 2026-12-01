@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { GoogleButton } from '../../components/GoogleButton';
 import { EmailAuth } from '../../components/EmailAuth';
+import { CodeLogin } from '../../components/CodeLogin';
 import '../../styles/flow-next.css';
 import '../../styles/signin.css';
 import { Icon } from '../../components/Icon';
@@ -13,8 +14,10 @@ import { takeNext } from '../../lib/next';
 export function SignIn() {
   const [, navigate] = useLocation();
   const { user, entitled, ready } = useSession();
+  const [withPassword, setWithPassword] = useState(false);
+  // L'ospite (ha fatto l'onboarding ma non è entrato) qui deve poter entrare nel suo account vero.
   useEffect(() => {
-    if (ready && user) navigate(entitled ? takeNext() || '/' : '/join');
+    if (ready && user && !user.isAnonymous) navigate(entitled ? takeNext() || '/' : '/join');
   }, [ready, user, entitled]);
   return (
     <div className="signin">
@@ -29,10 +32,14 @@ export function SignIn() {
           <img src="/assets/mascot.png" alt="" />
         </motion.span>
         <h1 className="signin__title">Sign in to Cherry</h1>
-        <EmailAuth mode="signin" />
+        {/* Chi ha pagato senza account entra con l'email data a Stripe e un codice. */}
+        {withPassword ? <EmailAuth mode="signin" /> : <CodeLogin />}
+        <button type="button" className="nx-email__forgot" onClick={() => setWithPassword((v) => !v)}>
+          {withPassword ? 'Sign in with a code instead' : 'Sign in with password'}
+        </button>
         <div className="signin__or"><span>or</span></div>
         <GoogleButton />
-        <p className="signin__new">New to Cherry? <Link href="/start">Create an account</Link></p>
+        <p className="signin__new">New to Cherry? <Link href="/start">Get started</Link></p>
       </motion.section>
     </div>
   );

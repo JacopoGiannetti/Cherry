@@ -5,7 +5,7 @@ import '../styles/tokens.css';
 import '../styles/landing.css';
 import { Icon, Logo } from '../components/Icon';
 import { LoopDemo } from '../components/LoopDemo';
-import { getPlans, money, perMonth, savePct, type Plan } from '../lib/plans';
+import { getPlans, getLifetimePublic, money, perMonth, savePct, type Lifetime, type Plan } from '../lib/plans';
 import { onUser } from '../lib/auth';
 import { openCookiePrefs } from '../lib/meta';
 
@@ -259,7 +259,49 @@ export function More() {
 
 export function Pricing() {
   const [plans, setPlans] = useState<Plan[] | null>(null);
+  const [life, setLife] = useState<Lifetime | null>(null);
   useEffect(() => { getPlans().then((r) => setPlans(r.plans)).catch(() => setPlans([])); }, []);
+  useEffect(() => { getLifetimePublic().then(setLife).catch(() => setLife({ available: false })); }, []);
+  // Se il server tiene acceso il lifetime, la pagina prezzi mostra quello (uguale al paywall).
+  if (life?.available && life.cents && life.tiers) {
+    const tiers = life.tiers;
+    const now = life.tier ?? 0;
+    const next = tiers[now + 1];
+    const peak = tiers[tiers.length - 1];
+    const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
+    // Le etichette dei riquadri: chi ha preso quel prezzo e se è ancora disponibile (posti veri, dal server).
+    const who = (i: number) => (i === tiers.length - 1 ? 'Peak price' : i === 0 ? `First ${tiers[i].spots} buyers` : `Next ${tiers[i].spots} buyers`);
+    const state = (i: number) => (i < now ? 'Sold out' : i === now ? (life.left != null ? `${life.left} left` : 'Now') : i === tiers.length - 1 ? 'Stays here' : 'Up next');
+    return (
+      <section className="pricing" id="pricing">
+        <Reveal><p className="eyebrow">Pricing</p></Reveal>
+        <Reveal delay={0.05}><h2 className="display section-title">Pay once. <em>Cook forever.</em></h2></Reveal>
+        <Reveal delay={0.1} className="tiers">
+          {tiers.map((t, i) => (
+            <div key={t.cents} className={`tier ${i < now ? 'is-gone' : i === now ? 'is-now' : ''}`}>
+              <b className="num">{i < now ? <s>{usd(t.cents)}</s> : usd(t.cents)}</b>
+              <span>{who(i)}</span>
+              <small>{state(i)}</small>
+            </div>
+          ))}
+        </Reveal>
+        <Reveal delay={0.12}><p className="tiers__note">Each price has a set number of spots. When they are gone the price moves up, and it never comes back down. {usd(peak.cents)} is the peak.</p></Reveal>
+        <Reveal className="life" delay={0.15}>
+          <b className="life__name">Lifetime</b>
+          <div className="price__amount num">{usd(life.cents)}<small> once</small></div>
+          {next && life.left != null && <p className="life__left">{life.left} {life.left === 1 ? 'spot' : 'spots'} left at this price, then {usd(next.cents)}.</p>}
+          <ul className="life__list">
+            <li><Icon name="check" size={16} stroke={3} /> Every recipe you save from TikTok and Instagram, with amounts</li>
+            <li><Icon name="check" size={16} stroke={3} /> Cook mode that loops each step of the video</li>
+            <li><Icon name="check" size={16} stroke={3} /> Grocery list by aisle, scaled to your servings</li>
+            <li><Icon name="check" size={16} stroke={3} /> Every future update, included</li>
+            <li><Icon name="check" size={16} stroke={3} /> One payment, works on any device. No subscription</li>
+          </ul>
+          <a href={START} className="btn btn--cherry btn--block">Get lifetime access · {usd(life.cents)}</a>
+        </Reveal>
+      </section>
+    );
+  }
   const yearly = plans?.find((p) => p.plan === 'yearly');
   const monthly = plans?.find((p) => p.plan === 'monthly');
   const save = yearly && monthly ? savePct(yearly.amount, monthly.amount) : 0;
@@ -296,7 +338,7 @@ const FAQ = [
   ['How long does it take?', 'Usually under a minute. Cherry watches the whole video, so a longer recipe takes a bit longer. You can keep browsing while it works.'],
   ['Do creators get credit?', 'Always. Every recipe shows the creator’s name and links back to the original post, and TikTok videos play in the official TikTok player.'],
   ['What if a recipe has no amounts?', 'Cherry estimates sensible amounts from what it sees in the video and the caption, and you can scale servings up or down.'],
-  ['How do I cancel?', 'In Cherry, go to You, then Manage or cancel. Two taps, no emails, no calls.'],
+  ['Is it a subscription?', 'No. Cherry is one payment and it is yours: nothing renews, nothing to cancel. If you joined earlier with a subscription, go to You, then Manage or cancel. Two taps, no emails, no calls.'],
 ];
 
 export function Faq() {

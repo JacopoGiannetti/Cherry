@@ -74,3 +74,37 @@
 /* v3: la testa personalizzata non è la foto dei telefoni, i piani non ci vanno sopra. */
 .pw__body--v3 { margin-top: 18px; }
 .pw__timer .pw__was { font-size: 13px; margin-right: 0; }
+
+/* ---- Paywall lifetime (prova): un prezzo solo, a scaglioni ---- */
+.pwl { display: grid; gap: 10px; }
+.pwl__spots + .pwl__card { margin-top: 10px; }
+.pwl__spots { justify-self: center; display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 999px; background: var(--cherry-wash); color: var(--ink); font-size: 14.5px; box-shadow: inset 0 0 0 1.5px rgba(232, 51, 74, .35); }
+.pwl__spots b { font-weight: 800; }
+.pwl__spots span { color: var(--mute); }
+.pwl__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cherry); box-shadow: 0 0 0 0 rgba(232, 51, 74, .5); animation: pwl-pulse 1.8s infinite; }
+@keyframes pwl-pulse { 70% { box-shadow: 0 0 0 8px rgba(232, 51, 74, 0); } 100% { box-shadow: 0 0 0 0 rgba(232, 51, 74, 0); } }
+.pwl__card { position: relative; padding: 20px 18px 16px; border-radius: 24px; background: var(--white); box-shadow: inset 0 0 0 2.5px var(--cherry), 0 14px 34px rgba(27, 19, 19, .08); text-align: left; }
+.pwl__tag { position: absolute; top: -12px; left: 18px; padding: 4px 11px; border-radius: 999px; background: var(--cherry); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.pwl__price { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 2px; }
+.pwl__price b { font-size: 46px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.pwl__price span { font-size: 17px; font-weight: 700; color: var(--mute); }
+.pwl__sub { margin: 0 0 12px; font-size: 15px; color: var(--ink-2); }
+.pwl__bar { height: 7px; border-radius: 99px; background: var(--paper-2); overflow: hidden; margin-bottom: 14px; }
+.pwl__bar i { display: block; height: 100%; border-radius: inherit; background: var(--cherry); }
+.pwl__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14.5px; font-weight: 600; }
+.pwl__list li { display: flex; align-items: center; gap: 8px; }
+.pwl__list svg { color: var(--cherry); flex: none; }
+.pwl__line { display: block; width: 100%; height: auto; margin: 2px 0 0; overflow: visible; }
+.pwl__ahead { fill: none; stroke: var(--faint); stroke-width: 2; stroke-dasharray: 3 5; stroke-linecap: round; }
+.pwl__done { fill: none; stroke: var(--cherry); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pwl-draw 1.1s cubic-bezier(.2,.8,.2,1) .3s forwards; }
+@keyframes pwl-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .pwl__done { animation: none; stroke-dashoffset: 0; } }
+.pwl__pt { fill: var(--white); stroke: var(--faint); stroke-width: 2; }
+.is-gone .pwl__pt { fill: var(--cherry); stroke: var(--cherry); }
+.is-now .pwl__pt { fill: var(--cherry); stroke: var(--white); stroke-width: 2.5; }
+.pwl__halo { fill: var(--cherry-wash); }
+.pwl__price-t { font-size: 13px; font-weight: 700; fill: var(--mute); }
+.is-gone .pwl__price-t { text-decoration: line-through; fill: var(--faint); }
+.is-now .pwl__price-t { font-size: 16px; font-weight: 800; fill: var(--ink); }
+.pwl__label-t { font-size: 11.5px; fill: var(--faint); }
+.is-now .pwl__label-t { fill: var(--cherry); font-weight: 700; }

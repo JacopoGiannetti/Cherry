@@ -3,13 +3,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Redirect, useLocation } from 'wouter';
 import '../../styles/paywall.css';
 import { Icon } from '../../components/Icon';
-import { getPaywallOffer, getWelcome, startWelcomeCheckout, getPlans, money, startCheckout, startOfferCheckout, type Plan, type PaywallOffer } from '../../lib/api';
+import { getPaywallOffer, getWelcome, startWelcomeCheckout, getPlans, money, startCheckout, startOfferCheckout, getLifetime, startLifetimeCheckout, type Plan, type PaywallOffer, type LifetimeStatus } from '../../lib/api';
 import { perMonth as monthOf, savePct } from '../../lib/plans';
 import { eventId, metaForServer, track } from '../../lib/meta';
 import { useSession } from '../../lib/store';
 import { journey, journeyId } from '../../lib/journey';
 import { signOut } from '../../lib/firebase';
 import { isPreview } from '../../lib/preview';
+import { LifetimeOffer } from '../../components/LifetimeOffer';
 
 // Onboarding v3 (in prova): paywall con la ricetta, la sera e i numeri dell'utente. Solo in anteprima con ?v3.
 const PaywallHero = lazy(() => import('../../components/PaywallHero').then((m) => ({ default: m.PaywallHero })));
@@ -42,20 +43,32 @@ export function Join() {
   // anche senza account e anche a chi è già abbonato (che però non può pagare due volte).
   const devPreview = (import.meta.env.DEV || isPreview()) && new URLSearchParams(location.search).has('preview');
   const v3 = !new URLSearchParams(location.search).has('classic');
+  const qs = new URLSearchParams(location.search);
+  // ---- Lifetime (dal 1 dic 2026): se il server lo tiene acceso è il paywall di tutti; ?subs mostra quello annuale ----
+  const [life, setLife] = useState<LifetimeStatus | null | undefined>(undefined);
+  useEffect(() => { getLifetime().then(setLife).catch(() => setLife(null)); }, []);
+  const lifetime = !qs.has('subs') && (!!life?.available || (devPreview && qs.has('lifetime')));
+  const lifeKnown = life !== undefined;
+  const lifeOn = useRef<boolean | null>(null);
+  lifeOn.current = lifeKnown ? lifetime : null;
+  // In anteprima si può vedere un altro scaglione: ?tier=2&left=7.
+  const lifeTier = devPreview && qs.has('tier') ? Number(qs.get('tier')) : life?.tier ?? 1;
+  const lifeLeft = devPreview && qs.has('left') ? Number(qs.get('left')) : life?.left ?? null;
+  const lifeTiers = life?.tiers?.length ? life.tiers : [{ cents: 3999, spots: 10 }, { cents: 4999, spots: 10 }, { cents: 6999, spots: 25 }, { cents: 9999, spots: null }];
   // ---- Special offer a tempo (solo v3): finestra di 5 minuti decisa dal server ----
   const [welcome, setWelcome] = useState<PaywallOffer | null>(null);
   const [tick, setTick] = useState(Date.now());
   useEffect(() => {
     // Anteprima senza account: la special offer si vede com'è (il pagamento senza account non parte comunque).
-    if (v3 && !user && devPreview) { setWelcome({ available: true, listCents: 3999, offerCents: 2999, currency: 'usd', endsAt: Date.now() + 5 * 60e3 }); return; }
-    if (!v3 || !user) return;
+    if (v3 && !user && devPreview && !qs.has('lifetime')) { setWelcome({ available: true, listCents: 3999, offerCents: 2999, currency: 'usd', endsAt: Date.now() + 5 * 60e3 }); return; }
+    if (!v3 || !user || !lifeKnown || lifetime) return;
     // In anteprima anche chi è già abbonato (Jacopo) deve vedere il timer: il server non gliela dà,
     // quindi qui si mostra com'è, con il pagamento spento (un abbonato non può pagare due volte).
     const fake = (r?: PaywallOffer | null) => setWelcome({ available: true, listCents: r?.listCents || 3999, offerCents: r?.offerCents || 2999, currency: r?.currency || 'usd', endsAt: Date.now() + 5 * 60e3 });
     getWelcome(!entitled).then((r) => {
       if (devPreview && (entitled || (r as any)?.reason === 'entitled')) fake(r); else setWelcome(r);
     }).catch((e) => { console.warn('[paywall-welcome]', e); setWelcome(null); if (devPreview) setError(`Preview: special offer not available from the server (${e?.message || 'error'}).`); });
-  }, [v3, !!user, entitled]);
+  }, [v3, !!user, entitled, lifeKnown, lifetime]);
   useEffect(() => { if (!welcome?.endsAt) return; const t = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(t); }, [welcome?.endsAt]);
   const left = welcome?.available && welcome.endsAt ? Math.max(0, welcome.endsAt - tick) : 0;
   const special = left > 0 && !!welcome?.offerCents;
@@ -73,7 +86,8 @@ export function Join() {
   const openOffer = async (why: 'back' | 'canceled' | 'comeback') => {
     if (showOffer) return;
     if (forceOffer) { setShowOffer(true); return; }
-    if (!user || entitled) return;
+    // L'offerta di abbandono è sull'annuale: col lifetime (o finché non si sa) niente.
+    if (!user || entitled || lifeOn.current !== false) return;
     const o = await getPaywallOffer(true).catch(() => null);
     if (!o?.available) return;
     setOffer(o);
@@ -119,6 +133,23 @@ export function Join() {
   const yearAmount = v3Yearly ?? yearly?.amount ?? 0;
   const save = yearly && monthly ? savePct(yearAmount, monthly.amount) : 0;
   const perMonth = yearly ? monthOf(yearAmount) : null;
+
+  const buyLifetime = async () => {
+    if (entitled) { setError('Preview: you already have a membership, so checkout is off.'); return; }
+    if (!life?.available) { setError('Preview: lifetime is off on the server.'); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      const id = eventId('ic');
+      void journey('checkout', { plan: 'lifetime' });
+      if (life.cents) void track('InitiateCheckout', { value: life.cents / 100, currency: (life.currency || 'usd').toUpperCase(), content_name: 'Cherry lifetime', num_items: 1 }, id);
+      const { url } = await startLifetimeCheckout(await metaForServer(id), journeyId());
+      location.href = url;
+    } catch (e: any) {
+      setError(e.message || 'Checkout is not available right now.');
+      setBusy(false);
+    }
+  };
 
   const checkout = async () => {
     if (entitled) { setError('Preview: you already have a membership, so checkout is off.'); return; }
@@ -168,10 +199,10 @@ export function Join() {
     <div className="pw">
       <header className="pw__bar">
         <span className="pw__logo"><img src="/assets/mascot.png" alt="" /><b className="display">Cherry</b></span>
-        {user && <button className="pw__out" onClick={() => signOut()}>Not {first || 'you'}?</button>}
+        {user && !user.isAnonymous && <button className="pw__out" onClick={() => signOut()}>Not {first || 'you'}?</button>}
       </header>
 
-      {v3 ? <Suspense fallback={<div className="pwh" />}><PaywallHero /></Suspense> : (
+      {v3 ? <Suspense fallback={<div className="pwh" />}><PaywallHero lifetime={lifetime || (!lifeKnown && !qs.has('subs'))} /></Suspense> : (
         <motion.div className="pw__phones" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 80, damping: 16, delay: 0.15 }}>
           <img src="/assets/paywall/phones.jpg" alt="Always know what to eat. Meal planning just got unfairly easy." />
         </motion.div>
@@ -179,6 +210,14 @@ export function Join() {
 
       <section className={`pw__body ${v3 ? "pw__body--v3" : ""}`}>
         {canceled && <p className="pw__note">Nothing was charged. Pick a plan whenever you're ready.</p>}
+        {/* Paywall lifetime: scaglione e posti dal server (lib/lifetime.js). Finché non risponde, uno spazio vuoto. */}
+        {!lifeKnown && !qs.has('subs') ? <div className="pw__plan shimmer" style={{ height: 420 }} /> : lifetime ? (
+          <>
+            <LifetimeOffer tiers={lifeTiers} tier={lifeTier} left={lifeLeft} busy={busy} onBuy={buyLifetime} />
+            {error && <p className="err" role="alert">{error}</p>}
+            <p className="pw__links"><Icon name="lock" size={12} /> Secure checkout by Stripe · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
+          </>
+        ) : (<>
 
         {special && (
           <p className="pw__timer" role="timer"><span>Special offer</span> <s className="pw__was">{money(welcome!.listCents! / 100, welcome!.currency || 'usd')}</s> {money(welcome!.offerCents! / 100, welcome!.currency || 'usd')}/yr · ends in <b className="num">{String(Math.floor(left / 60e3)).padStart(2, '0')}:{String(Math.floor((left % 60e3) / 1e3)).padStart(2, '0')}</b></p>
@@ -220,6 +259,7 @@ export function Join() {
 
         <p className="pw__fine">{fine}</p>
         <p className="pw__links"><Icon name="lock" size={12} /> Secure checkout by Stripe · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
+        </>)}
       </section>
 
       <AnimatePresence>

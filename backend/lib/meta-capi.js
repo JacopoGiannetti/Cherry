@@ -140,7 +140,7 @@ function purchaseValue(session, planPrice) {
 }
 
 /** checkout.session.completed → Purchase + Subscribe. Non blocca mai il webhook. */
-async function sendPurchase(session, { uid, plan, appUrl, planPrice }) {
+async function sendPurchase(session, { uid, plan, appUrl, planPrice, subscribe = true }) {
   const md = session.metadata || {};
   if (md.meta_consent !== '1') return 0;
   const { value, currency } = purchaseValue(session, planPrice);
@@ -156,9 +156,10 @@ async function sendPurchase(session, { uid, plan, appUrl, planPrice }) {
     }),
   };
   const custom = { value, currency, content_name: `Cherry ${plan || ''}`.trim() };
+  // Il lifetime non è un abbonamento: solo Purchase.
   return send([
     { ...base, event_name: 'Purchase', custom_data: custom },
-    { ...base, event_name: 'Subscribe', custom_data: { ...custom, predicted_ltv: value } },
+    ...(subscribe ? [{ ...base, event_name: 'Subscribe', custom_data: { ...custom, predicted_ltv: value } }] : []),
   ], { live: !!session.livemode });
 }
 

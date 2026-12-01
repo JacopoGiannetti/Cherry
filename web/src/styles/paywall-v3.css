@@ -15,3 +15,8 @@
 .pwh__stats .num { font-size: 40px; }
 .pwh__stats > div:last-child .num { color: var(--cherry); }
 .pwh__stats span { font-size: 13px; line-height: 1.25; color: rgba(244, 238, 228, .72); }
+
+.pwh--lifetime { padding-top: 4px; }
+.pwh--lifetime .pwh__title { font-size: clamp(30px, 8.4vw, 40px); }
+.pwh__kept { margin: 10px 0 14px; font-size: 15px; line-height: 1.35; color: var(--ink-2); }
+.pwh__kept b { color: var(--cherry); }

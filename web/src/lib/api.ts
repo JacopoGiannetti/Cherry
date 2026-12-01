@@ -33,9 +33,17 @@ export const getPaywallOffer = (show = false) => api<PaywallOffer>('/paywall-off
 // Special offer a tempo del paywall v3 (backend lib/welcome-offer.js): il timer lo decide il server.
 export const getWelcome = (show = false) => api<PaywallOffer>('/paywall-welcome', { show });
 export const startWelcomeCheckout = (special: boolean, meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/welcome', { special, meta, fid });
+// Paywall lifetime (backend lib/lifetime.js): scaglione e posti veri, pagamento singolo.
+export type LifetimeStatus = { available: boolean; currency?: string; tier?: number; cents?: number; left?: number | null; tiers?: { cents: number; spots: number | null }[] };
+export const getLifetime = () => api<LifetimeStatus>('/lifetime');
+export const startLifetimeCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/lifetime', { meta, fid });
 export const startOfferCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/offer', { meta, fid });
 export const sendRegistrationEvent = (meta: Record<string, unknown>, eventId: string) => api<{ sent: boolean }>('/meta/registration', { meta, eventId, url: location.href }).catch(() => null);
-export const confirmCheckout = (session: string) => api<{ entitled: boolean; value?: number; currency?: string; plan?: string }>('/checkout/confirm', { session });
+export const confirmCheckout = (session: string) => api<{ entitled: boolean; value?: number; currency?: string; plan?: string; email?: string | null }>('/checkout/confirm', { session });
+// Accesso con il codice via email (per chi ha pagato senza account).
+export const sendLoginCode = (email: string) => api<{ found?: boolean; sent?: boolean }>('/auth/code', { email: email.trim() });
+export const verifyLoginCode = (email: string, code: string, opts: { password?: string; skip?: boolean } = {}) =>
+  api<{ token?: string; needsPassword?: boolean }>('/auth/verify', { email: email.trim(), code, ...opts });
 export const openPortal = () => api<{ url: string }>('/portal', {});
 export const saveProfile = (profile: Record<string, unknown>) => api('/profile', profile);
 export const deleteAccount = () => api('/account/delete', {});

@@ -3,6 +3,7 @@ import {
   getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
   createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
   onAuthStateChanged, signOut as fbSignOut, type User,
+  signInAnonymously, signInWithCustomToken, linkWithCredential, linkWithPopup, EmailAuthProvider,
 } from 'firebase/auth';
 
 // Solo app + login: la landing lo usa per "Sign in" senza portarsi dietro Firestore.
@@ -91,3 +92,34 @@ export function onUser(cb: (u: User | null) => void) {
 }
 
 export const signOut = () => fbSignOut(auth);
+
+// ---------- Senza account prima di pagare (dal 1 dic 2026) ----------
+// Alla fine dell'onboarding si entra come ospite (utente anonimo): paywall e Stripe vanno come prima,
+// l'email la chiede Stripe. Dopo il pagamento l'ospite si salva con email e password (o Google),
+// oppure rientra da un altro telefono con un codice via email (backend lib/login-code.js).
+
+/** Un ospite, se non c'è già qualcuno dentro. */
+export async function ensureGuest() {
+  if (auth.currentUser) return auth.currentUser;
+  return (await signInAnonymously(auth)).user;
+}
+
+export const isGuest = (u: User | null | undefined) => !!u?.isAnonymous;
+
+/** Il token che dà il server dopo il codice via email. */
+export const signInWithLoginToken = (token: string) => signInWithCustomToken(auth, token);
+
+/** L'ospite diventa un account con email e password: stesso uid, stesso abbonamento. */
+export async function saveGuestWithEmail(email: string, password: string) {
+  if (!auth.currentUser) throw Object.assign(new Error('not signed in'), { code: 'auth/no-current-user' });
+  const r = await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(email.trim(), password));
+  await r.user.getIdToken(true);
+  return r.user;
+}
+
+/** L'ospite diventa un account Google (popup: va chiamato dentro il tocco). */
+export async function saveGuestWithGoogle() {
+  if (!auth.currentUser) throw Object.assign(new Error('not signed in'), { code: 'auth/no-current-user' });
+  const r = await linkWithPopup(auth.currentUser, provider);
+  return r.user;
+}

@@ -145,6 +145,58 @@ router.post('/journey', express.json({ limit: '8kb' }), async (req, res) => {
   }
 });
 
+// ---------- Accesso con codice via email (pubblico: chi lo usa non è ancora dentro) ----------
+// Chi ha pagato senza account (utente anonimo) rientra con l'email data a Stripe (lib/login-code.js).
+const loginCode = require('../lib/login-code');
+const codeHits = new Map();
+function codeLimit(req, res, next) {
+  const ip = String(req.get('x-forwarded-for') || req.ip || '').split(',')[0].trim();
+  const hour = Math.floor(Date.now() / 3600e3);
+  const hit = codeHits.get(ip);
+  if (hit && hit.hour === hour && hit.n >= 30) return res.status(429).json({ error: 'too_many', message: 'Too many attempts. Try again later.' });
+  codeHits.set(ip, { hour, n: hit && hit.hour === hour ? hit.n + 1 : 1 });
+  if (codeHits.size > 5000) codeHits.clear();
+  next();
+}
+router.post('/auth/code', express.json(), codeLimit, async (req, res) => {
+  try {
+    const r = await loginCode.start((req.body || {}).email);
+    if (r.error) return res.status(400).json({ error: r.error, message: 'Enter a valid email.' });
+    res.json(r);
+  } catch (e) {
+    console.error('[auth/code]', e.message);
+    res.status(500).json({ error: 'send_failed', message: 'We could not send the code. Try again in a moment.' });
+  }
+});
+const CODE_ERRORS = {
+  invalid_code: 'Enter the 6-digit code from the email.',
+  wrong_code: 'That code is not right. Check the email and try again.',
+  expired: 'This code has expired. Send a new one.',
+  too_many: 'Too many wrong codes. Send a new one.',
+  weak_password: 'Use at least 6 characters for the password.',
+  email_taken: 'This email already has another Cherry account. Write to support@hellocherry.app and we will fix it.',
+};
+router.post('/auth/verify', express.json(), codeLimit, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const r = await loginCode.verify(b.email, b.code, { password: b.password, skip: b.skip === true });
+    if (r.error) return res.status(400).json({ error: r.error, message: CODE_ERRORS[r.error] || 'That did not work. Try again.' });
+    res.json(r);
+  } catch (e) {
+    console.error('[auth/verify]', e.message);
+    res.status(500).json({ error: 'verify_failed', message: 'That did not work. Try again in a moment.' });
+  }
+});
+
+// ---------- Paywall lifetime: scaglione e posti rimasti (pubblico, lib/lifetime.js) ----------
+const lifetime = require('../lib/lifetime');
+router.get('/lifetime', async (req, res) => {
+  try { res.set('Cache-Control', 'no-store').json(await lifetime.status()); } catch (e) {
+    console.error('[lifetime] stato:', e.message);
+    res.json({ available: false });
+  }
+});
+
 router.use(verifyFirebaseUser);
 
 // ---------- Profilo e onboarding ----------
@@ -386,6 +438,22 @@ router.post('/checkout/welcome', express.json(), async (req, res) => {
   }
 });
 
+router.post('/checkout/lifetime', express.json(), async (req, res) => {
+  try {
+    const body = req.body || {};
+    const extra = { ...(/^[a-z0-9]{10,40}$/.test(String(body.fid || '')) ? { fid: body.fid } : {}), ...metaCapi.checkoutMetadata(body.meta, req) };
+    const r = await lifetime.checkoutUrl(req.uid, { extra });
+    if (!r.url) return res.status(410).json({ error: 'lifetime_off', message: 'Checkout is not available right now.' });
+    res.json({ url: r.url });
+    if (body.meta?.eventId && r.cents) {
+      auth().getUser(req.uid).then((fb) => metaCapi.sendInitiateCheckout({ meta: body.meta, req, uid: req.uid, email: fb?.email, eventId: body.meta.eventId, value: r.cents / 100, currency: 'usd', plan: 'lifetime' })).catch(() => {});
+    }
+  } catch (e) {
+    console.error('[checkout/lifetime]', e.message);
+    res.status(500).json({ error: 'checkout_failed', message: 'Checkout is not available right now.' });
+  }
+});
+
 router.post('/checkout', express.json(), async (req, res) => {
   try {
     const plan = (req.body || {}).plan === 'monthly' ? 'monthly' : 'yearly';
@@ -493,15 +561,25 @@ router.post('/checkout/confirm', express.json(), async (req, res) => {
     const s = await stripe().checkout.sessions.retrieve(sessionId, { expand: ['subscription'] });
     if (s.client_reference_id !== req.uid) return res.status(403).json({ error: 'not_yours' });
     if (s.subscription && typeof s.subscription === 'object') await writeSubscription(req.uid, s.subscription);
+    if (lifetime.isLifetimeSession(s) && await lifetime.grant(s)) afterLifetime(s);
+    const email = await saveCheckoutEmail(req.uid, s);
     const user = (await db().doc(`users/${req.uid}`).get()).data() || {};
     // Il valore serve all'evento Purchase del browser (stesso id della Conversions API).
     const { value, currency } = metaCapi.purchaseValue(s, await planPrice(s.metadata?.plan));
-    res.json({ entitled: isEntitled(user), value, currency, plan: s.metadata?.plan || null });
+    res.json({ entitled: isEntitled(user), value, currency, plan: s.metadata?.plan || null, email });
   } catch (e) {
     console.error('[stripe] confirm:', e.message);
     res.status(500).json({ error: 'confirm_failed' });
   }
 });
+
+/** L'email scritta su Stripe al pagamento: per chi ha pagato senza account è l'unico modo di ritrovarlo. */
+async function saveCheckoutEmail(uid, s) {
+  const email = loginCode.norm(s.customer_details?.email || s.customer_email || '');
+  if (!email) return null;
+  await db().doc(`users/${uid}`).set({ stripe: { email } }, { merge: true }).catch((e) => console.warn('[stripe] email:', e.message));
+  return email;
+}
 
 async function writeSubscription(uid, sub) {
   const item = sub.items?.data?.[0];
@@ -592,6 +670,18 @@ setTimeout(async () => {
   } catch (e) { console.warn('[stripe] netto (avvio):', e.message); }
 }, 15000);
 
+/** Dopo il primo via libera di un acquisto lifetime (webhook o conferma): Meta, dashboard, percorso. */
+function afterLifetime(s) {
+  const uid = s.client_reference_id || s.metadata?.uid;
+  metaCapi.sendPurchase(s, { uid, plan: 'lifetime', appUrl: keys.web.appUrl, subscribe: false }).catch(() => {});
+  recordPayment(s.id, {
+    uid, fid: s.metadata?.fid || null, plan: 'lifetime', kind: 'first',
+    amount: (s.amount_total || 0) / 100, currency: s.currency, live: !!s.livemode, ts: (s.created || 0) * 1000 || Date.now(),
+    source: s.metadata?.meta_fbc ? 'meta_click' : null,
+  }, s.livemode ? { sessionId: s.id } : null).catch(() => {});
+  if (s.metadata?.fid) journeyLog.markPaid(s.metadata.fid, { plan: 'lifetime', value: (s.amount_total || 0) / 100, currency: s.currency, uid, live: !!s.livemode });
+}
+
 // ---------- Webhook Stripe (montato fuori da questo router, senza token) ----------
 async function stripeWebhook(req, res) {
   let event;
@@ -610,6 +700,7 @@ async function stripeWebhook(req, res) {
     } else if (event.type === 'checkout.session.completed' && obj.subscription && obj.client_reference_id) {
       const sub = await stripe().subscriptions.retrieve(obj.subscription);
       await writeSubscription(obj.client_reference_id, sub);
+      await saveCheckoutEmail(obj.client_reference_id, obj);
       planPrice(obj.metadata?.plan).then((pp) => metaCapi.sendPurchase(obj, { uid: obj.client_reference_id, plan: obj.metadata?.plan, appUrl: keys.web.appUrl, planPrice: pp }));
       // Per la dashboard: il primo pagamento e il percorso che l'ha portato.
       await recordPayment(obj.id, {
@@ -618,11 +709,17 @@ async function stripeWebhook(req, res) {
         source: obj.metadata?.meta_fbc ? 'meta_click' : null,
       }, obj.livemode ? { sessionId: obj.id } : null);
       if (obj.metadata?.fid) journeyLog.markPaid(obj.metadata.fid, { plan: obj.metadata?.plan, value: (obj.amount_total || 0) / 100, currency: obj.currency, uid: obj.client_reference_id, live: !!obj.livemode, offer: obj.metadata?.offer, offerFrom: obj.metadata?.offerFrom });
+    } else if ((event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') && lifetime.isLifetimeSession(obj)) {
+      // Lifetime: un pagamento solo. grant() conta il posto una volta sola anche se arriva prima la conferma.
+      await saveCheckoutEmail(obj.client_reference_id, obj);
+      if (await lifetime.grant(obj)) afterLifetime(obj);
     } else if (event.type === 'invoice.paid' && obj.billing_reason === 'subscription_cycle') {
       // I rinnovi (se l'endpoint del webhook su Stripe li manda).
       const uid = obj.subscription_details?.metadata?.uid || obj.parent?.subscription_details?.metadata?.uid || null;
       await recordPayment(obj.id, { uid, plan: null, kind: 'renewal', amount: (obj.amount_paid || 0) / 100, currency: obj.currency, live: !!obj.livemode, ts: (obj.created || 0) * 1000 || Date.now() }, obj.livemode ? { invoiceId: obj.id } : null);
     } else if (event.type === 'charge.refunded') {
+      const pi = typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id;
+      if (obj.refunded) lifetime.revokeByPaymentIntent(pi).catch((e) => console.warn('[lifetime] rimborso:', e.message));
       await recordPayment(`${obj.id}_refund`, { uid: obj.metadata?.uid || null, kind: 'refund', amount: -((obj.amount_refunded || 0) / 100), currency: obj.currency, live: !!obj.livemode, ts: Date.now() }, obj.livemode ? { refundOfCharge: obj.id } : null);
     }
     res.json({ received: true });

@@ -5,8 +5,6 @@ import '../../styles/flow-next.css';
 import '../../styles/flow-v3.css';
 import { Icon } from '../../components/Icon';
 import { CookMode } from '../../components/CookMode';
-import { GoogleButton } from '../../components/GoogleButton';
-import { EmailAuth } from '../../components/EmailAuth';
 import { PLATES, plate } from '../../components/Scenes';
 import { useSession } from '../../lib/store';
 import { getPreview, saveProfile, sendRegistrationEvent, startPreview } from '../../lib/api';
@@ -14,6 +12,7 @@ import { metaForServer, once, track } from '../../lib/meta';
 import { takeNext } from '../../lib/next';
 import { DEMO_URL, derive, hasFunnel, loadFunnel, saveFunnel, TAKEOUT_USD, type Funnel } from '../../lib/funnel';
 import { journey } from '../../lib/journey';
+import { ensureGuest } from '../../lib/auth';
 import { isPreview } from '../../lib/preview';
 import demoIg from '../../lib/demo-instagram.json';
 import demoTt from '../../lib/demo-tiktok.json';
@@ -124,7 +123,7 @@ export function OnboardingV3() {
       }).catch(() => {});
     }
     void journey('account', { answers: answersOf(f) });
-    if (user && !preview) {
+    if (user && !user.isAnonymous && !preview) {
       void once(`reg-${user.uid}`, async () => {
         const id = `reg_${user.uid}`;
         const meta = await metaForServer(id);
@@ -779,16 +778,19 @@ function Result({ f, onTry, onNext, onRedo }: { f: Funnel; onTry: () => void; on
 }
 
 // ---------- Salva nel ricettario ----------
-function Account({ f, signedInAs, onContinue }: { f: Funnel; signedInAs: string | null; onContinue: () => void }) {
+// Dal 1 dic 2026 niente account prima di pagare: qui si entra come ospite (utente anonimo,
+// lib/auth.ts ensureGuest) e si va dritti al paywall. L'email la chiede Stripe; dopo il
+// pagamento si sceglie la password (Welcome). Chi è già dentro prosegue e basta.
+function Account({ f, onContinue }: { f: Funnel; signedInAs?: string | null; onContinue: () => void }) {
   const night = nightOf(f.firstNight);
   const r = f.recipe;
-  // Chi entra (email o Google) prosegue da solo: in anteprima con l'utente già dentro, un bottone.
   const { user, ready } = useSession();
-  const before = useRef<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  const went = useRef(false);
   useEffect(() => {
-    if (!ready) return;
-    if (before.current === null) { before.current = !!user; return; }
-    if (user && !before.current) { before.current = true; onContinue(); }
+    if (!ready || went.current) return;
+    if (user) { went.current = true; onContinue(); return; }
+    ensureGuest().catch((e) => { console.warn('[guest]', e); setFailed(true); });
   }, [ready, user]);
   return (
     <div className="account nx-account v3-account">
@@ -801,14 +803,12 @@ function Account({ f, signedInAs, onContinue }: { f: Funnel; signedInAs: string 
       )}
       <h1 className="display nx-q">Save it to your <em>cookbook.</em></h1>
       <p className="nx-lead">{night ? `So it's right there on ${night.day}, with the other ${Math.max(0, f.saved - 1)} waiting.` : 'So it’s there when you cook.'}</p>
-      {signedInAs && before.current
-        ? <button className="btn btn--cherry btn--block nx-account__go" onClick={onContinue}>Continue as {signedInAs.split(' ')[0]}</button>
-        : <>
-            <GoogleButton />
-            <div className="nx-or"><span>or with email</span></div>
-            <EmailAuth mode="signup" />
-          </>}
-      <p className="legal">By continuing you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+      {failed
+        ? <>
+            <p className="err" role="alert">Something went wrong saving your plan.</p>
+            <button className="btn btn--cherry btn--block nx-account__go" onClick={() => { setFailed(false); ensureGuest().catch(() => setFailed(true)); }}>Try again</button>
+          </>
+        : <p className="nx-lead" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="spinner" /> Saving your plan…</p>}
     </div>
   );
 }
