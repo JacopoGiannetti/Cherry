@@ -5,7 +5,8 @@ import { Icon } from './Icon';
 // adesso e posti rimasti arrivano dal server (backend lib/lifetime.js), che conta le vendite vere.
 export type Tier = { cents: number; spots: number | null };
 
-const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+// Prezzi tondi ($39), i centesimi solo se ci sono.
+const usd = (cents: number) => `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
 
 // trial: la seconda strada, più piccola sotto il lifetime: 3 giorni gratis con la carta, poi l'annuale.
 export function LifetimeOffer({ tiers, tier, left, busy, onBuy, trial }: {

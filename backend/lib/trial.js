@@ -1,4 +1,4 @@
-// Prova di 3 giorni con la carta, poi annuale (dal 2 dic 2026). Sul paywall è la seconda strada,
+// Prova di 3 giorni con la carta, poi annuale a $49 (dal 2 dic 2026). Sul paywall è la seconda strada,
 // sotto il lifetime (lib/lifetime.js).
 //
 // - Una prova a persona: non a chi l'ha già fatta o ha già avuto un abbonamento, e non due volte
@@ -14,7 +14,7 @@ const Stripe = require('stripe');
 const { keys } = require('../config/keys');
 const { db, FieldValue } = require('./firebase');
 const { isEntitled } = require('./entitlement');
-const welcome = require('./welcome-offer');
+const lifetime = require('./lifetime');
 const metaCapi = require('./meta-capi');
 const journeyLog = require('./journey');
 
@@ -23,10 +23,12 @@ const DAYS = 3;
 const PLAN = 'yearly-trial';
 const stripe = () => new Stripe(keys.stripe.secretKey);
 
-/** Il prezzo dell'annuale dopo la prova: l'annuale da $39.99 che esiste già su Stripe. */
+// L'annuale dopo la prova: $49 tondi (dal 2 dic 2026), creato nel checkout sullo stesso prodotto di Cherry
+// (price_data), senza un prezzo fisso su Stripe. Il lifetime da $39 costa meno: è lo sconto per chi paga subito.
+const YEARLY_CENTS = 4900;
+const CURRENCY = 'usd';
 async function price() {
-  const { list } = await welcome.prices();
-  return list; // { id, cents, currency }
+  return { cents: YEARLY_CENTS, currency: CURRENCY };
 }
 
 function eligible(user) {
@@ -64,7 +66,7 @@ async function checkoutUrl(uid, { extra = {} } = {}) {
     mode: 'subscription',
     customer: await customerOf(uid, ref, user),
     client_reference_id: uid,
-    line_items: [{ price: p.id, quantity: 1 }],
+    line_items: [{ quantity: 1, price_data: { currency: p.currency, product: await lifetime.productId(), unit_amount: p.cents, recurring: { interval: 'year' } } }],
     payment_method_collection: 'always',
     // I dati dell'annuncio anche sull'abbonamento: servono al Purchase del terzo giorno.
     subscription_data: { trial_period_days: DAYS, metadata: { ...extra, ...meta } },

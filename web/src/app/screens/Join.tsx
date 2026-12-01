@@ -52,12 +52,12 @@ export function Join() {
   const lifeOn = useRef<boolean | null>(null);
   lifeOn.current = lifeKnown ? lifetime : null;
   // In anteprima si può vedere un altro scaglione: ?tier=2&left=7.
-  const lifeTier = devPreview && qs.has('tier') ? Number(qs.get('tier')) : life?.tier ?? 1;
+  const lifeTier = devPreview && qs.has('tier') ? Number(qs.get('tier')) : life?.tier ?? 0;
   const lifeLeft = devPreview && qs.has('left') ? Number(qs.get('left')) : life?.left ?? null;
   // ---- Prova di 3 giorni, poi annuale: sotto il lifetime, solo a chi non l'ha già fatta (lo decide il server) ----
   const [trialSt, setTrialSt] = useState<TrialStatus | null>(null);
   useEffect(() => { if (user) getTrial().then(setTrialSt).catch(() => setTrialSt(null)); }, [user?.uid]);
-  const lifeTiers = life?.tiers?.length ? life.tiers : [{ cents: 3999, spots: 10 }, { cents: 4999, spots: 10 }, { cents: 6999, spots: 25 }, { cents: 9999, spots: null }];
+  const lifeTiers = life?.tiers?.length ? life.tiers : [{ cents: 3900, spots: 10 }, { cents: 4900, spots: 25 }, { cents: 6900, spots: null }];
   // ---- Special offer a tempo (solo v3): finestra di 5 minuti decisa dal server ----
   const [welcome, setWelcome] = useState<PaywallOffer | null>(null);
   const [tick, setTick] = useState(Date.now());

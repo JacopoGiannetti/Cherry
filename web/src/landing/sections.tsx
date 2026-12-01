@@ -16,8 +16,8 @@ export const APP = '/app/';
 export function Go({ light = false }: { light?: boolean }) {
   return (
     <div className={`lgo ${light ? 'lgo--light' : ''}`}>
-      <a href={START} className="btn btn--cherry btn--xl">Start cooking <Icon name="next" stroke={2.6} /></a>
-      <span>Try a recipe first. No card needed to start.</span>
+      <a href={START} className="btn btn--cherry btn--xl">Try it free <Icon name="next" stroke={2.6} /></a>
+      <span>3 days free. Cancel anytime.</span>
     </div>
   );
 }
@@ -277,14 +277,15 @@ export function Pricing() {
     const now = life.tier ?? 0;
     const next = tiers[now + 1];
     const peak = tiers[tiers.length - 1];
-    const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
+    const usd = (c: number) => `$${c % 100 ? (c / 100).toFixed(2) : c / 100}`;
     // Le etichette dei riquadri: chi ha preso quel prezzo e se è ancora disponibile (posti veri, dal server).
     const who = (i: number) => (i === tiers.length - 1 ? 'Peak price' : i === 0 ? `First ${tiers[i].spots} buyers` : `Next ${tiers[i].spots} buyers`);
     const state = (i: number) => (i < now ? 'Sold out' : i === now ? (life.left != null ? `${life.left} left` : 'Now') : i === tiers.length - 1 ? 'Stays here' : 'Up next');
     return (
       <section className="pricing" id="pricing">
         <Reveal><p className="eyebrow">Pricing</p></Reveal>
-        <Reveal delay={0.05}><h2 className="display section-title">Pay once. <em>Cook forever.</em></h2></Reveal>
+        <Reveal delay={0.05}><h2 className="display section-title">Try it free. <em>Own it forever.</em></h2></Reveal>
+        {life.trial?.available && life.trial.cents ? <Reveal delay={0.08}><p className="tiers__note">Start with {life.trial.days || 3} days free, then {usd(life.trial.cents)}/year. Or skip the trial and own Cherry forever for {usd(life.cents)}, less than a year.</p></Reveal> : null}
         <Reveal delay={0.1} className="tiers">
           {tiers.map((t, i) => (
             <div key={t.cents} className={`tier ${i < now ? 'is-gone' : i === now ? 'is-now' : ''}`}>
@@ -382,7 +383,7 @@ export function Closer({ top = false }: { top?: boolean }) {
       {top
         ? <h1 className="display shout closer__title">Tonight, cook the one <em>you saved.</em></h1>
         : <h2 className="display shout closer__title">Tonight, cook the one <em>you saved.</em></h2>}
-      <a href={START} className="btn btn--cherry btn--xl">Start cooking <Icon name="next" stroke={2.6} /></a>
+      <a href={START} className="btn btn--cherry btn--xl">Try it free <Icon name="next" stroke={2.6} /></a>
     </>
   );
   return (
@@ -417,7 +418,7 @@ export function StickyCta() {
     <AnimatePresence>
       {show && (
         <motion.a href={START} className="sticky-cta btn btn--cherry" initial={{ y: 90, x: '-50%' }} animate={{ y: 0, x: '-50%' }} exit={{ y: 90, x: '-50%' }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}>
-          Start cooking <Icon name="next" stroke={2.6} />
+          Try it free <Icon name="next" stroke={2.6} />
         </motion.a>
       )}
     </AnimatePresence>

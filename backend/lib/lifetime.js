@@ -13,12 +13,13 @@ const { db, FieldValue } = require('./firebase');
 const { isEntitled } = require('./entitlement');
 
 const ON = process.env.LIFETIME !== 'off';      // LIFETIME=off su Render torna al paywall annuale
-const SOLD_BEFORE = 10;
+// Dal 2 dic 2026 la scala riparte da $39 con prezzi tondi (decisione di Jacopo): nessuno aveva ancora
+// comprato il lifetime, quindi nessuna promessa rotta. Nessuno scaglione "esaurito" finché non è vero.
+const SOLD_BEFORE = 0;
 const TIERS = [
-  { cents: 3999, spots: 10 },
-  { cents: 4999, spots: 10 },
-  { cents: 6999, spots: 25 },
-  { cents: 9999, spots: null },                  // prezzo finale, senza limite
+  { cents: 3900, spots: 10 },
+  { cents: 4900, spots: 25 },
+  { cents: 6900, spots: null },                  // prezzo finale, senza limite
 ];
 const CURRENCY = 'usd';
 const stripe = () => new Stripe(keys.stripe.secretKey);
@@ -124,4 +125,4 @@ async function revokeByPaymentIntent(pi) {
   return snap.docs[0].id;
 }
 
-module.exports = { status, checkoutUrl, grant, revokeByPaymentIntent, isLifetimeSession, tierFor, TIERS, SOLD_BEFORE };
+module.exports = { productId, status, checkoutUrl, grant, revokeByPaymentIntent, isLifetimeSession, tierFor, TIERS, SOLD_BEFORE };
