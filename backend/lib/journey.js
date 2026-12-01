@@ -77,7 +77,7 @@ async function record({ fid, event, data, ctx, test, uid, country, ab }) {
     if (Object.keys(steps).length) patch.steps = steps;
     const answers = cleanAnswers(data.answers);
     if (answers && Object.keys(answers).length) patch.answers = answers;
-    if (event === 'checkout' && ['yearly', 'monthly'].includes(data.plan)) patch.plan = data.plan;
+    if (event === 'checkout' && ['yearly', 'monthly', 'lifetime'].includes(data.plan)) patch.plan = data.plan;
     if (event === 'offer' && !cur.offer) patch.offer = { why: OFFER_WHY.has(data.why) ? data.why : 'other', at: now };
     if (event === 'paid') patch.paid = clean({ plan: str(data.plan, 10), value: num(data.value, 0, 10000), currency: str(data.currency, 3), at: cur.paid?.at || now });
     if (event === 'pixel' && PIXEL.has(data.name)) {
