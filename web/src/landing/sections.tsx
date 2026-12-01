@@ -262,6 +262,15 @@ export function Pricing() {
   const [life, setLife] = useState<Lifetime | null>(null);
   useEffect(() => { getPlans().then((r) => setPlans(r.plans)).catch(() => setPlans([])); }, []);
   useEffect(() => { getLifetimePublic().then(setLife).catch(() => setLife({ available: false })); }, []);
+  // Finché il server non risponde non si mostra niente: prima qui comparivano per un istante i piani vecchi.
+  if (life === null) {
+    return (
+      <section className="pricing" id="pricing" aria-busy="true">
+        <p className="eyebrow">Pricing</p>
+        <div className="pricing__wait" />
+      </section>
+    );
+  }
   // Se il server tiene acceso il lifetime, la pagina prezzi mostra quello (uguale al paywall).
   if (life?.available && life.cents && life.tiers) {
     const tiers = life.tiers;
