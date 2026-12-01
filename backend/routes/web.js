@@ -759,9 +759,20 @@ async function stripeWebhook(req, res) {
       await saveCheckoutEmail(obj.client_reference_id, obj);
       if (await lifetime.grant(obj)) afterLifetime(obj);
     } else if (event.type === 'invoice.paid' && obj.billing_reason === 'subscription_cycle') {
-      // I rinnovi (se l'endpoint del webhook su Stripe li manda).
-      const uid = obj.subscription_details?.metadata?.uid || obj.parent?.subscription_details?.metadata?.uid || null;
-      await recordPayment(obj.id, { uid, plan: null, kind: 'renewal', amount: (obj.amount_paid || 0) / 100, currency: obj.currency, live: !!obj.livemode, ts: (obj.created || 0) * 1000 || Date.now() }, obj.livemode ? { invoiceId: obj.id } : null);
+      // I rinnovi, e il primo addebito dopo la prova (invoice.paid aggiunto al webhook il 2 dic 2026).
+      const md = obj.subscription_details?.metadata || obj.parent?.subscription_details?.metadata || {};
+      const uid = md.uid || null;
+      let kind = 'renewal';
+      // Il primo addebito dopo la prova di 3 giorni è una vendita nuova, non un rinnovo. Lo registra anche
+      // trial.onUpdated con lo stesso id (la fattura): qui lo si segna uguale, così l'ordine non conta.
+      if (md.plan === trial.PLAN && uid) {
+        const prev = await db().collection('payments').where('uid', '==', uid).where('plan', '==', trial.PLAN).get().catch(() => null);
+        if (!prev || !prev.docs.some((d) => d.id !== obj.id)) kind = 'first';
+      }
+      await recordPayment(obj.id, {
+        uid, plan: md.plan === trial.PLAN ? trial.PLAN : null, kind, amount: (obj.amount_paid || 0) / 100, currency: obj.currency, live: !!obj.livemode, ts: (obj.created || 0) * 1000 || Date.now(),
+        ...(kind === 'first' ? { fid: md.fid || null, source: md.meta_fbc ? 'meta_click' : null } : {}),
+      }, obj.livemode ? { invoiceId: obj.id } : null);
     } else if (event.type === 'charge.refunded') {
       const pi = typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id;
       if (obj.refunded) lifetime.revokeByPaymentIntent(pi).catch((e) => console.warn('[lifetime] rimborso:', e.message));
