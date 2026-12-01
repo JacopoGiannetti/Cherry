@@ -209,7 +209,7 @@ export function Join() {
       )}
 
       <section className={`pw__body ${v3 ? "pw__body--v3" : ""}`}>
-        {canceled && <p className="pw__note">Nothing was charged. Pick a plan whenever you're ready.</p>}
+        {canceled && <p className="pw__note">{lifetime ? 'Nothing was charged. Come back whenever you’re ready.' : 'Nothing was charged. Pick a plan whenever you’re ready.'}</p>}
         {/* Paywall lifetime: scaglione e posti dal server (lib/lifetime.js). Finché non risponde, uno spazio vuoto. */}
         {!lifeKnown && !qs.has('subs') ? <div className="pw__plan shimmer" style={{ height: 420 }} /> : lifetime ? (
           <>
