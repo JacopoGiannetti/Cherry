@@ -17,7 +17,7 @@ const { keys } = require('../config/keys');
 const { db, FieldValue } = require('./firebase');
 const { isEntitled } = require('./entitlement');
 
-const MODE = 'on';                // 'off' | 'test' | 'on' (accesa il 27 nov 2026)
+const MODE = 'off';               // 'off' | 'test' | 'on' (accesa il 27 nov 2026, spenta il 1 dic 2026: col paywall lifetime un'offerta sull'annuale contraddice "pay once")
 const POSTAL = 'Cherry · Via Bernardino Lanino 5, 20144 Milano, Italy'; // obbligatorio in fondo (CAN-SPAM)
 const REPLY_TO = 'support@hellocherry.app';
 const COUNTRIES = new Set(['US']);
