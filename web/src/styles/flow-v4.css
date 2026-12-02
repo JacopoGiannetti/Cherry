@@ -329,3 +329,14 @@
 .v4pw__trialbox b { display: block; font: 700 20px/1.1 var(--sans); letter-spacing: -.025em; }
 .v4pw__trialbox small { display: block; margin-top: 5px; font: 500 13px/1.4 var(--sans); color: var(--mute); }
 .v4pw > .v4pw__links { position: relative; z-index: 1; }
+
+/* la scala dei prezzi (al posto dei posti rimasti) */
+.v4pw__steps { display: block; width: 100%; max-width: 290px; height: auto; margin: 0 auto 14px; overflow: visible; }
+.v4pw__steps-ahead { fill: none; stroke: #EBC9CF; stroke-width: 2.5; stroke-dasharray: 5 6; stroke-linecap: round; }
+.v4pw__steps-pt { fill: #fff; stroke: #E3B7BF; stroke-width: 2.5; }
+.is-now .v4pw__steps-pt { fill: var(--c); stroke: #fff; stroke-width: 3; }
+.v4pw__steps-halo { fill: rgba(232, 51, 74, .16); transform-box: fill-box; transform-origin: center; }
+.v4pw__steps-price { font: 700 13px var(--sans); fill: var(--mute); }
+.is-now .v4pw__steps-price { font-size: 15px; fill: var(--ink); }
+.v4pw__steps-label { font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; fill: var(--mute-2); }
+.is-now .v4pw__steps-label { fill: var(--c-600); }

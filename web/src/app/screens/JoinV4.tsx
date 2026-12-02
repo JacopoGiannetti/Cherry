@@ -79,9 +79,6 @@ export function JoinV4() {
   const tiers = life?.tiers?.length ? life.tiers : [{ cents: 3900, spots: 10 }, { cents: 4900, spots: 25 }, { cents: 6900, spots: null }];
   const tier = life?.tier ?? 0;
   const now = tiers[Math.min(tier, tiers.length - 1)];
-  const next = tiers[tier + 1];
-  // I posti rimasti a questo prezzo: veri, dal server. In anteprima senza risposta, quelli dello scaglione.
-  const left = life?.left ?? now.spots ?? null;
   // La prova: dal server; in anteprima senza risposta si mostra com'è ($49 dopo 3 giorni).
   const trial = trialSt?.available && trialSt.cents ? { days: trialSt.days || 3, cents: trialSt.cents } : preview ? { days: 3, cents: 4900 } : null;
 
@@ -122,13 +119,8 @@ export function JoinV4() {
             <h1 className="v4pw__title">A lifetime of Cherry</h1>
             <div className="v4pw__price"><RollingPrice cents={now.cents} /></div>
             <p className="v4pw__sub">One payment. Yours forever.</p>
-            {/* Il prezzo sale: quanti posti restano a questo prezzo e quale viene dopo (dal server). */}
-            {next && now.spots && left !== null && (
-              <div className="v4pw__spots">
-                <p><b>Only {left} {left === 1 ? 'spot' : 'spots'} left</b> at {usd(now.cents)}<span>Then {usd(next.cents)}</span></p>
-                <i><b style={{ width: `${Math.max(6, (left / now.spots) * 100)}%` }} /></i>
-              </div>
-            )}
+            {/* Il prezzo sale a scaglioni: dove sei adesso e dove va dopo (dal server), senza dire quanti hanno comprato. */}
+            {tiers.length > 1 && <PriceSteps tiers={tiers} tier={tier} />}
             {canceled && <p className="v4pw__note">Nothing was charged.</p>}
             <button className="v4-btn" onClick={buyLifetime} disabled={busy}>
               {busy ? 'Opening checkout…' : `Get lifetime access · ${usd(now.cents)}`}
@@ -153,6 +145,29 @@ export function JoinV4() {
       )}
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
     </div>
+  );
+}
+
+/** La scala dei prezzi: un gradino per scaglione, il pallino pieno su quello di adesso, gli altri tratteggiati. */
+function PriceSteps({ tiers, tier }: { tiers: { cents: number }[]; tier: number }) {
+  const W = 290, H = 104, padX = 30, top = 30, bottom = 70;
+  const lo = Math.min(...tiers.map((t) => t.cents)), hi = Math.max(...tiers.map((t) => t.cents));
+  const pts = tiers.map((t, i) => ({ x: padX + (i * (W - padX * 2)) / (tiers.length - 1), y: bottom - ((t.cents - lo) / (hi - lo || 1)) * (bottom - top) }));
+  // Gradini: orizzontale fino al punto dopo, poi su.
+  const stairs = pts.map((p, i) => (i ? `H${p.x} V${p.y}` : `M${p.x} ${p.y}`)).join(' ');
+  const label = (i: number) => (i === tier ? 'Now' : i === tiers.length - 1 ? 'Later' : 'Next');
+  return (
+    <svg className="v4pw__steps" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Price now ${usd(tiers[tier].cents)}, then ${tiers.slice(tier + 1).map((t) => usd(t.cents)).join(', ')}`}>
+      <path d={stairs} className="v4pw__steps-ahead" />
+      {pts.map((p, i) => (
+        <g key={i} className={i === tier ? 'is-now' : i < tier ? 'is-gone' : 'is-next'}>
+          {i === tier && <motion.circle cx={p.x} cy={p.y} r={13} className="v4pw__steps-halo" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: [0.6, 1.15, 1], opacity: 1 }} transition={{ delay: 0.9, duration: 0.6 }} />}
+          <circle cx={p.x} cy={p.y} r={i === tier ? 7 : 5} className="v4pw__steps-pt" />
+          <text x={p.x} y={p.y - 15} textAnchor="middle" className="v4pw__steps-price">{usd(tiers[i].cents)}</text>
+          <text x={p.x} y={H - 6} textAnchor="middle" className="v4pw__steps-label">{label(i)}</text>
+        </g>
+      ))}
+    </svg>
   );
 }
 
