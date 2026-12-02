@@ -109,7 +109,10 @@ export function OnboardingV4() {
     meta?.setAttribute('content', '#1B1313');
     document.body.style.background = '#1B1313';
     document.documentElement.style.background = '#1B1313';
-    return () => { meta?.setAttribute('content', before.meta); document.body.style.background = before.body; document.documentElement.style.background = before.html; };
+    // Safari su iOS 26 ricalcola il colore della barra solo quando la pagina scorre: un pixel giù e su.
+    const nudge = requestAnimationFrame(() => { const y = window.scrollY; window.scrollTo(0, y + 1); requestAnimationFrame(() => window.scrollTo(0, y)); });
+    return () => {
+      cancelAnimationFrame(nudge); meta?.setAttribute('content', before.meta); document.body.style.background = before.body; document.documentElement.style.background = before.html; };
   }, [cooking]);
   const [leaving, setLeaving] = useState(false);
   async function finish() {
@@ -184,7 +187,7 @@ export function OnboardingV4() {
           {name === 'build' && (
             <Build job={job} recipe={recipe} onRecipe={setRecipe} onDone={() => go('result')} onFail={() => go('pick')} />
           )}
-          {name === 'result' && recipe && <Result recipe={recipe} onCook={() => setCooking(true)} />}
+          {name === 'result' && recipe && !cooking && <Result recipe={recipe} onCook={() => setCooking(true)} />}
           {name === 'problem' && recipe && <Problem recipe={recipe} onNext={next} />}
           {name === 'different' && recipe && <Different recipe={recipe} onNext={next} />}
           {name === 'promise' && recipe && <PromiseStep recipe={recipe} onNext={next} />}
