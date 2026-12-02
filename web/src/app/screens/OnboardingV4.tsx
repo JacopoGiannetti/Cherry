@@ -235,11 +235,7 @@ function Welcome({ onNext }: { onNext: () => void }) {
         ))}
       </div>
       <Fade delay={0.45}><p className="v4-welcome__proof"><span className="v4-pill">TikTok</span><span className="v4-pill">Instagram</span><br />Paste a link. Cook it step by step.</p></Fade>
-      <Cta onClick={() => { buzz(); onNext(); }} sub={
-        <>
-          <a className="v4-btn v4-btn--ghost" href="/app/signin"><Icon name="user" size={16} /> Purchased on the web? Sign in</a>
-        </>
-      }>Get started</Cta>
+      <Cta onClick={() => { buzz(); onNext(); }}>Get started</Cta>
     </div>
   );
 }

@@ -126,9 +126,10 @@ export function JoinV4() {
             </button>
             {error && <p className="v4-err" role="alert">{error}</p>}
             {trial && (
-              <button className="v4pw__trial" onClick={buyTrial} disabled={busy}>
-                Or try it free for {trial.days} days, then {usd(trial.cents)}/year
-              </button>
+              <>
+                <button className="v4-btn v4-btn--ghost v4pw__trialbtn" onClick={buyTrial} disabled={busy}>Try it free for {trial.days} days</button>
+                <p className="v4pw__fine">Then {usd(trial.cents)}/year. Cancel within {trial.days} days, pay $0.</p>
+              </>
             )}
           </>
         )}

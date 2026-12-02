@@ -280,3 +280,5 @@
 .v4pw__trial { margin-top: 14px; border: 0; background: none; cursor: pointer; font: 600 13.5px/1.4 var(--sans); color: var(--mute); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
 .v4pw__links { display: flex; justify-content: center; gap: 18px; margin: 22px 0 0; font: 500 12px/1 var(--sans); }
 .v4pw__links a { color: var(--mute-2); text-decoration: none; }
+.v4pw__trialbtn { margin-top: 10px; }
+.v4pw__fine { margin: 10px 0 0; font: 500 12.5px/1.4 var(--sans); color: var(--mute); }
