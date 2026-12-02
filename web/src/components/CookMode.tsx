@@ -32,10 +32,12 @@ function pagesFor(recipe: Recipe): Page[] {
   return [...segs, ...loose].sort((a, b) => Math.min(...a.steps) - Math.min(...b.steps));
 }
 
-export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock }: {
+export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock, bare }: {
   recipe: Recipe; factor?: number; onClose: () => void; onDone?: () => void;
   /** Anteprima: solo i primi passi, poi l'invito a sbloccare il resto. */
   limit?: number; onUnlock?: () => void;
+  /** Onboarding v4: niente "Photos only" sul video e niente link al reel di Instagram, più spazio ai passi. */
+  bare?: boolean;
 }) {
   // La durata vera del video (la dice il player): serve a correggere i tempi salvati male oltre il minuto.
   const [videoSeconds, setVideoSeconds] = useState(0);
@@ -212,7 +214,7 @@ export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock 
               </button>
             </div>
           )}
-          {embed.type === 'tiktok' && (
+          {embed.type === 'tiktok' && !bare && (
             <button className="cook__hide" onClick={() => setVideo(false)}><Icon name="image" size={15} /> {hasFrames ? 'Photos only' : 'Hide video'}</button>
           )}
           {controllable && page?.fromVideo && (
@@ -241,7 +243,7 @@ export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock 
           )) : recipe.imageUrl ? <span className="cook__sidephoto"><img src={recipe.imageUrl} alt="" /></span> : null}
         </aside>
       )}
-      {compact && (
+      {compact && !bare && (
         // Instagram non dà il file di questo reel: un link piccolo, e tutto lo spazio agli step.
         <a className="cook__orig" href={recipe.sourceUrl || `https://www.instagram.com/reel/${embed?.type === 'instagram' ? embed.shortcode : ''}/`} target="_blank" rel="noopener">
           {/* La copertina del reel, piccola, con il play sopra: si capisce subito che è il video. */}

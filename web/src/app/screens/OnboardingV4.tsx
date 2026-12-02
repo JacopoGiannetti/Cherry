@@ -193,7 +193,7 @@ export function OnboardingV4() {
       </AnimatePresence>
 
       {cooking && recipe && (
-        <CookMode recipe={recipe} onClose={() => { setCooking(false); go('problem'); }} onDone={() => { setCooking(false); go('problem'); }} onUnlock={() => { setCooking(false); go('problem'); }} />
+        <CookMode recipe={recipe} bare onClose={() => { setCooking(false); go('problem'); }} onDone={() => { setCooking(false); go('problem'); }} onUnlock={() => { setCooking(false); go('problem'); }} />
       )}
     </div>
   );
