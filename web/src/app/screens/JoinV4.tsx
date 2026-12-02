@@ -148,13 +148,21 @@ export function JoinV4() {
   );
 }
 
-/** La scala dei prezzi: un gradino per scaglione, il pallino pieno su quello di adesso, gli altri tratteggiati. */
+/** La curva dei prezzi: un punto per scaglione, il pallino pieno su quello di adesso, gli altri tratteggiati. */
 function PriceSteps({ tiers, tier }: { tiers: { cents: number }[]; tier: number }) {
   const W = 290, H = 104, padX = 30, top = 30, bottom = 70;
   const lo = Math.min(...tiers.map((t) => t.cents)), hi = Math.max(...tiers.map((t) => t.cents));
   const pts = tiers.map((t, i) => ({ x: padX + (i * (W - padX * 2)) / (tiers.length - 1), y: bottom - ((t.cents - lo) / (hi - lo || 1)) * (bottom - top) }));
-  // Gradini: orizzontale fino al punto dopo, poi su.
-  const stairs = pts.map((p, i) => (i ? `H${p.x} V${p.y}` : `M${p.x} ${p.y}`)).join(' ');
+  // Una curva morbida che sale da un prezzo all'altro (niente gradini).
+  // Catmull-Rom → Bézier: passa per tutti i prezzi senza appiattirsi su ognuno.
+  const at = (i: number) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  const stairs = pts.map((p, i) => {
+    if (!i) return `M${p.x} ${p.y}`;
+    const p0 = at(i - 2), p1 = at(i - 1), p3 = at(i + 1);
+    const c1 = { x: p1.x + (p.x - p0.x) / 6, y: p1.y + (p.y - p0.y) / 6 };
+    const c2 = { x: p.x - (p3.x - p1.x) / 6, y: p.y - (p3.y - p1.y) / 6 };
+    return `C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${p.x} ${p.y}`;
+  }).join(' ');
   const label = (i: number) => (i === tier ? 'Now' : i === tiers.length - 1 ? 'Later' : 'Next');
   return (
     <svg className="v4pw__steps" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Price now ${usd(tiers[tier].cents)}, then ${tiers.slice(tier + 1).map((t) => usd(t.cents)).join(', ')}`}>

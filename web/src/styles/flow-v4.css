@@ -332,7 +332,7 @@
 
 /* la scala dei prezzi (al posto dei posti rimasti) */
 .v4pw__steps { display: block; width: 100%; max-width: 290px; height: auto; margin: 0 auto 14px; overflow: visible; }
-.v4pw__steps-ahead { fill: none; stroke: #EBC9CF; stroke-width: 2.5; stroke-dasharray: 5 6; stroke-linecap: round; }
+.v4pw__steps-ahead { fill: none; stroke: #EBC9CF; stroke-width: 2.5; stroke-dasharray: 1 7; stroke-linecap: round; }
 .v4pw__steps-pt { fill: #fff; stroke: #E3B7BF; stroke-width: 2.5; }
 .is-now .v4pw__steps-pt { fill: var(--c); stroke: #fff; stroke-width: 3; }
 .v4pw__steps-halo { fill: rgba(232, 51, 74, .16); transform-box: fill-box; transform-origin: center; }
