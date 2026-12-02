@@ -109,9 +109,9 @@ export function JoinV4() {
 
   return (
     <div className="v4 v4pw">
+      <Confetti />
       <motion.section className="v4pw__card" initial={{ opacity: 0, y: 40, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 150, damping: 18, delay: 0.1 }}>
         <motion.img className="v4pw__mascot" src="/assets/mascot.png" alt="" initial={{ y: 40, rotate: -8 }} animate={{ y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 12, delay: 0.45 }} />
-        <Confetti />
 
         {life === undefined ? <div className="v4pw__wait"><span className="spinner" /></div> : (
           <>
@@ -179,20 +179,30 @@ function PriceSteps({ tiers, tier }: { tiers: { cents: number }[]; tier: number 
   );
 }
 
-/** Coriandoli una volta sola, nei colori del sistema (ciliegia, ambra, rosa). */
+/** Coriandoli che cadono di continuo dall'alto e passano dietro le card, come nel paywall di ToneAdapt.
+ *  Solo CSS (keyframes infinite), posizioni e tempi fissi per pezzo così non cambiano a ogni render. */
 function Confetti() {
-  const bits = useMemo(() => Array.from({ length: 16 }, (_, i) => ({
-    x: (i * 37) % 100, d: 0.5 + (i % 5) * 0.08, r: (i * 53) % 180, c: ['#E8334A', '#F5A524', '#F25C70', '#D6246F'][i % 4], w: 6 + (i % 3) * 2,
-  })), []);
+  const bits = useMemo(() => Array.from({ length: 30 }, (_, i) => {
+    const r = (n: number) => ((i * 9301 + n * 49297) % 233280) / 233280;
+    return {
+      left: `${Math.round(r(1) * 100)}%`,
+      dur: `${(6 + r(2) * 5).toFixed(1)}s`,
+      delay: `-${(r(3) * 11).toFixed(1)}s`,
+      sway: `${Math.round((r(4) - 0.5) * 60)}px`,
+      spin: `${Math.round(360 + r(5) * 540)}deg`,
+      w: 6 + Math.round(r(6) * 5),
+      c: ['#E8334A', '#F5A524', '#F25C70', '#D6246F', '#FFC6CF'][i % 5],
+      round: i % 4 === 0,
+    };
+  }), []);
   return (
-    <AnimatePresence>
-      <div className="v4pw__confetti" aria-hidden="true">
-        {bits.map((b, i) => (
-          <motion.i key={i} style={{ left: `${b.x}%`, background: b.c, width: b.w, height: b.w * 0.45 }}
-            initial={{ y: -20, opacity: 0, rotate: 0 }} animate={{ y: [-20, 40 + (i % 4) * 22], opacity: [0, 1, 0], rotate: b.r }}
-            transition={{ delay: b.d, duration: 1.8, ease: 'easeOut' }} />
-        ))}
-      </div>
-    </AnimatePresence>
+    <div className="v4pw__confetti" aria-hidden="true">
+      {bits.map((b, i) => (
+        <i key={i} style={{
+          left: b.left, width: b.w, height: b.round ? b.w : b.w * 0.45, background: b.c, borderRadius: b.round ? 99 : 2,
+          animationDuration: b.dur, animationDelay: b.delay, ['--sway' as any]: b.sway, ['--spin' as any]: b.spin,
+        }} />
+      ))}
+    </div>
   );
 }

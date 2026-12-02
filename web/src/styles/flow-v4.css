@@ -268,8 +268,6 @@
 .v4pw__card { position: relative; z-index: 1; padding: 46px 22px 20px; text-align: center; background: #fff; border-radius: var(--r-panel);
   border: 1px solid var(--line); box-shadow: 0 30px 80px -24px rgba(80, 14, 30, .26), var(--shadow-card); }
 .v4pw__mascot { position: absolute; top: -62px; left: 50%; margin-left: -46px; width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(232, 51, 74, .25)); }
-.v4pw__confetti { position: absolute; inset: -30px 0 auto; height: 160px; pointer-events: none; }
-.v4pw__confetti i { position: absolute; top: 0; border-radius: 2px; }
 .v4pw__wait { padding: 90px 0; display: grid; place-items: center; }
 .v4pw__badge { display: inline-block; margin: 0; padding: 7px 13px; border-radius: 999px; background: var(--tint); color: var(--c-600); font: 700 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
 .v4pw__title { margin: 18px 0 0; font: 700 28px/1.08 var(--sans); letter-spacing: -.035em; }
@@ -340,3 +338,13 @@
 .is-now .v4pw__steps-price { font-size: 15px; fill: var(--ink); }
 .v4pw__steps-label { font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; fill: var(--mute-2); }
 .is-now .v4pw__steps-label { fill: var(--c-600); }
+
+/* coriandoli continui, dietro le card (le card sono z-index 1, il fondo è ::before) */
+.v4pw__confetti { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.v4pw__confetti i { position: absolute; top: -20px; opacity: .9; animation: v4-fall linear infinite; will-change: transform; }
+@keyframes v4-fall {
+  0% { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--sway), 50vh, 0) rotate(calc(var(--spin) / 2)); }
+  100% { transform: translate3d(0, 110vh, 0) rotate(var(--spin)); }
+}
+@media (prefers-reduced-motion: reduce) { .v4pw__confetti { display: none; } }
