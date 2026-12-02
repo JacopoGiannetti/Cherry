@@ -203,7 +203,8 @@ router.get('/lifetime', async (req, res) => {
 router.use(verifyFirebaseUser);
 
 // ---------- Profilo e onboarding ----------
-const PROFILE_FIELDS = ['firstName', 'diet', 'household', 'cookingFrequency', 'saveHabit', 'goals', 'referral', 'units'];
+// level e usesOn: le domande dell'onboarding v4 (2 dic 2026).
+const PROFILE_FIELDS = ['firstName', 'diet', 'household', 'cookingFrequency', 'saveHabit', 'goals', 'referral', 'units', 'level', 'usesOn'];
 router.post('/profile', express.json(), async (req, res) => {
   const body = req.body || {};
   const web = {};

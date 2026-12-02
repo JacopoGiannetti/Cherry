@@ -9,7 +9,7 @@ import { useSession } from '../../lib/store';
 import { journey, journeyId } from '../../lib/journey';
 import { isPreview } from '../../lib/preview';
 
-// Paywall v4 (PROVA, /app/join-v4, solo con la chiave d'anteprima). 2 dic 2026.
+// Paywall v4: in prova dal 2 dic 2026, il paywall di tutti su /app/join dal 2 dic sera (il vecchio è su /join-classic).
 // Lo stile del paywall di ToneAdapt (Obsidian: "Case study ToneAdapt") con i colori di Cherry:
 // card bianca su fondo sfumato, la mascotte che sbuca, una nota del fondatore scritta a mano,
 // un prezzo solo grandissimo, un pulsante. Stessi piani e stessa logica del paywall di oggi
@@ -73,7 +73,6 @@ export function JoinV4() {
     return () => { meta?.setAttribute('content', before.meta); document.body.style.background = before.body; };
   }, []);
 
-  if (!preview) return <Redirect to="/join" />;
   if (ready && !user && !preview) return <Redirect to="/start" />;
 
   const tiers = life?.tiers?.length ? life.tiers : [{ cents: 3900, spots: 10 }, { cents: 4900, spots: 25 }, { cents: 6900, spots: null }];

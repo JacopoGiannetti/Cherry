@@ -1,4 +1,4 @@
-// Test A/B sulla destinazione degli annunci (dal 29 nov 2026).
+// Test A/B sulla destinazione degli annunci (dal 29 nov 2026, chiuso il 2 dic 2026 sera: ora tutti all'onboarding).
 // Chi arriva da un annuncio Meta sulla landing viene assegnato, una volta sola e a caso, a metà:
 //   landing     resta sulla landing (hellocherry.app)
 //   onboarding  va subito alla prima schermata dell'onboarding (/app/start), senza vedere la landing
@@ -28,11 +28,12 @@ export function assignDest(): Dest | undefined {
     try { localStorage.setItem(KEY, forced); } catch { /* privato */ }
     return forced;
   }
-  const cur = currentDest();
-  if (cur) return cur;
+  // Dal 2 dic 2026 sera il test è finito (decisione di Jacopo): chi arriva da un annuncio va SEMPRE alla
+  // prima slide dell'onboarding (v4), anche se prima era finito nella metà "landing".
   const fromAd = q.has('fbclid') || (q.get('utm_source') || '').toLowerCase() === 'meta';
-  if (!fromAd) return undefined;
-  const v: Dest = crypto.getRandomValues(new Uint8Array(1))[0] < 128 ? 'landing' : 'onboarding';
-  try { localStorage.setItem(KEY, v); } catch { return undefined; }
-  return v;
+  if (fromAd) {
+    try { localStorage.setItem(KEY, 'onboarding'); } catch { /* privato: si va all'onboarding lo stesso */ }
+    return 'onboarding';
+  }
+  return currentDest();
 }

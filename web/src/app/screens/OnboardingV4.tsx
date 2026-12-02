@@ -4,7 +4,9 @@ import { useLocation } from 'wouter';
 import '../../styles/flow-v4.css';
 import { Icon } from '../../components/Icon';
 import { useSession } from '../../lib/store';
-import { getPreview, saveProfile, startPreview } from '../../lib/api';
+import { getPreview, saveProfile, sendRegistrationEvent, startPreview } from '../../lib/api';
+import { metaForServer, once, track } from '../../lib/meta';
+import { journey } from '../../lib/journey';
 import { loadFunnel, saveFunnel, type Funnel } from '../../lib/funnel';
 import { ensureGuest } from '../../lib/auth';
 import { isPreview } from '../../lib/preview';
@@ -15,12 +17,14 @@ import { fmtTime, guessItem, minutes, section } from '../../lib/kitchen';
 import picks from '../../lib/onboarding-picks.json';
 import type { Recipe } from '../../lib/types';
 
-// Onboarding v4 (PROVA, /app/start-v4, solo con la chiave d'anteprima). 2 dic 2026.
+// Onboarding v4: in prova su /app/start-v4 dal 2 dic 2026, per tutti su /app/start dal 2 dic 2026 sera (decisione di Jacopo).
+// Ogni passo va sul percorso (journeys/{fid}.steps, id qui sotto + 'cook' quando apre la modalità dinamica):
+// se si aggiunge un passo, va aggiunto anche in Cherry backend/lib/journey.js e nella dashboard (Vego cherry/routes.js).
 // Rifatto sul modello di ToneAdapt (Obsidian: "Case study ToneAdapt", "Design system ToneAdapt"):
 // poche domande facili → il prodotto che lavora davanti a te → il risultato vero, gratis →
 // SOLO DOPO il problema (il limite di quello che hai appena avuto) → la promessa → "tocca a te" → paywall.
 // Bianco + ciliegia come colori principali; capitolo scuro solo per problema / differenza / promessa.
-// Niente statistiche: in prova il percorso non viene registrato.
+// In anteprima (chiave) il percorso è segnato come prova e non entra nei numeri (lib/journey.ts).
 //
 //  welcome   promessa + "Get started"
 //  goal      cosa ti porta qui (un tocco)
@@ -75,6 +79,8 @@ export function OnboardingV4() {
   const [recipe, setRecipe] = useState<Recipe | undefined>(() => (new URLSearchParams(location.search).get('step') ? PICKS[0].recipe : undefined));
   const [job, setJob] = useState<{ url?: string; demo?: boolean }>({});
   const step = ALL.indexOf(name);
+  const answersOf = () => ({ goal: a.goal, level: a.level, usesOn: a.usesOn, paste: recipe ? (job.demo ? 'demo' : 'own') : undefined, pick: job.demo && recipe?.id ? recipe.id : undefined });
+  useEffect(() => { void journey('step', { id: name, answers: answersOf() }); }, [name]);
   const dark = DARK.includes(name);
 
   // Barra di stato e fondo della pagina dello stesso colore della schermata.
@@ -108,6 +114,7 @@ export function OnboardingV4() {
   // Come nell'app (dove la cook mode è una pagina sua, /cook/:id): aprirla cambia l'indirizzo.
   // Safari su iOS 26 ricolora la barra in basso quando l'indirizzo cambia; senza, resta del colore di prima.
   const openCook = () => {
+    void journey('step', { id: 'cook', answers: answersOf() });
     history.pushState({ ...(history.state || {}), v4cook: 1 }, '', `${location.pathname}${location.search}${location.search ? '&' : '?'}cook=1`);
     setCooking(true);
   };
@@ -140,10 +147,20 @@ export function OnboardingV4() {
     buzz(10);
     setLeaving(true);
     try {
-      if (!user) await ensureGuest();
-      saveProfile({ completed: true }).catch(() => {});
+      const u = user || (await ensureGuest());
+      saveProfile({ completed: true, goals: a.goal, level: a.level, usesOn: a.usesOn }).catch(() => {});
+      void journey('account', { answers: answersOf() });
+      // Come la v3: la registrazione a Meta (Pixel + API Conversions), una volta sola per account, mai in anteprima.
+      if (u && !preview) {
+        void once(`reg-${u.uid}`, async () => {
+          const id = `reg_${u.uid}`;
+          const meta = await metaForServer(id);
+          if (meta) void sendRegistrationEvent(meta, id);
+          return track('CompleteRegistration', { status: true, content_name: 'Cherry account' }, id);
+        });
+      }
     } catch (e) { console.warn('[guest]', e); }
-    navigate(preview ? '/join-v4?preview' : '/join');
+    navigate(preview ? '/join?preview' : '/join');
   }
 
   const qIndex = QUESTIONS.indexOf(name);
@@ -649,7 +666,7 @@ function RotateHint() {
     <AnimatePresence>
       {!landscape && !skip && (
         <motion.div className="v4-rotate" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={() => setSkip(true)}>
-          <motion.div className="v4-rotate__phone" animate={{ rotate: [0, 0, -90, -90, 0] }} transition={{ duration: 2.4, times: [0, 0.2, 0.5, 0.85, 1], repeat: Infinity, ease: EASE }}>
+          <motion.div className="v4-rotate__phone" animate={{ rotate: [0, 0, 90, 90, 0] }} transition={{ duration: 2.4, times: [0, 0.2, 0.5, 0.85, 1], repeat: Infinity, ease: EASE }}>
             <i />
           </motion.div>
           <p className="v4-rotate__title">Turn your phone</p>

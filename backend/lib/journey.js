@@ -15,7 +15,10 @@ const STEPS_NOW = ['hello', 'saved', 'cooked', 'reveal', 'evening', 'nights', 'r
 // L'onboarding dal 26 al 30 nov (OnboardingNext.tsx, ora su /start-classic).
 const STEPS_V2 = ['hello', 'saved', 'cooked', 'reveal', 'blockers', 'magic', 'nights', 'receipt', 'chart', 'proof', 'team', 'account'];
 // I passi di prima restano validi: servono a leggere i percorsi già scritti.
-const STEPS = [...new Set([...STEPS_NOW, ...STEPS_V2, 'fix', 'table', 'takeout', 'math', 'ready'])];
+// Onboarding v4 (2 dic 2026, per tutti dalla sera): domande, scelta del video, ricetta vera, modalità dinamica ('cook'),
+// problema / differenza / promessa, "tocca a te". Cherry web/src/app/screens/OnboardingV4.tsx.
+const STEPS_V4 = ['welcome', 'goal', 'platform', 'level', 'start', 'pick', 'build', 'result', 'cook', 'problem', 'different', 'promise', 'turn'];
+const STEPS = [...new Set([...STEPS_V4, ...STEPS_NOW, ...STEPS_V2, 'fix', 'table', 'takeout', 'math', 'ready'])];
 // offer / offer_checkout: l'offerta di abbandono del paywall (vista, e premuto il bottone).
 const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'trial', 'paid', 'pixel', 'consent', 'offer', 'offer_checkout']);
 const OFFER_WHY = new Set(['back', 'canceled', 'comeback']);
@@ -51,6 +54,10 @@ function cleanAnswers(a) {
     feel: word(a.feel), cookFor: ['partner', 'friends', 'family', 'me'].includes(a.cookFor) ? a.cookFor : undefined,
     spendOn: word(a.spendOn), usesOn: ['tiktok', 'instagram', 'both'].includes(a.usesOn) ? a.usesOn : undefined,
     firstNight: /^\d{4}-\d{2}-\d{2}$/.test(String(a.firstNight || '')) ? a.firstNight : undefined,
+    // v4
+    goal: ['cook-saved', 'cook-more', 'easier', 'else'].includes(a.goal) ? a.goal : undefined,
+    level: ['beginner', 'basics', 'confident', 'chef'].includes(a.level) ? a.level : undefined,
+    pick: typeof a.pick === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(a.pick) ? a.pick : undefined,
   });
 }
 
@@ -105,4 +112,4 @@ async function markTrial(fid, { uid, live }) {
   await db().doc(`journeys/${fid}`).set({ steps: { trial: now }, trial: { at: now, live: !!live }, ...(uid ? { uid } : {}), updatedAt: now }, { merge: true }).catch((e) => console.warn('[journey] trial:', e.message));
 }
 
-module.exports = { markTrial, record, markPaid, STEPS, STEPS_NOW, STEPS_V2 };
+module.exports = { markTrial, record, markPaid, STEPS, STEPS_V4, STEPS_NOW, STEPS_V2 };

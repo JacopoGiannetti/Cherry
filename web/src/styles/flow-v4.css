@@ -363,3 +363,16 @@
 .v4-rotate__title { margin: 0; font: 700 26px/1.1 var(--sans); letter-spacing: -.03em; }
 .v4-rotate__sub { margin: 0; font: 500 15px/1.4 var(--sans); color: rgba(255, 255, 255, .7); max-width: 26ch; }
 .v4-rotate__skip { margin-top: 22px; border: 0; background: none; color: rgba(255, 255, 255, .6); font: 600 14px/1 var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* card del lifetime più bassa: tutto il paywall in una schermata */
+.v4pw { padding-top: calc(env(safe-area-inset-top, 0px) + 58px); }
+.v4pw__card { padding: 38px 20px 18px; }
+.v4pw__mascot { top: -54px; width: 80px; height: 80px; margin-left: -40px; }
+.v4pw__title { margin-top: 12px; font-size: 24px; }
+.v4pw__price { margin-top: 2px; }
+.v4pw__price-n { font-size: 72px; }
+.v4pw__sub { margin: 4px 0 10px; font-size: 14px; }
+.v4pw__steps { max-width: 260px; margin-bottom: 10px; }
+.v4pw__or { margin: 12px 6px; }
+.v4pw__trialbox { padding: 16px; gap: 12px; }
+.v4pw__trialbox b { font-size: 18px; }
