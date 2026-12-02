@@ -9,6 +9,7 @@ import { loadFunnel, saveFunnel, type Funnel } from '../../lib/funnel';
 import { ensureGuest } from '../../lib/auth';
 import { isPreview } from '../../lib/preview';
 import { CookMode } from '../../components/CookMode';
+import { PhoneDemo } from '../../components/PhoneDemo';
 import { fmtTime, guessItem, minutes, section } from '../../lib/kitchen';
 import picks from '../../lib/onboarding-picks.json';
 import type { Recipe } from '../../lib/types';
@@ -100,6 +101,16 @@ export function OnboardingV4() {
   }, [a.usesOn, recipe, job.url, job.demo]);
 
   const [cooking, setCooking] = useState(false);
+  // La modalità dinamica è scura: barra di stato e zona sotto Safari dello stesso colore (--ink).
+  useEffect(() => {
+    if (!cooking) return;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const before = { meta: meta?.getAttribute('content') || '', body: document.body.style.background, html: document.documentElement.style.background };
+    meta?.setAttribute('content', '#1B1313');
+    document.body.style.background = '#1B1313';
+    document.documentElement.style.background = '#1B1313';
+    return () => { meta?.setAttribute('content', before.meta); document.body.style.background = before.body; document.documentElement.style.background = before.html; };
+  }, [cooking]);
   const [leaving, setLeaving] = useState(false);
   async function finish() {
     buzz(10);
@@ -151,18 +162,18 @@ export function OnboardingV4() {
           {name === 'platform' && (
             <Question title="Where do you save recipes?" value={a.usesOn} onPick={(v) => { setA({ ...a, usesOn: v as Funnel['usesOn'] }); setTimeout(next, 260); }}
               options={[
-                { id: 'tiktok', emoji: '🎵', label: 'Mostly TikTok' },
-                { id: 'instagram', emoji: '📸', label: 'Mostly Instagram' },
-                { id: 'both', emoji: '🔁', label: 'Both, honestly' },
+                { id: 'tiktok', emoji: <TikTokLogo />, label: 'Mostly TikTok' },
+                { id: 'instagram', emoji: <InstagramLogo />, label: 'Mostly Instagram' },
+                { id: 'both', emoji: <span className="v4-logos"><TikTokLogo size={22} /><InstagramLogo size={22} /></span>, label: 'Both, honestly' },
               ]} />
           )}
           {name === 'level' && (
             <Question title="How do you cook?" value={a.level} onPick={(v) => { setA({ ...a, level: v }); setTimeout(next, 260); }}
               options={[
-                { id: 'beginner', label: 'Total beginner', note: 'Toast counts, right?' },
-                { id: 'basics', label: 'I know the basics', note: 'Pasta, eggs, a stir-fry' },
-                { id: 'confident', label: 'Confident cook', note: 'I follow most recipes fine' },
-                { id: 'chef', label: 'Basically a chef', note: 'I just need the recipe' },
+                { id: 'beginner', emoji: '🥚', label: 'Total beginner', note: 'Toast counts, right?' },
+                { id: 'basics', emoji: '🍝', label: 'I know the basics', note: 'Pasta, eggs, a stir-fry' },
+                { id: 'confident', emoji: '🍳', label: 'Confident cook', note: 'I follow most recipes fine' },
+                { id: 'chef', emoji: '👩‍🍳', label: 'Basically a chef', note: 'I just need the recipe' },
               ]} />
           )}
           {name === 'start' && <Start onNext={next} />}
@@ -173,7 +184,7 @@ export function OnboardingV4() {
           {name === 'build' && (
             <Build job={job} recipe={recipe} onRecipe={setRecipe} onDone={() => go('result')} onFail={() => go('pick')} />
           )}
-          {name === 'result' && recipe && <Result recipe={recipe} onTry={() => setCooking(true)} onNext={next} />}
+          {name === 'result' && recipe && <Result recipe={recipe} onCook={() => setCooking(true)} />}
           {name === 'problem' && recipe && <Problem recipe={recipe} onNext={next} />}
           {name === 'different' && recipe && <Different recipe={recipe} onNext={next} />}
           {name === 'promise' && recipe && <PromiseStep recipe={recipe} onNext={next} />}
@@ -182,7 +193,7 @@ export function OnboardingV4() {
       </AnimatePresence>
 
       {cooking && recipe && (
-        <CookMode recipe={recipe} onClose={() => setCooking(false)} onDone={() => { setCooking(false); go('problem'); }} onUnlock={() => { setCooking(false); go('problem'); }} />
+        <CookMode recipe={recipe} onClose={() => { setCooking(false); go('problem'); }} onDone={() => { setCooking(false); go('problem'); }} onUnlock={() => { setCooking(false); go('problem'); }} />
       )}
     </div>
   );
@@ -223,25 +234,49 @@ const videoSeconds = (r: Recipe) => {
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 // ---------- benvenuto ----------
+// Il telefono con l'app vera che gira (come la v3), poi "Try it free".
 function Welcome({ onNext }: { onNext: () => void }) {
   return (
     <div className="v4-welcome">
-      <Fade><img className="v4-welcome__icon" src="/assets/icon-192.png" alt="Cherry" /></Fade>
-      <Fade delay={0.08}><h1 className="v4-h1">Cook any recipe video in your kitchen</h1></Fade>
-      <div className="v4-fan" aria-hidden="true">
-        {['shot-ingredients', 'shot-cookbook', 'shot-groceries'].map((s, i) => (
-          <motion.img key={s} src={`/assets/demo/${s}.jpg`} alt="" className={`v4-fan__phone v4-fan__phone--${i}`}
-            initial={{ opacity: 0, y: 30, rotate: 0 }} animate={{ opacity: 1, y: 0, rotate: [-9, 0, 9][i] }} transition={{ delay: 0.2 + 0.08 * i, duration: 0.7, ease: EASE }} />
-        ))}
-      </div>
-      <Fade delay={0.45}><p className="v4-welcome__proof"><span className="v4-pill">TikTok</span><span className="v4-pill">Instagram</span><br />Paste a link. Cook it step by step.</p></Fade>
-      <Cta onClick={() => { buzz(); onNext(); }}>Get started</Cta>
+      <Fade><h1 className="v4-h1">Cook any recipe video in your kitchen</h1></Fade>
+      <Fade delay={0.06}><p className="v4-lead">Paste a TikTok or Instagram link. Cook it step by step.</p></Fade>
+      <motion.div className="v4-welcome__phone" initial={{ opacity: 0, y: 30, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }}>
+        <PhoneDemo />
+      </motion.div>
+      <Cta onClick={() => { buzz(); onNext(); }}>Try it free</Cta>
     </div>
   );
 }
 
+/** I loghi veri (forme semplificate di TikTok e Instagram), per le risposte sulla piattaforma. */
+const TIKTOK_PATH = 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z';
+function TikTokLogo({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="-1 -1 26 26" aria-label="TikTok">
+      <path d={TIKTOK_PATH} fill="#25F4EE" transform="translate(-0.9 -0.7)" />
+      <path d={TIKTOK_PATH} fill="#FE2C55" transform="translate(0.9 0.7)" />
+      <path d={TIKTOK_PATH} fill="#000" />
+    </svg>
+  );
+}
+function InstagramLogo({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-label="Instagram">
+      <defs>
+        <radialGradient id="v4-ig" cx="30%" cy="107%" r="150%">
+          <stop offset="0" stopColor="#FDF497" /><stop offset=".05" stopColor="#FDF497" /><stop offset=".45" stopColor="#FD5949" /><stop offset=".6" stopColor="#D6249F" /><stop offset=".9" stopColor="#285AEB" />
+        </radialGradient>
+      </defs>
+      <rect x="1" y="1" width="22" height="22" rx="6.5" fill="url(#v4-ig)" />
+      <rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="none" stroke="#fff" strokeWidth="1.9" />
+      <circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" strokeWidth="1.9" />
+      <circle cx="16.4" cy="7.6" r="1.05" fill="#fff" />
+    </svg>
+  );
+}
+
 // ---------- domande ----------
-function Question({ title, options, value, onPick }: { title: string; options: { id: string; label: string; emoji?: string; note?: string }[]; value?: string; onPick: (v: string) => void }) {
+function Question({ title, options, value, onPick }: { title: string; options: { id: string; label: string; emoji?: React.ReactNode; note?: string }[]; value?: string; onPick: (v: string) => void }) {
   return (
     <div className="v4-q">
       <h1 className="v4-h2">{title}</h1>
@@ -406,7 +441,7 @@ function phasesOf(r: Recipe) {
   return { video, phases: [...segs, ...(loose.length ? [{ title: '', at: null as number | null, steps: loose }] : [])].sort((a, b) => Math.min(...a.steps) - Math.min(...b.steps)) };
 }
 
-function Result({ recipe: r, onTry, onNext }: { recipe: Recipe; onTry: () => void; onNext: () => void }) {
+function Result({ recipe: r, onCook }: { recipe: Recipe; onCook: () => void }) {
   const { video, phases } = useMemo(() => phasesOf(r), [r]);
   const thumbs = useMemo(() => new Map<number, string>(((r as any).stepFrames || []).filter((f: any) => f.frames?.[0]).map((f: any) => [f.step, f.frames[0].url as string])), [r]);
   const facts: [string, string][] = [
@@ -460,9 +495,8 @@ function Result({ recipe: r, onTry, onNext }: { recipe: Recipe; onTry: () => voi
         </section>
       ))}
 
-      <div className="v4-cta v4-cta--sticky v4-cta--two">
-        <button className="v4-btn v4-btn--ink" onClick={() => { buzz(); onTry(); }}><Icon name="play" size={15} fill="currentColor" stroke={0} /> Cook it on the video</button>
-        <button className="v4-btn" onClick={() => { buzz(); onNext(); }}>Continue</button>
+      <div className="v4-cta v4-cta--sticky">
+        <button className="v4-btn" onClick={() => { buzz(10); onCook(); }}><Icon name="play" size={16} fill="currentColor" stroke={0} /> Start cooking</button>
       </div>
     </div>
   );
@@ -472,14 +506,14 @@ function Result({ recipe: r, onTry, onNext }: { recipe: Recipe; onTry: () => voi
 function Problem({ recipe: r, onNext }: { recipe: Recipe; onNext: () => void }) {
   const secs = videoSeconds(r);
   const theirs = [
-    { icon: 'play', text: `A ${mmss(secs)} video, sped up and cut` },
-    { icon: 'clock', text: `${r.steps.length} steps in ${Math.round(secs)} seconds` },
+    { icon: 'play', text: `${r.steps.length} steps in a ${mmss(secs)} video, sped up` },
     { icon: 'sparkle', text: 'Amounts on screen for a second' },
+    { icon: 'flag', text: 'Lost in your Saved folder' },
   ];
   const yours = [
-    { icon: 'flame', text: `About ${r.cookMinutes || 20} min of real cooking` },
-    { icon: 'heart', text: 'Two hands, one step at a time' },
-    { icon: 'pause', text: 'Floury hands, phone out of reach' },
+    { icon: 'list', text: 'Every step written out and explained' },
+    { icon: 'check', text: 'Every amount, before you start' },
+    { icon: 'search', text: 'Easy to find again next week' },
   ];
   return (
     <TapAnywhere onNext={onNext} after={2.6}>
@@ -487,87 +521,75 @@ function Problem({ recipe: r, onNext }: { recipe: Recipe; onNext: () => void }) 
         <Fade><p className="v4-eyebrow v4-eyebrow--dim">The problem</p></Fade>
         <Fade delay={0.1}><h1 className="v4-serif">Their video isn't your kitchen.</h1></Fade>
         <div className="v4-rig">
-          <Fade delay={0.45}><p className="v4-rig__label v4-rig__label--theirs">Their video</p></Fade>
+          <Fade delay={0.45}><p className="v4-rig__label v4-rig__label--theirs">Their video gives you</p></Fade>
           {theirs.map((t, i) => (
             <Fade key={t.text} delay={0.55 + 0.12 * i} y={6} className="v4-rig__row v4-rig__row--theirs"><span><Icon name={t.icon} size={16} /></span>{t.text}</Fade>
           ))}
           <Fade delay={1.0} y={0} className="v4-vs"><i /><b>VS</b><i /></Fade>
-          <Fade delay={1.2}><p className="v4-rig__label v4-rig__label--yours">Your kitchen</p></Fade>
+          <Fade delay={1.2}><p className="v4-rig__label v4-rig__label--yours">Your kitchen needs</p></Fade>
           {yours.map((t, i) => (
             <Fade key={t.text} delay={1.3 + 0.12 * i} y={6} className="v4-rig__row v4-rig__row--yours"><span><Icon name={t.icon} size={16} /></span>{t.text}</Fade>
           ))}
         </div>
-        <Fade delay={1.9} className="v4-story__footwrap"><p className="v4-story__foot">Same video won't get you the same dinner — but it can be paced to you.</p></Fade>
+        <Fade delay={1.9} className="v4-story__footwrap"><p className="v4-story__foot">A great video isn't a recipe you can cook from. Yet.</p></Fade>
       </div>
     </TapAnywhere>
   );
 }
 
-// I passi sul tempo: quanto dura ogni passo nel video, e una stima di quanto dura in cucina
-// (i minuti della ricetta divisi tra i passi in proporzione a quanto è lungo il testo del passo).
-function timing(r: Recipe) {
-  const segs = ((r as any).segments as { start: number; end: number; title: string; steps: number[] }[] | undefined) || [];
-  const secs = videoSeconds(r);
-  const total = (r.cookMinutes || 20) * 60;
-  const parts = segs.length ? segs : r.steps.map((s, i) => ({ start: (secs / r.steps.length) * i, end: (secs / r.steps.length) * (i + 1), title: s, steps: [i] }));
-  const words = parts.map((p) => p.steps.reduce((n, i) => n + (r.steps[i]?.split(' ').length || 8), 0));
-  const sum = words.reduce((x, y) => x + y, 0) || 1;
-  return { secs, total, parts: parts.map((p, i) => ({ title: p.title, video: Math.max(1, p.end - p.start), real: (words[i] / sum) * total })) };
-}
-
 // ---------- SCURO 2: cosa cambia ----------
+// Una tabella: per ogni cosa che serve in cucina, cosa dà il video e cosa ti serve.
 function Different({ recipe: r, onNext }: { recipe: Recipe; onNext: () => void }) {
-  const t = timing(r);
-  const W = 300;
-  let x1 = 0; let x2 = 0;
+  const secs = videoSeconds(r);
+  const rows: [string, string, string][] = [
+    ['Steps', 'Shown fast', 'Written, explained'],
+    ['Amounts', 'Flash on screen', 'Every one, listed'],
+    ['Pace', `${Math.round(secs)} seconds`, `About ${r.cookMinutes || 20} min`],
+    ['Each step', 'Gone in a blink', 'A photo to check'],
+    ['Next week', 'Lost in Saved', 'In a category'],
+  ];
   return (
     <TapAnywhere onNext={onNext} after={2.2}>
       <div className="v4-story">
         <Fade><p className="v4-eyebrow v4-eyebrow--dim">What's different</p></Fade>
-        <Fade delay={0.1} className="v4-glass v4-clock">
-          <p className="v4-glass__label">Step timing</p>
-          <div className="v4-clock__row">
-            <span className="v4-clock__who v4-clock__who--theirs">Their video <b>{mmss(t.secs)}</b></span>
-            <svg viewBox={`0 0 ${W} 30`} preserveAspectRatio="none">
-              {t.parts.map((p, i) => { const w = (p.video / t.total) * W; const el = <motion.rect key={i} x={x1} y={0} height={30} rx={5} className="v4-seg v4-seg--theirs" initial={{ width: 0 }} animate={{ width: Math.max(1.5, w - 1) }} transition={{ delay: 0.5 + i * 0.05, duration: 0.3 }} />; x1 += w; return el; })}
-            </svg>
-          </div>
-          <div className="v4-clock__row">
-            <span className="v4-clock__who v4-clock__who--yours">Your kitchen <b>~{Math.round(t.total / 60)} min</b></span>
-            <svg viewBox={`0 0 ${W} 30`} preserveAspectRatio="none">
-              {t.parts.map((p, i) => { const w = (p.real / t.total) * W; const el = <motion.rect key={i} x={x2} y={0} height={30} rx={5} className="v4-seg v4-seg--yours" initial={{ width: 0 }} animate={{ width: Math.max(1.5, w - 2) }} transition={{ delay: 1.0 + i * 0.12, duration: 0.5, ease: EASE }} />; x2 += w; return el; })}
-            </svg>
-          </div>
-          <p className="v4-clock__axis"><span>0</span><span>{Math.round(t.total / 120)} min</span><span>{Math.round(t.total / 60)} min</span></p>
-          <p className="v4-legend"><span className="v4-legend--theirs">Theirs</span><span className="v4-legend--yours">Yours</span></p>
+        <Fade delay={0.1} className="v4-glass v4-table">
+          <div className="v4-table__head"><span /><b className="v4-legend--theirs">Their video</b><b className="v4-legend--yours">You need</b></div>
+          {rows.map(([what, a, b], i) => (
+            <motion.div key={what} className="v4-table__row" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.16 }}>
+              <span>{what}</span><em>{a}</em><strong>{b}</strong>
+            </motion.div>
+          ))}
         </Fade>
-        <Fade delay={1.9} className="v4-story__footwrap"><p className="v4-story__foot">Same steps. A different clock.</p></Fade>
+        <Fade delay={1.9} className="v4-story__footwrap"><p className="v4-story__foot">Same recipe. Different needs.</p></Fade>
       </div>
     </TapAnywhere>
   );
 }
 
 // ---------- SCURO 3: la promessa ----------
+// Tutto quello che Cherry fa, non solo il loop.
 function PromiseStep({ recipe: r, onNext }: { recipe: Recipe; onNext: () => void }) {
-  const t = timing(r);
-  const rows = t.parts.slice(0, 4);
+  const items = [
+    { icon: 'list', title: 'Clear steps, explained', note: `${r.steps.length} steps, in plain words` },
+    { icon: 'check', title: 'Every amount', note: `${r.ingredients.length} ingredients, ready before you start` },
+    { icon: 'image', title: 'A photo for every step', note: 'See what it should look like' },
+    { icon: 'refresh', title: 'Each step loops on the video', note: 'It waits until you tap next' },
+    { icon: 'book', title: 'Saved in categories', note: 'Find it again in a second' },
+  ];
   return (
     <TapAnywhere onNext={onNext} after={2.4}>
       <div className="v4-story v4-story--promise">
         <Fade><p className="v4-eyebrow v4-eyebrow--dim">The promise</p></Fade>
-        <Fade delay={0.1}><h1 className="v4-serif">We cook at <span className="v4-magic">your pace.</span></h1></Fade>
+        <Fade delay={0.1}><h1 className="v4-serif">We make it <span className="v4-magic">cookable.</span></h1></Fade>
         <Fade delay={0.45} className="v4-glass v4-paced">
-          <p className="v4-paced__legend"><span className="v4-legend--theirs">Their video</span><Icon name="next" size={12} /><span className="v4-legend--magic">Paced for you</span></p>
-          {rows.map((p, i) => (
-            <motion.div key={i} className="v4-paced__row" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 + i * 0.18 }}>
-              <span className="v4-paced__n">{i + 1}</span>
-              <span className="v4-paced__title">{p.title}</span>
-              <span className="v4-paced__loop"><Icon name="refresh" size={12} /> loops {Math.round(p.video)}s</span>
+          {items.map((it, i) => (
+            <motion.div key={it.title} className="v4-promise__row" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 + i * 0.16 }}>
+              <span className="v4-promise__icon"><Icon name={it.icon} size={15} /></span>
+              <span><b>{it.title}</b><small>{it.note}</small></span>
             </motion.div>
           ))}
         </Fade>
-        <Fade delay={1.5} className="v4-check"><span><Icon name="check" size={13} stroke={3.2} /></span>Each step waits until you tap next</Fade>
-        <Fade delay={1.9} className="v4-story__footwrap"><p className="v4-story__foot">The creator's recipe, in your kitchen.<br />One step at a time. Every time.</p></Fade>
+        <Fade delay={1.9} className="v4-story__footwrap"><p className="v4-story__foot">The creator's recipe, made for your kitchen.</p></Fade>
       </div>
     </TapAnywhere>
   );

@@ -79,6 +79,9 @@ export function JoinV4() {
   const tiers = life?.tiers?.length ? life.tiers : [{ cents: 3900, spots: 10 }, { cents: 4900, spots: 25 }, { cents: 6900, spots: null }];
   const tier = life?.tier ?? 0;
   const now = tiers[Math.min(tier, tiers.length - 1)];
+  const next = tiers[tier + 1];
+  // I posti rimasti a questo prezzo: veri, dal server. In anteprima senza risposta, quelli dello scaglione.
+  const left = life?.left ?? now.spots ?? null;
   // La prova: dal server; in anteprima senza risposta si mostra com'è ($49 dopo 3 giorni).
   const trial = trialSt?.available && trialSt.cents ? { days: trialSt.days || 3, cents: trialSt.cents } : preview ? { days: 3, cents: 4900 } : null;
 
@@ -119,22 +122,36 @@ export function JoinV4() {
             <h1 className="v4pw__title">A lifetime of Cherry</h1>
             <div className="v4pw__price"><RollingPrice cents={now.cents} /></div>
             <p className="v4pw__sub">One payment. Yours forever.</p>
-
+            {/* Il prezzo sale: quanti posti restano a questo prezzo e quale viene dopo (dal server). */}
+            {next && now.spots && left !== null && (
+              <div className="v4pw__spots">
+                <p><b>Only {left} {left === 1 ? 'spot' : 'spots'} left</b> at {usd(now.cents)}<span>Then {usd(next.cents)}</span></p>
+                <i><b style={{ width: `${Math.max(6, (left / now.spots) * 100)}%` }} /></i>
+              </div>
+            )}
             {canceled && <p className="v4pw__note">Nothing was charged.</p>}
             <button className="v4-btn" onClick={buyLifetime} disabled={busy}>
-              {busy ? 'Opening checkout…' : 'Get lifetime access'}
+              {busy ? 'Opening checkout…' : `Get lifetime access · ${usd(now.cents)}`}
             </button>
             {error && <p className="v4-err" role="alert">{error}</p>}
-            {trial && (
-              <>
-                <button className="v4-btn v4-btn--ghost v4pw__trialbtn" onClick={buyTrial} disabled={busy}>Try it free for {trial.days} days</button>
-                <p className="v4pw__fine">Then {usd(trial.cents)}/year. Cancel within {trial.days} days, pay $0.</p>
-              </>
-            )}
           </>
         )}
-        <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       </motion.section>
+
+      {life !== undefined && trial && (
+        <>
+          <div className="v4pw__or"><span>or</span></div>
+          <motion.section className="v4pw__trialbox" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.4, ease: EASE }}>
+            <div>
+              <p className="v4pw__trialtag">Free trial</p>
+              <b>{trial.days} days free</b>
+              <small>Then {usd(trial.cents)}/year. Cancel within {trial.days} days, pay $0.</small>
+            </div>
+            <button className="v4-btn v4-btn--ghost" onClick={buyTrial} disabled={busy}>Start free trial</button>
+          </motion.section>
+        </>
+      )}
+      <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
     </div>
   );
 }
