@@ -34,6 +34,9 @@ import { isPreview } from '../lib/preview';
 // L'onboarding (dal 26 nov 2026). Quello di prima resta in screens/Onboarding.tsx, non più collegato.
 // Onboarding v3, in prova: solo con la chiave d'anteprima (lib/preview.ts), altrimenti rimanda a /start.
 const OnboardingV3 = lazy(() => import('./screens/OnboardingV3').then((m) => ({ default: m.OnboardingV3 })));
+// Onboarding v4, prova sul modello ToneAdapt (2 dic 2026): solo con la chiave d'anteprima, altrimenti /start.
+const OnboardingV4 = lazy(() => import('./screens/OnboardingV4').then((m) => ({ default: m.OnboardingV4 })));
+const JoinV4 = lazy(() => import('./screens/JoinV4').then((m) => ({ default: m.JoinV4 })));
 const OnboardingNext = lazy(() => import('./screens/OnboardingNext').then((m) => ({ default: m.OnboardingNext })));
 
 document.body.classList.add('is-app');
@@ -123,6 +126,8 @@ function App() {
       <div className="shell">
         <Switch>
           <Route path="/start"><Suspense fallback={<Boot />}><OnboardingV3 /></Suspense></Route>
+          <Route path="/start-v4">{isPreview() ? <Suspense fallback={<Boot />}><OnboardingV4 /></Suspense> : <Redirect to="/start" />}</Route>
+          <Route path="/join-v4">{isPreview() ? <Suspense fallback={<Boot />}><JoinV4 /></Suspense> : <Redirect to="/join" />}</Route>
           <Route path="/start-next"><Redirect to="/start" /></Route>
           <Route path="/start-v3"><Redirect to="/start" /></Route>
           <Route path="/start-classic"><Suspense fallback={<Boot />}><OnboardingNext /></Suspense></Route>
