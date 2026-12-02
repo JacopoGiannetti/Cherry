@@ -10,6 +10,7 @@ import { ensureGuest } from '../../lib/auth';
 import { isPreview } from '../../lib/preview';
 import { CookMode } from '../../components/CookMode';
 import { PhoneDemo } from '../../components/PhoneDemo';
+import { preload } from '../../lib/img';
 import { fmtTime, guessItem, minutes, section } from '../../lib/kitchen';
 import picks from '../../lib/onboarding-picks.json';
 import type { Recipe } from '../../lib/types';
@@ -100,7 +101,27 @@ export function OnboardingV4() {
     saveFunnel({ ...f, usesOn: a.usesOn, recipe, url: job.url, demo: job.demo });
   }, [a.usesOn, recipe, job.url, job.demo]);
 
+  // Le copertine delle ricette da scegliere si scaricano subito, così la griglia è già piena quando ci arrivi.
+  useEffect(() => { preload(PICKS.map((p) => p.recipe.imageUrl)); }, []);
+
   const [cooking, setCooking] = useState(false);
+  // Come nell'app (dove la cook mode è una pagina sua, /cook/:id): aprirla cambia l'indirizzo.
+  // Safari su iOS 26 ricolora la barra in basso quando l'indirizzo cambia; senza, resta del colore di prima.
+  const openCook = () => {
+    history.pushState({ ...(history.state || {}), v4cook: 1 }, '', `${location.pathname}${location.search}${location.search ? '&' : '?'}cook=1`);
+    setCooking(true);
+  };
+  const closeCook = (then?: Step) => {
+    if ((history.state as any)?.v4cook) history.replaceState({ ...(history.state || {}), v4cook: 0 }, '', location.href.replace(/[?&]cook=1/, ''));
+    setCooking(false);
+    if (then) go(then);
+  };
+  // Indietro col telefono mentre si cucina: si chiude la cook mode e si torna alla ricetta.
+  useEffect(() => {
+    const onPop = () => setCooking(false);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   // La modalità dinamica è scura: barra di stato e zona sotto Safari dello stesso colore (--ink).
   useEffect(() => {
     if (!cooking) return;
@@ -187,7 +208,7 @@ export function OnboardingV4() {
           {name === 'build' && (
             <Build job={job} recipe={recipe} onRecipe={setRecipe} onDone={() => go('result')} onFail={() => go('pick')} />
           )}
-          {name === 'result' && recipe && !cooking && <Result recipe={recipe} onCook={() => setCooking(true)} />}
+          {name === 'result' && recipe && !cooking && <Result recipe={recipe} onCook={openCook} />}
           {name === 'problem' && recipe && <Problem recipe={recipe} onNext={next} />}
           {name === 'different' && recipe && <Different recipe={recipe} onNext={next} />}
           {name === 'promise' && recipe && <PromiseStep recipe={recipe} onNext={next} />}
@@ -195,8 +216,9 @@ export function OnboardingV4() {
         </motion.main>
       </AnimatePresence>
 
+      {cooking && recipe?.platform === 'tiktok' && <RotateHint />}
       {cooking && recipe && (
-        <CookMode recipe={recipe} bare onClose={() => { setCooking(false); go('problem'); }} onDone={() => { setCooking(false); go('problem'); }} onUnlock={() => { setCooking(false); go('problem'); }} />
+        <CookMode recipe={recipe} bare onClose={() => closeCook('problem')} onDone={() => closeCook('problem')} onUnlock={() => closeCook('problem')} />
       )}
     </div>
   );
@@ -609,5 +631,32 @@ function Turn({ recipe, busy, onNext }: { recipe?: Recipe; busy: boolean; onNext
       </div>
       <Cta onClick={onNext} disabled={busy}>{busy ? 'One moment…' : 'Cook it at my pace'}</Cta>
     </div>
+  );
+}
+
+/** Solo TikTok: un telefono che si gira, "Turn your phone". Sparisce appena il telefono è in orizzontale
+ *  (la cook mode lì mette il video a sinistra e i passi a destra) o con "Keep it upright". */
+function RotateHint() {
+  const [landscape, setLandscape] = useState(() => window.matchMedia('(orientation: landscape)').matches);
+  const [skip, setSkip] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(orientation: landscape)');
+    const on = () => setLandscape(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return (
+    <AnimatePresence>
+      {!landscape && !skip && (
+        <motion.div className="v4-rotate" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={() => setSkip(true)}>
+          <motion.div className="v4-rotate__phone" animate={{ rotate: [0, 0, -90, -90, 0] }} transition={{ duration: 2.4, times: [0, 0.2, 0.5, 0.85, 1], repeat: Infinity, ease: EASE }}>
+            <i />
+          </motion.div>
+          <p className="v4-rotate__title">Turn your phone</p>
+          <p className="v4-rotate__sub">The video on one side, the steps on the other.</p>
+          <button className="v4-rotate__skip" onClick={() => setSkip(true)}>Keep it upright</button>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
