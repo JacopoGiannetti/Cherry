@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { useLocation } from 'wouter';
 import { confirmCheckout } from '../../lib/api';
 import { useSession } from '../../lib/store';
-import { InstallGuide } from '../../components/InstallGuide';
+import { SetupGuide } from '../../components/SetupGuide';
 import { Icon } from '../../components/Icon';
 import { SUPPORT_EMAIL } from '../../lib/pwa';
 import { loadFunnel } from '../../lib/funnel';
@@ -16,7 +16,7 @@ import { GoogleButton } from '../../components/GoogleButton';
 import { CodeLogin } from '../../components/CodeLogin';
 import { SaveLogin } from '../../components/SaveLogin';
 
-/** Ritorno da Stripe: si conferma l'abbonamento, festa, poi l'app sulla Home. */
+/** Ritorno da Stripe: si conferma l'abbonamento, festa, poi la guida (Home, comando "Add to Cherry", doppio tocco). */
 export function Welcome() {
   const { user, entitled, ready, doc } = useSession();
   // Chi ha pagato da ospite sceglie qui la password per l'email data a Stripe (o usa Google).
@@ -58,6 +58,13 @@ export function Welcome() {
     attempt();
   }, [user, entitled]);
 
+  // La guida parte da sola dopo la festa (chi ha pagato da ospite prima sceglie la password o preme Later).
+  useEffect(() => {
+    if (stage !== 'ready' || guest) return;
+    const t = setTimeout(() => setStage('install'), 2600);
+    return () => clearTimeout(t);
+  }, [stage, guest]);
+
   // Chi paga dal link di un'email arriva qui in un browser dove non è loggato: il pagamento
   // c'è già, serve solo entrare. Dopo il login la conferma qui sopra riparte da sola.
   if (ready && !user && session) {
@@ -79,13 +86,7 @@ export function Welcome() {
     );
   }
 
-  if (stage === 'install') {
-    return (
-      <div className="flow"><section className="flow__body">
-        <InstallGuide onDone={() => navigate(first)} />
-      </section></div>
-    );
-  }
+  if (stage === 'install') return <SetupGuide onDone={() => navigate(first)} />;
 
   return (
     <div className="welcome">
@@ -115,10 +116,10 @@ export function Welcome() {
             </>
           ) : (<>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
-            One last thing: put Cherry on your Home Screen so it opens like an app.
+            One last thing: set Cherry up on your phone. It takes a minute.
           </motion.p>
           <motion.button className="btn btn--cherry" onClick={() => setStage('install')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
-            Add to Home Screen <Icon name="next" stroke={2.6} />
+            Set up Cherry <Icon name="next" stroke={2.6} />
           </motion.button>
           <button className="flow__link" onClick={() => navigate(first)}>{title ? `Later, take me to ${title}` : 'Later, take me to my cookbook'}</button>
           </>)}

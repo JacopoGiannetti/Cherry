@@ -3,7 +3,6 @@ import { goBack } from '../../lib/nav';
 import { useLocation } from 'wouter';
 import { motion } from 'motion/react';
 import { Icon } from '../../components/Icon';
-import { InstallGuide } from '../../components/InstallGuide';
 import { toast } from '../../components/Toast';
 import { Sheet, originOf, type Origin } from '../../components/Sheet';
 import { LANGUAGES, recipePrefsOf, setRecipePrefs, useSession } from '../../lib/store';
@@ -19,10 +18,9 @@ export function Settings() {
   const [saved, setSaved] = useState(false);
   const guest = !!user?.isAnonymous && !saved;
   const [, navigate] = useLocation();
-  const [sheet, setSheet] = useState<'install' | 'delete' | 'lang' | null>(null);
+  const [sheet, setSheet] = useState<'delete' | 'lang' | null>(null);
   const [from, setFrom] = useState<Origin>(null);
   const [busy, setBusy] = useState(false);
-  const installBtn = useRef<HTMLButtonElement>(null);
   const deleteBtn = useRef<HTMLButtonElement>(null);
   const langBtn = useRef<HTMLButtonElement>(null);
   const prefs = recipePrefsOf(doc);
@@ -81,8 +79,9 @@ export function Settings() {
 
       <p className="group-label">App</p>
       <div className="group">
-        <button ref={installBtn} className="group__row group__row--btn" onClick={() => { setFrom(originOf(installBtn.current)); setSheet('install'); }}>
-          <span>Add to Home Screen</span><Icon name="next" size={18} />
+        {/* La guida completa (Home, comando "Add to Cherry", doppio tocco sul retro): la stessa di dopo il pagamento. */}
+        <button className="group__row group__row--btn" onClick={() => navigate('/setup?next=/settings')}>
+          <span>Set up Cherry on your phone</span><Icon name="next" size={18} />
         </button>
         <a className="group__row group__row--btn" href={`mailto:${SUPPORT_EMAIL}`}><span>Help & feedback</span><Icon name="next" size={18} /></a>
         <button className="group__row group__row--btn" onClick={openCookiePrefs}><span>Cookie preferences</span><Icon name="next" size={18} /></button>
@@ -97,9 +96,6 @@ export function Settings() {
         </button>
       </div>
 
-      <Sheet open={sheet === 'install'} onClose={() => setSheet(null)} from={from} label="Add to Home Screen">
-        <div className="sheet__pad"><InstallGuide compact onDone={() => setSheet(null)} /></div>
-      </Sheet>
       <Sheet open={sheet === 'lang'} onClose={() => setSheet(null)} from={from} label="Recipe language">
         <div className="add">
           <h2 className="add__title">Recipe language</h2>

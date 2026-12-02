@@ -1,0 +1,30 @@
+/* "Set up Cherry" (components/SetupGuide.tsx): un passo per schermata, video grande, una frase. */
+.setup { min-height: 100dvh; display: flex; flex-direction: column; padding: calc(12px + var(--safe-t)) 20px calc(20px + var(--safe-b)); background: var(--paper); color: var(--ink); max-width: 520px; margin: 0 auto; }
+.setup__top { display: flex; align-items: center; justify-content: space-between; height: 40px; }
+.setup__dots { display: flex; gap: 6px; }
+.setup__dots i { width: 22px; height: 5px; border-radius: 3px; background: rgba(27, 19, 19, .14); transition: background .2s; }
+.setup__dots i.on { background: var(--cherry); }
+.setup__dots i.done { background: rgba(27, 19, 19, .45); }
+.setup__skip { font-size: 15px; font-weight: 600; color: var(--mute); padding: 8px 4px; }
+.setup__step { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+.setup__n { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cherry); }
+.setup__title { margin: 0; font-size: clamp(30px, 8.4vw, 40px); line-height: .98; letter-spacing: -.03em; }
+.setup__line { margin: 0; font-size: 17px; line-height: 1.42; color: var(--ink-2, #3B302E); }
+.setup__line b { font-weight: 700; }
+
+.setup__demo { flex: 1; min-height: 0; display: grid; place-items: center; padding: 4px 0; }
+.setup__actions { display: grid; gap: 10px; }
+.setup__actions .btn { height: 54px; font-size: 17px; }
+.setup__actions .is-dim { opacity: .55; }
+.setup__hint { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); text-align: center; }
+.setup--end { justify-content: center; gap: 16px; text-align: center; }
+/* In Safari la barra degli indirizzi galleggia sopra la pagina: l'ultimo pulsante non deve finirci sotto. */
+@media (display-mode: browser) { .setup { padding-bottom: calc(96px + var(--safe-b)); } }
+
+/* La registrazione vera dell'iPhone, con la sua cornice. */
+.setup__phone { height: min(52dvh, 500px); aspect-ratio: 1206 / 2622; padding: 6px; border-radius: 36px; background: #1B1313; box-shadow: 0 18px 40px rgba(27, 19, 19, .22); }
+.setup__phone video { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 30px; background: #000; }
+/* I tocchi scritti, uno per riga, grandi. */
+.setup__taps { flex: 1; display: grid; align-content: center; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.setup__taps li { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 600; }
+.setup__taps span { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--cherry); color: #fff; font-size: 15px; font-weight: 800; }

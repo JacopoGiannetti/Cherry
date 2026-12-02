@@ -1,6 +1,7 @@
 import { StrictMode, Suspense, lazy, useEffect, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Route, Router, Switch, Redirect, useLocation } from 'wouter';
+import { Setup } from './screens/Setup';
 import { useBrowserLocation } from 'wouter/use-browser-location';
 import '../styles/tokens.css';
 import '../styles/app.css';
@@ -139,6 +140,7 @@ function App() {
           <Route path="/join-classic"><Join /></Route>
           <Route path="/join-next"><Redirect to="/join" /></Route>
           <Route path="/welcome"><Welcome /></Route>
+          <Route path="/setup"><Member tabs={false}><Setup /></Member></Route>
           <Route path="/add"><Member><Add /></Member></Route>
           <Route path="/new"><Member><RecipeEditor /></Member></Route>
           <Route path="/r/:id/edit">{(p) => <Member><RecipeEditor id={p.id} /></Member>}</Route>
