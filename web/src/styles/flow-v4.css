@@ -348,3 +348,9 @@
   100% { transform: translate3d(0, 110vh, 0) rotate(var(--spin)); }
 }
 @media (prefers-reduced-motion: reduce) { .v4pw__confetti { display: none; } }
+
+/* Modalità dinamica aperta: sotto la barra di Safari (iOS 26 la fa trasparente) si vede la pagina,
+   quindi anche la pagina diventa del colore della cook mode, non bianca. */
+.v4.v4--cooking { background: #1B1313; }
+.v4.v4--cooking::before { background: #1B1313; }
+.v4.v4--cooking > .v4-top, .v4.v4--cooking > .v4-body { visibility: hidden; }

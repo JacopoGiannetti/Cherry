@@ -125,7 +125,7 @@ export function OnboardingV4() {
   const qIndex = QUESTIONS.indexOf(name);
   const sIndex = STORY.indexOf(name);
   return (
-    <div className={`v4 ${dark ? 'v4--dark' : ''} v4--${name}`}>
+    <div className={`v4 ${dark ? 'v4--dark' : ''} v4--${name} ${cooking ? 'v4--cooking' : ''}`}>
       <header className="v4-top">
         {name !== 'welcome' && name !== 'build' && (
           <button className="v4-back" onClick={back} aria-label="Back"><Icon name="back" size={18} stroke={2.4} /></button>
