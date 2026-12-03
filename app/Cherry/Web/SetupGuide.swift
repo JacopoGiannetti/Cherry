@@ -5,7 +5,9 @@ import SwiftUI
 // c'è già (CherryShare) e "Add to Cherry" lo porta l'app stessa (AddToCherryIntent).
 //
 //  share     Condividi → Cherry da TikTok o Instagram
-//  backtap   doppio tocco sul retro = Add to Cherry (sul link copiato)
+//  button    nell'app Comandi: un comando con l'azione "Add to Cherry iOS" (il tocco posteriore
+//            mostra solo i comandi della libreria, non le azioni delle app: provato su iPhone il 3 dic)
+//  backtap   doppio tocco sul retro = quel comando (sul link copiato)
 //  paste     Impostazioni › Cherry › Incolla da altre app: Consenti (così iOS non chiede ogni volta)
 
 struct SetupGuide: View {
@@ -13,7 +15,7 @@ struct SetupGuide: View {
     @Environment(\.openURL) private var openURL
     @State private var i = 0
 
-    private enum Step: CaseIterable { case share, backtap, paste }
+    private enum Step: CaseIterable { case share, button, backtap, paste }
     private let steps = Step.allCases
 
     var body: some View {
@@ -71,6 +73,7 @@ struct SetupGuide: View {
     private func title(_ s: Step) -> String {
         switch s {
         case .share: "Save from TikTok or Instagram"
+        case .button: "Add the “Add to Cherry iOS” button"
         case .backtap: "Save recipes with a double tap"
         case .paste: "Let Cherry read the link"
         }
@@ -79,6 +82,7 @@ struct SetupGuide: View {
     private func line(_ s: Step) -> String {
         switch s {
         case .share: "Tap Share on any recipe video, then Cherry. It lands in your cookbook, ready to cook."
+        case .button: "One time only, in the Shortcuts app. Then a double tap on the back of your iPhone saves any recipe."
         case .backtap: "Copy the link of a video, then double tap the back of your iPhone. Cherry saves it, you keep watching."
         case .paste: "So your iPhone doesn’t ask every time you double tap."
         }
@@ -87,14 +91,23 @@ struct SetupGuide: View {
     private func taps(_ s: Step) -> [String] {
         switch s {
         case .share: ["Open a recipe video", "Tap Share", "Tap More (…) if Cherry isn’t there", "Tap Cherry"]
-        case .backtap: ["Open the Settings app", "Tap Accessibility", "Tap Touch", "Scroll down, tap Back Tap", "Tap Double Tap", "Tap Shortcuts, pick “Add to Cherry”"]
+        // Il comando nuovo si chiama "New Shortcut" (provato nel simulatore): va rinominato, se no nel menu del
+        // tocco posteriore non si riconosce.
+        case .button: ["Tap Open Shortcuts below", "Scroll down, tap Cherry", "Tap “Add to Cherry iOS”", "Tap “New Shortcut” at the top, then Rename", "Type “Add to Cherry iOS”, tap Done"]
+        case .backtap: ["Open the Settings app", "Tap Accessibility", "Tap Touch", "Scroll down, tap Back Tap", "Tap Double Tap", "Tap Shortcuts, pick “Add to Cherry iOS”"]
         case .paste: ["Tap Open Settings below", "Tap Paste from Other Apps", "Choose Allow"]
         }
     }
 
     @ViewBuilder private func actions(_ s: Step) -> some View {
         VStack(spacing: 10) {
-            if s == .paste {
+            if s == .button {
+                Button {
+                    if let u = URL(string: "shortcuts://create-shortcut") { openURL(u) }
+                } label: { HStack(spacing: 6) { Text("Open Shortcuts"); Icon("external", size: 18) } }
+                    .buttonStyle(Btn(kind: .cherry, height: 54, block: true))
+                Button("Done, next step", action: next).font(W.body(16, weight: 600)).foregroundStyle(W.ink2).padding(.vertical, 6)
+            } else if s == .paste {
                 Button {
                     if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) }
                 } label: { HStack(spacing: 6) { Text("Open Settings"); Icon("external", size: 18) } }

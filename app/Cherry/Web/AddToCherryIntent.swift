@@ -11,7 +11,8 @@ import UIKit
 // Impostazioni di Cherry; altrimenti iOS lo chiede la prima volta.
 
 struct AddToCherryIntent: AppIntent {
-    static let title: LocalizedStringResource = "Add to Cherry"
+    // "iOS" nel nome: chi ha anche il comando del sito ("Add To Cherry", apre hellocherry.app) li distingue.
+    static let title: LocalizedStringResource = "Add to Cherry iOS"
     static let description = IntentDescription("Save the TikTok or Instagram recipe you copied to your Cherry cookbook.")
     static let openAppWhenRun = false
 
@@ -44,7 +45,7 @@ struct CherryShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: AddToCherryIntent(),
             phrases: ["Add to \(.applicationName)", "Save this recipe to \(.applicationName)"],
-            shortTitle: "Add to Cherry",
+            shortTitle: "Add to Cherry iOS",
             systemImageName: "plus.circle.fill"
         )
     }
