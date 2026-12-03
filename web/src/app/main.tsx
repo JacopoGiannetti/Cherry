@@ -37,6 +37,7 @@ import { isPreview } from '../lib/preview';
 const OnboardingV3 = lazy(() => import('./screens/OnboardingV3').then((m) => ({ default: m.OnboardingV3 })));
 // Onboarding e paywall v4 (modello ToneAdapt, 2 dic 2026): per tutti su /start e /join.
 const OnboardingV4 = lazy(() => import('./screens/OnboardingV4').then((m) => ({ default: m.OnboardingV4 })));
+const PasteV5 = lazy(() => import('./screens/PasteV5').then((m) => ({ default: m.PasteV5 })));
 const JoinV4 = lazy(() => import('./screens/JoinV4').then((m) => ({ default: m.JoinV4 })));
 const OnboardingNext = lazy(() => import('./screens/OnboardingNext').then((m) => ({ default: m.OnboardingNext })));
 
@@ -129,6 +130,7 @@ function App() {
           {/* Dal 2 dic 2026 sera l'onboarding di tutti è la v4 (modello ToneAdapt); la v3 resta su /start-v3. */}
           <Route path="/start"><Suspense fallback={<Boot />}><OnboardingV4 /></Suspense></Route>
           <Route path="/start-v4"><Suspense fallback={<Boot />}><OnboardingV4 /></Suspense></Route>
+          <Route path="/paste"><Suspense fallback={<Boot />}><PasteV5 /></Suspense></Route>
           <Route path="/join-v4"><Suspense fallback={<Boot />}><JoinV4 /></Suspense></Route>
           <Route path="/start-next"><Redirect to="/start" /></Route>
           <Route path="/start-v3"><Suspense fallback={<Boot />}><OnboardingV3 /></Suspense></Route>
