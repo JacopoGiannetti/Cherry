@@ -49,9 +49,9 @@ const buzz = (ms = 6) => navigator.vibrate?.(ms);
 
 type Demo = { recipe: Recipe; url?: string };
 // Le ricette del ricettario di Jacopo (esportate il 2 dic 2026 da users/{uid}/savedRecipes, 21 senza doppioni).
-// Solo ricette Instagram con la foto di ogni step: TikTok nel browser di Meta si vede male e non gira il telefono.
+// Tutte le TikTok; delle Instagram solo quelle con la foto di ogni step.
 const PICKS: Demo[] = (picks as unknown as Recipe[])
-  .filter((r) => r.platform === 'instagram' && ((r as any).stepFrames || []).some((f: any) => f.frames?.length))
+  .filter((r) => r.platform !== 'instagram' || ((r as any).stepFrames || []).some((f: any) => f.frames?.length))
   .map((r) => ({ recipe: r, url: r.sourceUrl || undefined }));
 
 type Answers = { goal?: string; level?: string; usesOn?: Funnel['usesOn'] };
