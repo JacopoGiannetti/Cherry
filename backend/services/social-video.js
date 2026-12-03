@@ -104,10 +104,26 @@ function resolve(url) {
   return promise;
 }
 
+const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+
+/**
+ * I link di condivisione nuovi di Instagram (instagram.com/share/…) non portano il codice del reel,
+ * e con quelli il servizio che scarica il video risponde senza video. Si segue il rimando di
+ * Instagram e si passa il link classico /reel/<codice>/. Gli altri link restano come sono.
+ */
+async function canonicalInstagram(url) {
+  if (detectPlatform(url) !== 'instagram' || !/\/share\//i.test(url)) return url;
+  const r = await axios.get(url, { maxRedirects: 5, timeout: 10000, headers: { 'User-Agent': UA }, validateStatus: () => true }).catch(() => null);
+  const final = r?.request?.res?.responseUrl || '';
+  const m = final.match(/\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
+  return m ? `https://www.instagram.com/reel/${m[1]}/` : url;
+}
+
 async function resolveFresh(url) {
   if (!keys.rapidApi.apiKey) {
     throw new SocialVideoError('not_configured', 'Video import is not set up yet.');
   }
+  url = await canonicalInstagram(url);
   try {
     const response = await axios.post(
       `https://${keys.rapidApi.socialHost}${keys.rapidApi.socialPath}`,
