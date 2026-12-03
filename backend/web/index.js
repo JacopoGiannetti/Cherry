@@ -162,8 +162,17 @@ async function extract(url) {
 
 async function findEmbed(url, platform) {
   if (platform === 'instagram') {
-    const m = url.match(/\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
-    return m ? { type: 'instagram', shortcode: m[1] } : null;
+    // I link di condivisione nuovi (instagram.com/share/…) non hanno il codice del reel:
+    // come per i link corti TikTok, si segue il rimando fino al link completo /reel/<codice>/.
+    const code = (u) => (String(u || '').match(/\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/) || [])[1] || null;
+    if (!/\/share\//i.test(url) && code(url)) return { type: 'instagram', shortcode: code(url) };
+    const r = await axios.get(url, {
+      maxRedirects: 5, timeout: 10000, headers: { 'User-Agent': UA }, validateStatus: () => true,
+    }).catch(() => null);
+    const final = r?.request?.res?.responseUrl || '';
+    const found = code(final) || code(decodeURIComponent(final)) || (/\/share\//i.test(url) ? null : code(url));
+    if (!found) console.log(`[web] instagram: nessun reel in ${url} (rimanda a ${final || 'niente'})`);
+    return found ? { type: 'instagram', shortcode: found } : null;
   }
   let id = tiktokId(url);
   if (!id) {
