@@ -29,7 +29,7 @@ export function SignIn() {
         {/* In cima alla scheda, il logo di Cherry: una tessera sola, come l'icona dell'app. */}
         <motion.span className="signin__logo" aria-hidden="true" initial={{ scale: 0.5, rotate: -18, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 220, damping: 14, delay: 0.1 }}>
-          <img src="/assets/mascot.png" alt="" />
+          <img src="/assets/mascot-v2.png" alt="" />
         </motion.span>
         <h1 className="signin__title">Sign in to Cherry</h1>
         {/* Chi ha pagato senza account entra con l'email data a Stripe e un codice. */}

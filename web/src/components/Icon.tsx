@@ -52,7 +52,7 @@ export function Icon({ name, size = 20, stroke = 2.2, fill = 'none', className }
 export function Logo({ size = 30 }: { size?: number }) {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-      <img src="/assets/mascot.png" alt="" width={size} height={size} style={{ borderRadius: size / 3 }} />
+      <img src="/assets/mascot-v2.png" alt="" width={size} height={size} style={{ borderRadius: size / 3 }} />
       <span className="display" style={{ fontSize: size * 0.72, letterSpacing: '-.02em' }}>Cherry</span>
     </span>
   );

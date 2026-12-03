@@ -282,7 +282,7 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).
 function Welcome({ onNext }: { onNext: () => void }) {
   return (
     <div className="v4-welcome">
-      <Fade><div className="v4-brand"><img src="/assets/apple-touch-icon.png" alt="" /><span>Cherry</span></div></Fade>
+      <Fade><div className="v4-brand"><img src="/assets/apple-touch-icon-v2.png" alt="" /><span>Cherry</span></div></Fade>
       <Fade delay={0.04}><h1 className="v4-h1">Cook every recipe you save</h1></Fade>
       <Fade delay={0.08}><p className="v4-lead">No more lost links or endless rewinding. Paste any TikTok or Instagram video and cook it step by step.</p></Fade>
       <motion.div className="v4-welcome__phone" initial={{ opacity: 0, y: 30, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }}>

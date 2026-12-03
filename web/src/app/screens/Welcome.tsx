@@ -101,7 +101,7 @@ export function Welcome() {
       {stage === 'ready' && (
         <>
           <Confetti />
-          <motion.img src="/assets/mascot.png" alt="" className="welcome__mascot"
+          <motion.img src="/assets/mascot-v2.png" alt="" className="welcome__mascot"
             initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 11 }} />
           <motion.h1 className="display" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
             {onTrial ? <>Your 3 free days <em>start now</em>.</> : <>You're <em>in</em>{user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}.</>}

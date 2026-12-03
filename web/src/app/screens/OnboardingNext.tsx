@@ -586,7 +586,7 @@ export function Team({ onNext }: { onNext: () => void }) {
         <div className="stamp nx-letter__stamp" aria-hidden="true">
           <svg viewBox="0 0 100 100"><defs><path id="nxc" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" /></defs>
             <text fontSize="7.4" fontWeight="700" letterSpacing="1.1"><textPath href="#nxc">MADE FOR COOKING · NOT FOR SCROLLING · </textPath></text></svg>
-          <img src="/assets/mascot.png" alt="" />
+          <img src="/assets/mascot-v2.png" alt="" />
         </div>
         <p className="nx-letter__body">A recipe you saved should end up <em>on a plate</em>, not in a folder. That's the whole idea behind Cherry.</p>
         <ul>

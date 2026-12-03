@@ -218,7 +218,7 @@ export function Join() {
   return (
     <div className="pw">
       <header className="pw__bar">
-        <span className="pw__logo"><img src="/assets/mascot.png" alt="" /><b className="display">Cherry</b></span>
+        <span className="pw__logo"><img src="/assets/mascot-v2.png" alt="" /><b className="display">Cherry</b></span>
         {user && !user.isAnonymous && <button className="pw__out" onClick={() => signOut()}>Not {first || 'you'}?</button>}
       </header>
 

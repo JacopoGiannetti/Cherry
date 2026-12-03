@@ -110,7 +110,7 @@ export function JoinV4() {
     <div className="v4 v4pw">
       <Confetti />
       <motion.section className="v4pw__card" initial={{ opacity: 0, y: 40, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 150, damping: 18, delay: 0.1 }}>
-        <motion.img className="v4pw__mascot" src="/assets/mascot.png" alt="" initial={{ y: 40, rotate: -8 }} animate={{ y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 12, delay: 0.45 }} />
+        <motion.img className="v4pw__mascot" src="/assets/mascot-v2.png" alt="" initial={{ y: 40, rotate: -8 }} animate={{ y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 12, delay: 0.45 }} />
 
         {life === undefined ? <div className="v4pw__wait"><span className="spinner" /></div> : (
           <>

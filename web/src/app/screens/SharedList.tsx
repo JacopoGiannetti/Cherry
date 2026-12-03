@@ -54,7 +54,7 @@ export function SharedList({ id }: { id: string }) {
       <Aisles list={list} onToggle={(i) => edit(setChecked(i.id, !i.checked))} />
 
       <motion.a href="/" className="promo" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
-        <span className="promo__img"><img src="/assets/mascot.png" alt="" /></span>
+        <span className="promo__img"><img src="/assets/mascot-v2.png" alt="" /></span>
         <span className="promo__text">
           <b>Made with Cherry</b>
           <span>Save any TikTok or Instagram recipe. Cherry writes the steps and the grocery list for you.</span>

@@ -55,7 +55,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 function Boot() {
-  return <div className="boot"><img src="/assets/mascot.png" alt="Loading" /></div>;
+  return <div className="boot"><img src="/assets/mascot-v2.png" alt="Loading" /></div>;
 }
 
 /** Le stanze dell'app: servono login e abbonamento. */

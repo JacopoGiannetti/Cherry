@@ -52,7 +52,7 @@ export function Nav({ home = true }: { home?: boolean }) {
   return (
     <header className="lnav lnav--paper" ref={ref}>
       <a href={home ? '#top' : '/'} className="lnav__logo" aria-label="Cherry home">
-        <img src="/assets/mascot.png" alt="" />
+        <img src="/assets/mascot-v2.png" alt="" />
         <span className="display">Cherry</span>
       </a>
       <nav className="lnav__links" aria-label="Main">
@@ -97,7 +97,7 @@ function Hero() {
         <motion.div className="lhero__orbit" style={{ rotate, y: lift }}>
           <Orbit>
             <motion.div className="nx-orbit__core" initial={{ scale: 0, rotate: -30 }} animate={seen ? { scale: 1, rotate: 0 } : undefined} transition={{ type: 'spring', stiffness: 200, damping: 12, delay: 0.75 }}>
-              <img src="/assets/mascot.png" alt="" />
+              <img src="/assets/mascot-v2.png" alt="" />
             </motion.div>
           </Orbit>
         </motion.div>
