@@ -87,7 +87,7 @@ struct SetupGuide: View {
     private func taps(_ s: Step) -> [String] {
         switch s {
         case .share: ["Open a recipe video", "Tap Share", "Tap More (…) if Cherry isn’t there", "Tap Cherry"]
-        case .backtap: ["Open the Settings app", "Tap Accessibility", "Tap Touch", "Scroll down, tap Back Tap", "Tap Double Tap", "Pick “Add to Cherry”"]
+        case .backtap: ["Open the Settings app", "Tap Accessibility", "Tap Touch", "Scroll down, tap Back Tap", "Tap Double Tap", "Tap Shortcuts, pick “Add to Cherry”"]
         case .paste: ["Tap Open Settings below", "Tap Paste from Other Apps", "Choose Allow"]
         }
     }
