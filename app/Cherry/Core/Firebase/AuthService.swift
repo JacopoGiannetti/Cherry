@@ -46,6 +46,11 @@ final class AuthService: ObservableObject {
         isAppleLinked = user.providerData.contains { $0.providerID == "apple.com" }
     }
 
+    /// Dopo un accesso fatto fuori da qui (email, Google): si riallinea all'utente corrente.
+    func adoptCurrentUser() {
+        if let user = Auth.auth().currentUser { adopt(user) }
+    }
+
     func idToken() async throws -> String {
         guard FirebaseBootstrap.isConfigured, let user = Auth.auth().currentUser else {
             throw CherryError.demoMode
@@ -238,5 +243,68 @@ enum CherryError: LocalizedError {
         case .backendUnavailable(let message):
             message
         }
+    }
+}
+
+// MARK: - Revoca del login con Apple alla cancellazione dell'account
+
+/// Apple chiede che, quando si cancella un account creato con "Accedi con Apple", si revochi anche
+/// il suo token (guideline 5.1.1(v)). Firebase lo fa con un authorization code fresco: si chiede
+/// ancora una volta ad Apple (un tocco con Face ID) e poi `revokeToken`. Se qualcosa va storto la
+/// cancellazione dei dati prosegue lo stesso: non si tiene in ostaggio l'account di nessuno.
+@MainActor
+final class AppleRevoker: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    private var continuation: CheckedContinuation<String?, Never>?
+    private static var current: AppleRevoker?
+
+    /// Vero se l'utente di adesso è entrato (anche) con Apple.
+    static var isAppleUser: Bool {
+        Auth.auth().currentUser?.providerData.contains { $0.providerID == "apple.com" } ?? false
+    }
+
+    /// Chiede ad Apple un authorization code e revoca il token. Non lancia mai.
+    static func revokeIfNeeded() async {
+        guard isAppleUser else { return }
+        let r = AppleRevoker()
+        current = r
+        defer { current = nil }
+        guard let code = await r.authorizationCode() else { return }
+        do { try await Auth.auth().revokeToken(withAuthorizationCode: code) } catch {
+            #if DEBUG
+            print("[Apple] revoca non riuscita: \(error.localizedDescription)")
+            #endif
+        }
+    }
+
+    private func authorizationCode() async -> String? {
+        await withCheckedContinuation { c in
+            continuation = c
+            let request = ASAuthorizationAppleIDProvider().createRequest()
+            request.requestedScopes = []
+            let controller = ASAuthorizationController(authorizationRequests: [request])
+            controller.delegate = self
+            controller.presentationContextProvider = self
+            controller.performRequests()
+        }
+    }
+
+    nonisolated func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        let code = (authorization.credential as? ASAuthorizationAppleIDCredential)?.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+        Task { @MainActor in self.finish(code) }
+    }
+
+    nonisolated func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        Task { @MainActor in self.finish(nil) }
+    }
+
+    nonisolated func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        MainActor.assumeIsolated {
+            UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first ?? ASPresentationAnchor()
+        }
+    }
+
+    private func finish(_ code: String?) {
+        continuation?.resume(returning: code)
+        continuation = nil
     }
 }

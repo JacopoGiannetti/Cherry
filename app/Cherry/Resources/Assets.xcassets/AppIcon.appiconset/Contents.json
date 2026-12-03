@@ -13,7 +13,6 @@
           "value" : "dark"
         }
       ],
-      "filename" : "cherry_dark.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -25,7 +24,6 @@
           "value" : "tinted"
         }
       ],
-      "filename" : "cherry_tinted.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"

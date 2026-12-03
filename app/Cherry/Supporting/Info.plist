@@ -39,10 +39,6 @@
 	<string>Cherry uses the camera to scan restaurant menus and product barcodes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Cherry lets you import recipe screenshots from your photo library.</string>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
-	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
-	<true/>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Cherry shows no ads. We only use this to learn which of our own ads brought you here, so we can spend less on advertising and keep the price down.</string>
 	<key>SKAdNetworkItems</key>
@@ -260,16 +256,32 @@
 			<string>3qcr597p9d.skadnetwork</string>
 		</dict>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>BricolageGrotesque.ttf</string>
+		<string>InstrumentSerif-Regular.ttf</string>
+		<string>InstrumentSerif-Italic.ttf</string>
+		<string>SpaceGrotesk-Regular.ttf</string>
+		<string>SpaceGrotesk-Medium.ttf</string>
+		<string>SpaceGrotesk-SemiBold.ttf</string>
+		<string>SpaceGrotesk-Bold.ttf</string>
+		<string>SourceSerif4-Regular.otf</string>
+		<string>SourceSerif4-Bold.otf</string>
+		<string>SourceSerif4-It.otf</string>
+		<string>SourceSerif4-BoldIt.otf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
-	<key>UIUserInterfaceStyle</key>
-	<string>Light</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UIUserInterfaceStyle</key>
+	<string>Light</string>
 </dict>
 </plist>

@@ -170,7 +170,7 @@ struct CherryEntrance: ViewModifier {
 
 extension View {
     /// Entrata firmata Cherry. Passa l'indice per ottenere la cascata.
-    func vegoEntrance(_ index: Int = 0, anchor: UnitPoint = .bottom) -> some View {
+    func cherryEntrance(_ index: Int = 0, anchor: UnitPoint = .bottom) -> some View {
         modifier(CherryEntrance(index: index, anchor: anchor))
     }
 }
@@ -200,7 +200,7 @@ struct CherryBackground: View {
     var mood: Mood = .fresh
 
     /// Pagina montata ma non a schermo: il mesh non ha motivo di tickare.
-    @Environment(\.vegoMotionPaused) private var paused
+    @Environment(\.cherryMotionPaused) private var paused
 
     var body: some View {
         // Base crema OPACA sotto il mesh: i pastelli hanno alpha, e in
@@ -257,7 +257,7 @@ private struct CherryMotionPausedKey: EnvironmentKey {
 extension EnvironmentValues {
     /// Vero sulle pagine tenute montate fuori schermo (le tab non
     /// selezionate): il movimento di fondo si ferma.
-    var vegoMotionPaused: Bool {
+    var cherryMotionPaused: Bool {
         get { self[CherryMotionPausedKey.self] }
         set { self[CherryMotionPausedKey.self] = newValue }
     }
@@ -373,11 +373,11 @@ struct TintedGlassCard: ViewModifier {
 }
 
 extension View {
-    func vegoCard(cornerRadius: CGFloat = Theme.cornerRadius) -> some View {
+    func cherryCard(cornerRadius: CGFloat = Theme.cornerRadius) -> some View {
         modifier(GlassCard(cornerRadius: cornerRadius))
     }
 
-    func vegoTintedCard(_ tint: Color, cornerRadius: CGFloat = Theme.cornerRadius) -> some View {
+    func cherryTintedCard(_ tint: Color, cornerRadius: CGFloat = Theme.cornerRadius) -> some View {
         modifier(TintedGlassCard(tint: tint, cornerRadius: cornerRadius))
     }
 

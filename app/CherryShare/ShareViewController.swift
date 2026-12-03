@@ -310,7 +310,7 @@ final class ShareViewController: UIViewController {
         return (parts.string ?? trimmed).lowercased()
     }
 
-    /// Anteprima + import completi. Senza token (app mai aperta) si
+    /// Import completo. Senza token (app mai aperta) si
     /// rinuncia: il link resta in inbox e l'app lo elaborerà dopo.
     private static func kickoffImport(_ url: String) async {
         guard let token = UserDefaults(suiteName: "group.com.cherry.jacopogiannetti.app")?
@@ -318,13 +318,8 @@ final class ShareViewController: UIViewController {
               !token.isEmpty
         else { return }
 
-        let swapId = makeSwapId(for: url)
-        async let preview: Void = post("/swap/preview", token: token, body: ["url": url])
-        async let importing: Void = post("/swap/import", token: token, body: [
-            "swapId": swapId,
-            "source": ["type": "link", "url": url],
-        ])
-        _ = await (preview, importing)
+        // La stessa importazione del sito: la ricetta compare nel ricettario e si riempie da sola.
+        await post("/v1/import", token: token, body: ["url": url])
     }
 
     private static func post(_ path: String, token: String, body: [String: Any]) async {

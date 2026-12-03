@@ -3,6 +3,7 @@ import SuperwallKit
 
 @main
 struct CherryApp: App {
+    @UIApplicationDelegateAdaptor(CherryAppDelegate.self) private var appDelegate
     @StateObject private var appState = AppState()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -30,7 +31,7 @@ struct CherryApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(appState)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(appState.darkChrome ? .dark : .light)
                 .task {
                     // Rete di sicurezza: se per qualsiasi motivo l'SDK
                     // non fosse partito in init, riprova qui. È idempotente.
@@ -59,6 +60,8 @@ struct CherryApp: App {
                         appState.trackAppOpen()
                         appState.redeemSharedURLFromAppGroup()
                         Task { await appState.auth.persistShareExtensionToken() }
+                        // Un abbonamento App Store scaduto mentre l'app era chiusa: al ritorno si ricontrolla.
+                        Task { await appState.subscriptions.refresh() }
                     }
                 }
                 .tint(Theme.brand)

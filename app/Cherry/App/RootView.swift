@@ -12,16 +12,16 @@ struct RootView: View {
                 BreathingWordmark()
                     .transition(.opacity)
             case .onboarding:
-                OnboardingFlow()
+                OnboardingV4()
                     .transition(Theme.Motion.entrance)
             case .paywall:
                 PaywallGateView()
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             case .signIn:
-                SignInView()
+                WebWelcome()
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             case .main:
-                MainTabView()
+                WebShell()
                     .transition(Theme.Motion.entrance)
             }
         }

@@ -15,12 +15,13 @@ enum ReviewPrompt {
     enum Milestone: String {
         /// La prima lista della spesa è comparsa a schermo.
         case listReady = "review.asked.listReady"
-        /// La prima ricetta da un video di Instagram o TikTok è appena
-        /// arrivata, letta e pronta da salvare.
-        case swapReady = "review.asked.swapReady"
         /// Nella vista dinamica è arrivato allo step 3: la sta usando
         /// davvero per cucinare.
         case dynamicThirdStep = "review.asked.dynamicThirdStep"
+        /// Ha finito di cucinare una ricetta nel cook mode.
+        case cookDone = "review.asked.cookDone"
+        /// Ha chiuso una spesa.
+        case tripDone = "review.asked.tripDone"
     }
 
     private static let defaults = UserDefaults.standard
