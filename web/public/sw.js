@@ -1,7 +1,7 @@
 // Cherry: l'app si apre anche offline (al supermercato la rete va e viene).
 // Le pagine: rete prima, cache se manca. Gli asset con hash: cache prima.
 // v2: la v1 poteva aver salvato una pagina HTML al posto di un file degli asset (durante una pubblicazione) e servirla per sempre.
-const CACHE = 'cherry-v2';
+const CACHE = 'cherry-v3';
 const SHELL = ['/app/', '/manifest.webmanifest', '/assets/mascot.png', '/assets/icon-192.png'];
 
 self.addEventListener('install', (e) => {
