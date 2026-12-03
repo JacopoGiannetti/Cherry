@@ -17,6 +17,9 @@ import { isPreview } from '../../lib/preview';
 // Niente urgenza finta: i posti rimasti e il prezzo dopo vengono dal server (lib/lifetime.js).
 
 const EASE = [0.2, 0.8, 0.2, 1] as const;
+// Dal 3 dic 2026 (prova): niente lifetime, solo la prova gratuita, presentata come offerta a tempo
+// (vero: l'app iPhone non avrà la prova gratuita). Con false torna il paywall con il lifetime.
+const TRIAL_ONLY = true;
 const usd = (cents: number) => `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
 
 function useFonts() {
@@ -57,7 +60,7 @@ export function JoinV4() {
   const preview = useMemo(() => isPreview(), []);
   const canceled = new URLSearchParams(location.search).has('canceled');
   const [life, setLife] = useState<LifetimeStatus | null | undefined>(undefined);
-  const [trialSt, setTrialSt] = useState<TrialStatus | null>(null);
+  const [trialSt, setTrialSt] = useState<TrialStatus | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,8 +81,8 @@ export function JoinV4() {
   const tiers = life?.tiers?.length ? life.tiers : [{ cents: 3900, spots: 10 }, { cents: 4900, spots: 25 }, { cents: 6900, spots: null }];
   const tier = life?.tier ?? 0;
   const now = tiers[Math.min(tier, tiers.length - 1)];
-  // La prova: dal server; in anteprima senza risposta si mostra com'è ($49 dopo 3 giorni).
-  const trial = trialSt?.available && trialSt.cents ? { days: trialSt.days || 3, cents: trialSt.cents } : preview ? { days: 3, cents: 4900 } : null;
+  // La prova: dal server; in anteprima senza risposta si mostra com'è ($39 dopo 3 giorni).
+  const trial = trialSt?.available && trialSt.cents ? { days: trialSt.days || 3, cents: trialSt.cents } : preview ? { days: 3, cents: 3900 } : null;
 
   const buyLifetime = async () => {
     if (entitled) { setError('Preview: you already have a membership, so checkout is off.'); return; }
@@ -105,6 +108,34 @@ export function JoinV4() {
       location.href = url;
     } catch (e: any) { setError(e.message || 'Checkout is not available right now.'); setBusy(false); }
   };
+
+  if (TRIAL_ONLY) {
+    const waiting = !!user && trialSt === undefined;
+    return (
+      <div className="v4 v4pw">
+        <Confetti />
+        <motion.section className="v4pw__card" initial={{ opacity: 0, y: 40, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 150, damping: 18, delay: 0.1 }}>
+          <motion.img className="v4pw__mascot" src="/assets/mascot-v2.png" alt="" initial={{ y: 40, rotate: -8 }} animate={{ y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 12, delay: 0.45 }} />
+          {waiting ? <div className="v4pw__wait"><span className="spinner" /></div> : (
+            <>
+              <p className="v4pw__badge">Limited-time offer</p>
+              <h1 className="v4pw__title">Try Cherry for free</h1>
+              <div className="v4pw__price"><b className="v4pw__price-n">$0</b></div>
+              <p className="v4pw__sub">{trial ? `Full access for ${trial.days} days, then ${usd(trial.cents)}/year.` : 'Full access, free to start.'}</p>
+              <motion.p className="v4pw__hand" initial={{ opacity: 0, rotate: -3, y: 6 }} animate={{ opacity: 1, rotate: -1.5, y: 0 }} transition={{ delay: 0.8, duration: 0.5, ease: EASE }}>
+                Our iPhone app won&rsquo;t have a free trial. Until it launches, we want you to try Cherry for free.
+              </motion.p>
+              {canceled && <p className="v4pw__note">Nothing was charged.</p>}
+              <button className="v4-btn" onClick={buyTrial} disabled={busy}>{busy ? 'Opening checkout…' : 'Start my free trial'}</button>
+              <p className="v4pw__fine">{trial ? `$0 today · Cancel within ${trial.days} days, pay nothing` : '$0 today'}</p>
+              {error && <p className="v4-err" role="alert">{error}</p>}
+            </>
+          )}
+        </motion.section>
+        <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
+      </div>
+    );
+  }
 
   return (
     <div className="v4 v4pw">

@@ -1,4 +1,4 @@
-// Prova di 3 giorni con la carta, poi annuale a $49 (dal 2 dic 2026). Sul paywall è la seconda strada,
+// Prova di 3 giorni con la carta, poi annuale a $39 (dal 3 dic 2026; prima $49 dal 2 dic). Sul paywall è la seconda strada,
 // sotto il lifetime (lib/lifetime.js).
 //
 // - Una prova a persona: non a chi l'ha già fatta o ha già avuto un abbonamento, e non due volte
@@ -23,9 +23,9 @@ const DAYS = 3;
 const PLAN = 'yearly-trial';
 const stripe = () => new Stripe(keys.stripe.secretKey);
 
-// L'annuale dopo la prova: $49 tondi (dal 2 dic 2026), creato nel checkout sullo stesso prodotto di Cherry
+// L'annuale dopo la prova: $39 tondi (dal 3 dic 2026, prima $49), creato nel checkout sullo stesso prodotto di Cherry
 // (price_data), senza un prezzo fisso su Stripe. Il lifetime da $39 costa meno: è lo sconto per chi paga subito.
-const YEARLY_CENTS = 4900;
+const YEARLY_CENTS = 3900;
 const CURRENCY = 'usd';
 async function price() {
   return { cents: YEARLY_CENTS, currency: CURRENCY };
