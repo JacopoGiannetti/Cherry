@@ -236,7 +236,6 @@ export function OnboardingV4() {
         </motion.main>
       </AnimatePresence>
 
-      {cooking && recipe?.platform === 'tiktok' && <RotateHint />}
       {cooking && recipe && (
         <CookMode recipe={recipe} bare onClose={() => closeCook('problem')} onDone={() => closeCook('problem')} onUnlock={() => closeCook('problem')} />
       )}
