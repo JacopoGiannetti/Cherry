@@ -9,6 +9,9 @@
 //    parla, i doppioni e quelle che non c'entrano con lo step.
 // 4. Le buone si salvano su Storage: { step, frames: [{ url, caption }] }.
 const fs = require('fs/promises');
+const { createWriteStream } = require('fs');
+const { Transform } = require('stream');
+const { pipeline } = require('stream/promises');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
@@ -48,14 +51,26 @@ async function duration(file) {
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
 }
 
+/** Il video va su disco a pezzi mentre arriva: in memoria non c'è mai intero (prima sì, due volte). */
 async function download(url, file) {
   const r = await axios.get(url, {
-    responseType: 'arraybuffer', timeout: 180000, maxContentLength: MAX_VIDEO_BYTES,
+    responseType: 'stream', timeout: 180000,
     headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' },
   });
   const type = String(r.headers['content-type'] || '');
-  if (!type.startsWith('video/') && !type.includes('octet-stream')) throw new Error(`non è un video: ${type}`);
-  await fs.writeFile(file, Buffer.from(r.data));
+  if (!type.startsWith('video/') && !type.includes('octet-stream')) {
+    r.data.destroy();
+    throw new Error(`non è un video: ${type}`);
+  }
+  let bytes = 0;
+  const limit = new Transform({
+    transform(chunk, _enc, done) {
+      bytes += chunk.length;
+      if (bytes > MAX_VIDEO_BYTES) return done(new Error('video troppo grande'));
+      done(null, chunk);
+    },
+  });
+  await pipeline(r.data, limit, createWriteStream(file));
 }
 
 /** Una copia piccola per Gemini: basta per capire i momenti, sta nella richiesta. */
@@ -208,10 +223,10 @@ async function buildStepFrames({ videoUrl, recipe, key, coverTimes }) {
         wanted.push({ step: s.step, caption: String(m.caption || '').trim(), t });
       }
     }
-    // Tre ffmpeg alla volta: su Render uno per volta faceva aspettare più di un minuto.
+    // Due ffmpeg alla volta: uno solo faceva aspettare più di un minuto, tre riempivano la memoria di Render.
     const shots = new Array(wanted.length);
     let next = 0;
-    await Promise.all([0, 1, 2].map(async () => {
+    await Promise.all([0, 1].map(async () => {
       while (next < wanted.length) {
         const n = next++;
         shots[n] = await sharpest(file, wanted[n].t, seconds).catch(() => null);
