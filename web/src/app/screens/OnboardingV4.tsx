@@ -49,7 +49,10 @@ const buzz = (ms = 6) => navigator.vibrate?.(ms);
 
 type Demo = { recipe: Recipe; url?: string };
 // Le ricette del ricettario di Jacopo (esportate il 2 dic 2026 da users/{uid}/savedRecipes, 21 senza doppioni).
-const PICKS: Demo[] = (picks as unknown as Recipe[]).map((r) => ({ recipe: r, url: r.sourceUrl || undefined }));
+// Solo ricette Instagram con la foto di ogni step: TikTok nel browser di Meta si vede male e non gira il telefono.
+const PICKS: Demo[] = (picks as unknown as Recipe[])
+  .filter((r) => r.platform === 'instagram' && ((r as any).stepFrames || []).some((f: any) => f.frames?.length))
+  .map((r) => ({ recipe: r, url: r.sourceUrl || undefined }));
 
 type Answers = { goal?: string; level?: string; usesOn?: Funnel['usesOn'] };
 
@@ -280,11 +283,13 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).
 function Welcome({ onNext }: { onNext: () => void }) {
   return (
     <div className="v4-welcome">
-      <Fade><h1 className="v4-h1">Cook any recipe video in your kitchen</h1></Fade>
-      <Fade delay={0.06}><p className="v4-lead">Paste a TikTok or Instagram link. Cook it step by step.</p></Fade>
+      <Fade><div className="v4-brand"><img src="/assets/apple-touch-icon.png" alt="" /><span>Cherry</span></div></Fade>
+      <Fade delay={0.04}><h1 className="v4-h1">Cook every recipe you save</h1></Fade>
+      <Fade delay={0.08}><p className="v4-lead">No more lost links or endless rewinding. Paste any TikTok or Instagram video and cook it step by step.</p></Fade>
       <motion.div className="v4-welcome__phone" initial={{ opacity: 0, y: 30, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }}>
         <PhoneDemo />
       </motion.div>
+      <Fade delay={0.3}><p className="v4-rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span><br />Join our family of happy home chefs</p></Fade>
       <Cta onClick={() => { buzz(); onNext(); }}>Try it free</Cta>
     </div>
   );

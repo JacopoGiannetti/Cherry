@@ -285,7 +285,7 @@
 .v4-welcome .v4-h1 { margin-top: 14px; }
 .v4-welcome .v4-lead { max-width: 30ch; }
 .v4-welcome__phone { display: flex; justify-content: center; margin-top: 22px; }
-.v4-welcome__phone .phone { --w: min(212px, 56vw, calc((100dvh - 360px) * .46)); }
+.v4-welcome__phone .phone { --w: min(212px, 56vw, calc((100dvh - 490px) * .46)); }
 
 /* loghi nelle risposte */
 .v4-option__emoji { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; }
@@ -376,3 +376,11 @@
 .v4pw__or { margin: 12px 6px; }
 .v4pw__trialbox { padding: 16px; gap: 12px; }
 .v4pw__trialbox b { font-size: 18px; }
+
+/* benvenuto: logo in cima e stelle sopra il bottone (come ToneAdapt) */
+.v4-brand { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font: 700 18px/1 var(--sans); letter-spacing: -.02em; color: var(--ink); }
+.v4-brand img { width: 30px; height: 30px; border-radius: 8px; box-shadow: 0 6px 14px -6px rgba(232, 51, 74, .5); }
+.v4-rating { font: 500 13.5px/1.4 var(--sans); color: var(--mute); margin: 16px 0 10px; }
+.v4-rating b { color: var(--ink); font-weight: 700; }
+.v4-rating__stars { color: #F5A623; letter-spacing: 2px; font-size: 17px; }
+.v4-rating__top { display: inline-block; margin-bottom: 2px; font-size: 16px; }
