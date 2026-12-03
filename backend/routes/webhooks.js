@@ -6,6 +6,7 @@
 // con type tipo initial_purchase / renewal. L'app gli ha già detto l'uid
 // Firebase con identify(), quindi originalAppUserId è quello.
 const express = require('express');
+const crypto = require('crypto');
 const { keys } = require('../config/keys');
 const { db, FieldValue, isReady } = require('../lib/firebase');
 const { recordEvent, APP_OPEN_EVENT } = require('../lib/usage');
@@ -83,12 +84,39 @@ function canonicalEvent(rawName, data) {
   return EVENT_ALIAS[raw] || raw;
 }
 
+/**
+ * La firma di Superwall (formato "Standard Webhooks", chiave whsec_… mostrata alla creazione del webhook):
+ * HMAC-SHA256 di "id.timestamp.corpo" con la chiave, in base64, nell'intestazione webhook-signature ("v1,<firma>").
+ */
+function signedBySuperwall(req, secret) {
+  const id = req.get('webhook-id') || req.get('svix-id');
+  const ts = req.get('webhook-timestamp') || req.get('svix-timestamp');
+  const sig = req.get('webhook-signature') || req.get('svix-signature');
+  if (!id || !ts || !sig || !req.rawBody) return false;
+  if (!Number.isFinite(Number(ts)) || Math.abs(Date.now() / 1000 - Number(ts)) > 5 * 60) return false;
+  const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
+  const expected = Buffer.from(crypto.createHmac('sha256', key).update(`${id}.${ts}.${req.rawBody.toString('utf8')}`).digest('base64'));
+  return sig.split(' ').some((part) => {
+    const [version, value] = part.split(',');
+    const got = Buffer.from(value || '');
+    return version === 'v1' && got.length === expected.length && crypto.timingSafeEqual(got, expected);
+  });
+}
+
 router.post('/superwall', async (req, res) => {
   const secret = keys.superwall.webhookSecret;
   if (secret) {
-    const header = req.get('authorization') || '';
-    const provided = header.startsWith('Bearer ') ? header.slice(7) : req.get('x-superwall-secret') || '';
-    if (provided !== secret) return res.status(401).json({ error: 'invalid_secret' });
+    let ok;
+    if (secret.startsWith('whsec_')) {
+      ok = signedBySuperwall(req, secret);
+    } else {
+      const header = req.get('authorization') || '';
+      ok = (header.startsWith('Bearer ') ? header.slice(7) : req.get('x-superwall-secret') || '') === secret;
+    }
+    if (!ok) {
+      console.warn('[superwall] webhook rifiutato: firma non valida');
+      return res.status(401).json({ error: 'invalid_signature' });
+    }
   } else {
     console.warn('[superwall] SUPERWALL_WEBHOOK_SECRET mancante: webhook non verificato');
   }
