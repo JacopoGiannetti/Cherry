@@ -468,7 +468,7 @@ const PLANS: { id: PlanId; name: string; sub: string; day: string; today: number
 // Il pagamento dentro la pagina: il modulo di Stripe (con Apple Pay) montato in un foglio sopra il paywall.
 // Si accende solo se il sito ha la chiave pubblica di Stripe (VITE_STRIPE_PK); senza, si va su Stripe Checkout.
 // IN_PAGE_ONLY_TEST: finché è true il foglio si apre solo in prova (?test, anteprima, sviluppo); gli altri vanno su Stripe Checkout.
-const IN_PAGE_ONLY_TEST = false;
+const IN_PAGE_ONLY_TEST = true;
 const STRIPE_PK = IN_PAGE_ONLY_TEST && !canJump() ? '' : (import.meta.env.VITE_STRIPE_PK as string | undefined) || '';
 let stripeJs: Promise<any> | null = null;
 function loadStripe(): Promise<any> {
