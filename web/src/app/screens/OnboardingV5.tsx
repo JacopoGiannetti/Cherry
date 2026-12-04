@@ -39,7 +39,7 @@ import { isPreview } from '../../lib/preview';
 //            titolo con le risposte (E5), niente email (E6), niente timer (F), downsell se chiudi (E3: Rise).
 //            Prezzi: quelli della prima demo, approvati da Jacopo il 4 dic.
 
-const ALL = ['welcome', 'platform', 'cooked', 'identity', 'level', 'a1', 'a2', 'obA', 'b1', 'b2', 'obB', 'c1', 'c2', 'obC', 'loop', 'list', 'book', 'build', 'plan', 'reviews', 'turn', 'pay'] as const;
+const ALL = ['welcome', 'saved', 'platform', 'cooked', 'identity', 'level', 'a1', 'a2', 'obA', 'b1', 'b2', 'obB', 'c1', 'c2', 'obC', 'loop', 'list', 'book', 'build', 'plan', 'reviews', 'turn', 'pay'] as const;
 type Step = typeof ALL[number];
 const DARK: Step[] = ['obA', 'obB', 'obC', 'plan'];
 const DEMOS: Step[] = ['loop', 'list', 'book'];
@@ -74,13 +74,13 @@ const CLIP_POSTER = '/assets/demo/clip-tiktok.jpg?v=2';
 const PRELOAD = ['stack.webp', 'f0.jpg', 'f1.jpg', 'f2.jpg', 'f3.jpg', 't0.jpg', 't1.jpg', 't2.jpg', 't3.jpg', 't4.jpg', 't5.jpg'].map((f) => V5 + f).concat(CLIP_POSTER, shotGroceries, shotCookbook, ...Object.values(DRAWN));
 const LEVEL: Record<string, string> = { beginner: 'As a beginner', basics: 'Knowing the basics', confident: 'As a confident cook', chef: 'Even as the chef of the house' };
 
-type Answers = { count?: string; platform?: string; cooked?: string; level?: string; yes: Record<string, boolean>; others?: boolean; oneTrip?: boolean; cookFor?: string; shop?: string };
+type Answers = { goal?: string; count?: string; platform?: string; cooked?: string; level?: string; yes: Record<string, boolean>; others?: boolean; oneTrip?: boolean; cookFor?: string; shop?: string };
 // Le risposte restano sul telefono: servono al paywall anche tornando da Stripe (/app/join).
 const KEY = 'cherry.v6';
 const loadAnswers = (): Answers => { try { const x = JSON.parse(localStorage.getItem(KEY) || '{}'); return { ...x, yes: x.yes || {} }; } catch { return { yes: {} }; } };
 const saveAnswers = (a: Answers) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* navigazione privata */ } };
 /** Le risposte come le salva il percorso (backend lib/journey.js). */
-const answersOf = (a: Answers) => ({ savedBand: a.count, usesOn: a.platform, cookedBand: a.cooked, level: a.level, yes: a.yes, cookFor6: a.cookFor, shop: a.shop });
+const answersOf = (a: Answers) => ({ goal: a.goal, savedBand: a.count, usesOn: a.platform, cookedBand: a.cooked, level: a.level, yes: a.yes, cookFor6: a.cookFor, shop: a.shop });
 // Chi è già arrivato al paywall in questo browser: ripremendo Get started torna al paywall, non rifà le domande
 // (decisione di Jacopo, 4 dic 2026). Il sito invece resta sempre visitabile (lib/ab.ts).
 const DONE = 'cherry.v6.done';
@@ -123,7 +123,7 @@ export function OnboardingV5() {
   const go = (to: Step) => { setDir(ALL.indexOf(to) >= step ? 1 : -1); setName(to); window.scrollTo(0, 0); };
   const next = () => go(ALL[Math.min(ALL.length - 1, step + 1)]);
   const back = () => go(name === 'plan' ? 'book' : ALL[Math.max(0, step - 1)]);
-  const answer = (k: 'count' | 'platform' | 'cooked' | 'level') => (v: string) => { setA((x) => ({ ...x, [k]: v })); setTimeout(next, 260); };
+  const answer = (k: 'goal' | 'count' | 'platform' | 'cooked' | 'level') => (v: string) => { setA((x) => ({ ...x, [k]: v })); setTimeout(next, 260); };
   const say = (k: string, v: boolean) => { buzz(); setA((x) => ({ ...x, yes: { ...x.yes, [k]: v } })); setTimeout(next, 220); };
   const saved = SAVED[a.count || 'lot'];
 
@@ -159,7 +159,11 @@ export function OnboardingV5() {
         <motion.main key={name} className="v4-body"
           initial={{ opacity: 0, x: dir * 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -24 }}
           transition={{ duration: dark ? 0.45 : 0.24, ease: EASE }}>
-          {name === 'welcome' && <Welcome value={a.count} onPick={answer('count')} />}
+          {name === 'welcome' && <Welcome value={a.goal} onPick={answer('goal')} />}
+          {name === 'saved' && (
+            <Question title="How many recipe videos have you saved?" value={a.count} onPick={answer('count')}
+              options={[['few', '📌', 'A few', 'Under 20'], ['lot', '📚', 'A lot', '20 to 100'], ['tons', '🤯', 'Too many to count', '100+']]} />
+          )}
           {name === 'platform' && (
             <Question title="Where do you save them?" sub="So the examples come from there." value={a.platform} onPick={answer('platform')}
               options={[['instagram', <InstagramLogo />, 'Mostly Instagram'], ['tiktok', <TikTokLogo />, 'Mostly TikTok'], ['both', <span className="v4-logos"><InstagramLogo size={22} /><TikTokLogo size={22} /></span>, 'Both, honestly']]} />
@@ -237,14 +241,17 @@ function Question({ title, sub, options, value, onPick }: { title: string; sub?:
 }
 
 // ---------- benvenuto = la prima domanda ----------
+// Dal 4 dic 2026 sera la prima domanda è l'obiettivo, a un tocco (come Reframe, Noom, Fastic; "Not sure yet" da Reframe):
+// si vende la destinazione, non le funzioni. Le cinque opzioni le ha scelte Jacopo. "Quante ne hai salvate" è la seconda slide.
+const GOALS: Opt[] = [['saved', '🍳', 'Cook the recipes I save'], ['faster', '⏱️', 'Get dinner done faster'], ['takeout', '💸', 'Spend less on takeout'], ['calm', '😌', 'Make cooking less stressful'], ['unsure', '🤔', 'Not sure yet']];
 function Welcome({ value, onPick }: { value?: string; onPick: (v: string) => void }) {
   return (
     <div className="v4-q v5-welcome">
       <Fade><div className="v4-brand"><img src="/assets/apple-touch-icon-v2.png" alt="" /><span>Cherry</span></div></Fade>
       <Fade delay={0.05}><h1 className="v4-h1 v5-h1">Cook every recipe <span className="v4-magic">you save</span></h1></Fade>
       <Fade delay={0.1}><p className="v5-quiz">1-minute quiz</p></Fade>
-      <Fade delay={0.16}><p className="v5-ask">How many recipe videos have you saved?</p></Fade>
-      <Options value={value} onPick={onPick} options={[['few', '📌', 'A few', 'Under 20'], ['lot', '📚', 'A lot', '20 to 100'], ['tons', '🤯', 'Too many to count', '100+']]} />
+      <Fade delay={0.16}><p className="v5-ask">What's your goal?</p></Fade>
+      <Options value={value} onPick={onPick} options={GOALS} />
     </div>
   );
 }

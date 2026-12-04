@@ -21,7 +21,7 @@ const STEPS_V4 = ['welcome', 'goal', 'platform', 'level', 'start', 'pick', 'buil
 // Onboarding v6 (4 dic 2026 sera, per tutti): quiz, affermazioni sì/no a coppie con il nome dell'ostacolo, le tre demo,
 // caricamento, piano, recensioni, "tocca a te", paywall ('pay'). Cherry web/src/app/screens/OnboardingV5.tsx.
 // Alcuni nomi sono gli stessi della v4 (welcome, platform, level, turn): i percorsi v6 si riconoscono da v = 6.
-const STEPS_V6 = ['welcome', 'platform', 'cooked', 'identity', 'level', 'a1', 'a2', 'obA', 'b1', 'b2', 'obB', 'c1', 'c2', 'obC', 'loop', 'cook', 'list', 'book', 'build', 'plan', 'reviews', 'turn', 'pay'];
+const STEPS_V6 = ['welcome', 'saved', 'platform', 'cooked', 'identity', 'level', 'a1', 'a2', 'obA', 'b1', 'b2', 'obB', 'c1', 'c2', 'obC', 'loop', 'cook', 'list', 'book', 'build', 'plan', 'reviews', 'turn', 'pay'];
 const STEPS = [...new Set([...STEPS_V6, ...STEPS_V4, ...STEPS_NOW, ...STEPS_V2, 'fix', 'table', 'takeout', 'math', 'ready'])];
 // offer / offer_checkout: l'offerta di abbandono del paywall (vista, e premuto il bottone).
 const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'trial', 'paid', 'pixel', 'consent', 'offer', 'offer_checkout']);
@@ -61,7 +61,7 @@ function cleanAnswers(a) {
     spendOn: word(a.spendOn), usesOn: ['tiktok', 'instagram', 'both'].includes(a.usesOn) ? a.usesOn : undefined,
     firstNight: /^\d{4}-\d{2}-\d{2}$/.test(String(a.firstNight || '')) ? a.firstNight : undefined,
     // v4
-    goal: ['cook-saved', 'cook-more', 'easier', 'else'].includes(a.goal) ? a.goal : undefined,
+    goal: ['cook-saved', 'cook-more', 'easier', 'else', /* v6, prima slide: */ 'saved', 'faster', 'takeout', 'calm', 'unsure'].includes(a.goal) ? a.goal : undefined,
     level: ['beginner', 'basics', 'confident', 'chef'].includes(a.level) ? a.level : undefined,
     pick: typeof a.pick === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(a.pick) ? a.pick : undefined,
     // v6: quante salvate e quante cucinate a fasce, le sei affermazioni sì/no, le due domande del caricamento
