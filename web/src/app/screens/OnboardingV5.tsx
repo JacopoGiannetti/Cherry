@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import '../../styles/flow-v4.css';
 import '../../styles/flow-v5.css';
@@ -15,7 +15,7 @@ import type { Recipe } from '../../lib/types';
 import { Redirect, useLocation } from 'wouter';
 import { useSession } from '../../lib/store';
 import { ensureGuest } from '../../lib/auth';
-import { saveProfile, sendRegistrationEvent, startIntroCheckout } from '../../lib/api';
+import { saveProfile, sendRegistrationEvent, startIntroCheckout, startIntroEmbedded } from '../../lib/api';
 import { journey, journeyId } from '../../lib/journey';
 import { eventId, metaForServer, once, track } from '../../lib/meta';
 import { isPreview } from '../../lib/preview';
@@ -465,9 +465,45 @@ const PLANS: { id: PlanId; name: string; sub: string; day: string; today: number
   { id: 'month', name: '1 month', sub: '$7.49 first month, then $14.99/month', day: '$0.25', today: 7.49 },
   { id: 'quarter', name: '3 months', sub: '$19.99 first 3 months, then $29.99 every 3 months', day: '$0.22', today: 19.99 },
 ];
+// Il pagamento dentro la pagina: il modulo di Stripe (con Apple Pay) montato in un foglio sopra il paywall.
+// Si accende solo se il sito ha la chiave pubblica di Stripe (VITE_STRIPE_PK); senza, si va su Stripe Checkout.
+const STRIPE_PK = (import.meta.env.VITE_STRIPE_PK as string | undefined) || '';
+let stripeJs: Promise<any> | null = null;
+function loadStripe(): Promise<any> {
+  if (!stripeJs) {
+    stripeJs = new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = 'https://js.stripe.com/clover/stripe.js';
+      el.onload = () => resolve((window as any).Stripe(STRIPE_PK));
+      el.onerror = () => { stripeJs = null; reject(new Error('Checkout is not available right now.')); };
+      document.head.appendChild(el);
+    });
+  }
+  return stripeJs;
+}
+function EmbeddedCheckout({ secret, onFail }: { secret: () => Promise<string>; onFail: (m: string) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let checkout: any; let off = false;
+    (async () => {
+      try {
+        const stripe = await loadStripe();
+        const make = stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout;
+        checkout = await make.call(stripe, { fetchClientSecret: secret });
+        if (off) { checkout.destroy?.(); return; }
+        checkout.mount(box.current);
+      } catch (e: any) { if (!off) onFail(e?.message || 'Checkout is not available right now.'); }
+    })();
+    return () => { off = true; try { checkout?.destroy?.(); } catch { /* già smontato */ } };
+  }, []);
+  return <div ref={box} className="v5-co__box" />;
+}
+
 function Pay({ a }: { a: Answers }) {
   const [plan, setPlan] = useState<PlanId>('month');
   const [sheet, setSheet] = useState<'down' | null>(null);
+  const [paying, setPaying] = useState<PlanId | null>(null);
+  if (STRIPE_PK) void loadStripe().catch(() => {});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { entitled } = useSession();
@@ -496,6 +532,7 @@ function Pay({ a }: { a: Answers }) {
     })();
     return () => { off = true; };
   }, []);
+  const evRef = useRef('');
   const openDown = () => { void journey('offer', { why: 'back', v: 6 }); setSheet('down'); };
   const buy = async (id: PlanId, value: number) => {
     if (busy) return;
@@ -507,6 +544,7 @@ function Pay({ a }: { a: Answers }) {
       void journey(id === 'week99' ? 'offer_checkout' : 'checkout', { plan: id, v: 6 });
       if (id === 'week99') void journey('checkout', { plan: id, v: 6 });
       void track('InitiateCheckout', { value, currency: 'USD', content_name: `Cherry ${id}`, num_items: 1 }, ev);
+      if (STRIPE_PK) { evRef.current = ev; setSheet(null); setPaying(id); setBusy(false); return; }
       const { url } = await startIntroCheckout(id, await metaForServer(ev), journeyId());
       location.href = url;
     } catch (e: any) { setError(e.message || 'Checkout is not available right now.'); setBusy(false); }
@@ -528,6 +566,18 @@ function Pay({ a }: { a: Answers }) {
       <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay</>}</button>
       <button className="v5-skip" onClick={() => buy(plan, sel.today)} disabled={busy}>Other ways to pay</button>
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
+      <AnimatePresence>
+        {paying && (
+          <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPaying(null)}>
+            <motion.div className="v5-co" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
+              <button className="v5-co__x" onClick={() => setPaying(null)} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
+              <EmbeddedCheckout key={paying}
+                secret={async () => (await startIntroEmbedded(paying, await metaForServer(evRef.current), journeyId())).clientSecret}
+                onFail={(m) => { setPaying(null); setError(m); }} />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {sheet && (
           <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(null)}>
