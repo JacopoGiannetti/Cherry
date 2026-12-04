@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import '../../styles/flow-v4.css';
 import { Icon } from '../../components/Icon';
 import { useSession } from '../../lib/store';
@@ -82,6 +82,9 @@ export function OnboardingV4() {
   const [recipe, setRecipe] = useState<Recipe | undefined>(() => (new URLSearchParams(location.search).get('step') ? PICKS[0].recipe : undefined));
   const [job, setJob] = useState<{ url?: string; demo?: boolean }>({});
   const step = ALL.indexOf(name);
+  // Chi è già abbonato (anche da ospite) va dritto nell'app, non rifà l'onboarding.
+  const { entitled } = useSession();
+  useEffect(() => { if (ready && entitled && !preview) navigate('/'); }, [ready, entitled]);
   const answersOf = () => ({ goal: a.goal, level: a.level, usesOn: a.usesOn, paste: recipe ? (job.demo ? 'demo' : 'own') : undefined, pick: job.demo && recipe?.id ? recipe.id : undefined });
   useEffect(() => { void journey('step', { id: name, answers: answersOf() }); }, [name]);
   const dark = DARK.includes(name);
@@ -290,6 +293,7 @@ function Welcome({ onNext }: { onNext: () => void }) {
       </motion.div>
       <Fade delay={0.3}><p className="v4-rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span><br />Join our family of happy home chefs</p></Fade>
       <Cta onClick={() => { buzz(); onNext(); }}>Try it free</Cta>
+      <p className="v4-signin">Already have an account? <Link href="/signin">Sign in</Link></p>
     </div>
   );
 }
