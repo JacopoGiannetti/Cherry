@@ -223,8 +223,7 @@ function Proof() {
   return (
     <section className="lrev" id="reviews">
       <div className="lrev__head">
-        <Reveal><p className="eyebrow">From our first testers</p></Reveal>
-        <Reveal delay={0.05}><h2 className="display section-title">They saved it. <em>Then they cooked it.</em></h2></Reveal>
+        <Reveal><h2 className="display section-title">They saved it. <em>Then they cooked it.</em></h2></Reveal>
       </div>
       <Reviews />
     </section>

@@ -32,7 +32,7 @@ import type { Recipe } from '../../lib/types';
 //  7 nights    l'impegno: quante sere a settimana, un numero e sette posti a tavola
 //  8 receipt   il costo di oggi: lo scontrino dell'asporto che si allunga
 //  9 chart     il futuro con i suoi numeri: il ritmo di oggi contro quello con Cherry
-// 10 proof     chi l'ha provata: le recensioni dei primi tester, che scorrono
+// 10 proof     chi l'ha provata: le recensioni, che scorrono
 // 11 team      chi c'è dietro: una nota firmata dal team
 // 12 account   salva il piano (→ paywall)
 
@@ -195,10 +195,10 @@ export function OnboardingNext() {
 
 // ---------- Pezzi comuni ----------
 
-export function Head({ kicker, children }: { kicker: string; children: React.ReactNode }) {
+export function Head({ kicker, children }: { kicker?: string; children: React.ReactNode }) {
   return (
     <>
-      <p className="eyebrow flow__kicker">{kicker}</p>
+      {kicker && <p className="eyebrow flow__kicker">{kicker}</p>}
       <h1 className="display nx-q">{children}</h1>
     </>
   );
@@ -570,7 +570,7 @@ function Gain({ n, plus }: { n: number; plus: boolean }) {
 export function Proof({ onNext }: { onNext: () => void }) {
   return (
     <>
-      <Head kicker="From our first testers">They saved it. <em>Then they cooked it.</em></Head>
+      <Head>They saved it. <em>Then they cooked it.</em></Head>
       <Reviews className="nx-proof" />
       <Cta onClick={onNext}>Continue</Cta>
     </>
