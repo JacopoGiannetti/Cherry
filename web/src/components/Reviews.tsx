@@ -1,8 +1,7 @@
 import '../styles/reviews.css';
 
-// Quello che hanno scritto le prime persone che hanno provato Cherry (amici e conoscenti a cui
-// è stata data in prova): per questo sono presentate come "early testers", non come recensioni
-// di uno store. Solo l'iniziale del nome.
+// Quello che hanno scritto le prime persone che hanno provato Cherry. Solo l'iniziale del nome,
+// senza nessuna etichetta accanto (Jacopo, 4 dic 2026).
 const REVIEWS: [string, number, string][] = [
   ['R', 5, 'I have like 200 TikTok recipes saved and never made any of them. Pasted 3 links last night and actually cooked one.'],
   ['T', 5, 'The loop on each step is the whole thing for me. No more scrubbing back through the video with greasy hands.'],
@@ -50,7 +49,7 @@ function Row({ items, reverse }: { items: typeof REVIEWS; reverse?: boolean }) {
           <li key={i} className="rv__card" aria-hidden={i >= items.length || undefined}>
             <Stars n={stars} />
             <p>{text}</p>
-            <footer><b>{who}.</b><span>Early tester</span></footer>
+            <footer><b>{who}.</b></footer>
           </li>
         ))}
       </ul>

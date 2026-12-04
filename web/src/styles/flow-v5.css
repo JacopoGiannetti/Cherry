@@ -328,3 +328,7 @@
 .v5-say__card--art h1 { font-size: 23px; }
 .v5-say:has(.v5-say__art) .v5-say__mid { padding-bottom: 2vh; }
 .v5-say__art { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+
+/* v6.9: nel paywall prima il titolo, sotto le stelle con la scritta (Jacopo, 4 dic). */
+.v5-pay .v5-h2 { margin-top: -30px; }
+.v5-pay__rating { margin: 10px 0 0; }

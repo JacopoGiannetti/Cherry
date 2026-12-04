@@ -448,8 +448,8 @@ function Pay({ a }: { a: Answers }) {
   return (
     <div className="v5-pay">
       <button className="v5-pay__x" onClick={() => setSheet('down')} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
-      <p className="v4-rating v5-pay__rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span><br />Join our family of happy home chefs</p>
       <h1 className="v4-h2 v5-h2">Cook every recipe <span className="v4-magic">you saved</span></h1>
+      <p className="v4-rating v5-pay__rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span><br />Join our family of happy home chefs</p>
       <ul className="v5-pay__lines">{lines.map((l) => <li key={l}><span><Icon name="check" size={12} stroke={3.4} /></span>{l}</li>)}</ul>
       {PLANS.map((p) => (
         <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
