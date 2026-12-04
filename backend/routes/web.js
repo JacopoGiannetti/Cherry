@@ -482,7 +482,7 @@ router.post('/checkout/intro', express.json(), async (req, res) => {
     }
   } catch (e) {
     console.error('[checkout/intro]', e.message);
-    res.status(500).json({ error: 'checkout_failed', message: 'Checkout is not available right now.' });
+    res.status(500).json({ error: 'checkout_failed', message: 'Checkout is not available right now.', detail: String(e.message || '').slice(0, 300) });
   }
 });
 
