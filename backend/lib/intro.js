@@ -8,7 +8,8 @@
 //
 // Su Stripe: il prezzo pieno ricorrente (price_data, sullo stesso prodotto di Cherry) con un coupon
 // "una volta sola" che porta il primo periodo al prezzo d'ingresso. Il downsell ha periodi diversi
-// (settimana, poi mese): $0.99 una tantum oggi e l'abbonamento mensile che parte dopo 7 giorni.
+// (settimana, poi mese): $0.99 una tantum oggi e l'abbonamento mensile che parte dopo 7 giorni. Anche la riga
+// da $0.99 sta sul prodotto di Cherry: Stripe (Managed Payments) vuole il codice fiscale del prodotto.
 // Il pagamento è una Checkout Session normale: webhook, Purchase a Meta (con la cifra pagata oggi),
 // payments/ e percorso li gestisce routes/web.js come per ogni abbonamento.
 const Stripe = require('stripe');
@@ -68,7 +69,7 @@ async function checkoutUrl(uid, plan, { extra = {} } = {}) {
   const session = p.firstDays
     ? await stripe().checkout.sessions.create({
       ...base,
-      line_items: [recurring, { quantity: 1, price_data: { currency: CURRENCY, unit_amount: p.introCents, product_data: { name: 'Cherry, first week' } } }],
+      line_items: [recurring, { quantity: 1, price_data: { currency: CURRENCY, unit_amount: p.introCents, product } }],
       payment_method_collection: 'always',
       subscription_data: { trial_period_days: p.firstDays, metadata: { ...extra, ...meta } },
     })
