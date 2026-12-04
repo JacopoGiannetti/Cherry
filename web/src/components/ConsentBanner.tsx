@@ -16,6 +16,15 @@ export function ConsentBanner() {
     if (location.hash === '#do-not-sell') setPrefs(true);
     return () => { clearTimeout(t); off(); offPrefs(); };
   }, []);
+  // L'avviso piccolo (USA…) non resta lì: se ne va da solo dopo 6 secondi, o al primo tocco sulla pagina.
+  // Per dire di no restano "Opt out" finché è visibile, il footer ("Do Not Sell or Share") e Account.
+  useEffect(() => {
+    if (ui !== 'notice' || prefs) return;
+    const t = setTimeout(dismissNotice, 6000);
+    const tap = (e: Event) => { if (!(e.target as Element)?.closest?.('.consent')) dismissNotice(); };
+    document.addEventListener('pointerdown', tap, true);
+    return () => { clearTimeout(t); document.removeEventListener('pointerdown', tap, true); };
+  }, [ui, prefs]);
   const spring = { type: 'spring', stiffness: 420, damping: 36 } as const;
 
   return (
