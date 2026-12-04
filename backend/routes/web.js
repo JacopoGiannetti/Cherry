@@ -642,6 +642,9 @@ async function writeSubscription(uid, sub) {
       status: sub.status,
       priceId: item?.price?.id || null,
       interval: item?.price?.recurring?.interval || null,
+      // Per la dashboard: quale piano è (week, month, quarter, week99…) e ogni quanti intervalli rinnova (3 = trimestrale).
+      intervalCount: item?.price?.recurring?.interval_count || null,
+      ...(sub.metadata?.plan ? { plan: String(sub.metadata.plan).slice(0, 20) } : {}),
       currentPeriodEnd: (item?.current_period_end || sub.current_period_end || 0) * 1000 || null,
       cancelAtPeriodEnd: !!sub.cancel_at_period_end,
       trialEnd: sub.trial_end ? sub.trial_end * 1000 : null,
@@ -792,7 +795,7 @@ async function stripeWebhook(req, res) {
         if (!prev || !prev.docs.some((d) => d.id !== obj.id)) kind = 'first';
       }
       await recordPayment(obj.id, {
-        uid, plan: md.plan === trial.PLAN ? trial.PLAN : null, kind, amount: (obj.amount_paid || 0) / 100, currency: obj.currency, live: !!obj.livemode, ts: (obj.created || 0) * 1000 || Date.now(),
+        uid, plan: md.plan ? String(md.plan).slice(0, 20) : null, kind, amount: (obj.amount_paid || 0) / 100, currency: obj.currency, live: !!obj.livemode, ts: (obj.created || 0) * 1000 || Date.now(),
         ...(kind === 'first' ? { fid: md.fid || null, source: md.meta_fbc ? 'meta_click' : null } : {}),
       }, obj.livemode ? { invoiceId: obj.id } : null);
     } else if (event.type === 'charge.refunded') {
