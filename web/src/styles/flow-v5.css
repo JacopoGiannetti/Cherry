@@ -171,3 +171,33 @@
 .v5-sheet .v4-eyebrow { margin: 0; }
 .v5-sheet h2 { margin: 0; font: 700 26px/1.1 var(--sans); letter-spacing: -.035em; text-wrap: balance; }
 .v5-sheet p:not(.v4-eyebrow) { margin: 0 0 8px; font: 500 14.5px/1.45 var(--sans); color: var(--mute); }
+
+/* ===== v6.1 (correzioni di Jacopo, 4 dic notte) ===== */
+/* affermazioni: tutto al centro dello schermo, la frase in una card */
+.v5-say { flex: 1; display: flex; }
+.v5-say__mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 8vh; }
+.v5-say__mid .v4-eyebrow { margin: 0 0 12px; }
+.v5-say__lead { margin: 0 0 22px; font: 500 16px/1.4 var(--sans); color: var(--mute); max-width: 26ch; }
+.v5-say__card { position: relative; width: 100%; padding: 44px 24px 34px; border-radius: var(--r-panel); box-shadow: var(--shadow-panel); }
+.v5-say__card i { position: absolute; top: -26px; left: 50%; margin-left: -26px; width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center;
+  font: 700 44px/1 var(--serif); font-style: normal; color: #fff; background: var(--magic); padding-top: 14px; box-shadow: 0 10px 22px -8px rgba(232, 51, 74, .6); }
+.v5-say__card h1 { font-size: 27px; line-height: 1.16; }
+.v5-say__btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-top: 22px; }
+.v5-say__btns button { display: flex; align-items: center; justify-content: center; gap: 10px; height: 64px; border-radius: 18px; border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow-card);
+  font: 700 17px/1 var(--sans); color: var(--ink); cursor: pointer; transition: transform .12s, border-color .2s, background .2s; }
+.v5-say__btns button:active { transform: scale(.97); }
+.v5-say__btns span { width: auto; height: auto; border: 0; background: none; box-shadow: none; font-size: 24px; display: inline; }
+.v5-say__btns button.on { border-color: var(--c); background: var(--tint); box-shadow: 0 0 0 3px rgba(232, 51, 74, .12), var(--shadow-card); }
+.v5-say__btns button.on span { border: 0; background: none; box-shadow: none; }
+/* dynamic view: i fotogrammi sono già tutti lì, cambia solo quello visibile */
+.v5-loopcard__video img { opacity: 0; transition: opacity .35s var(--ease); }
+.v5-loopcard__video img.on { opacity: 1; }
+/* lista: i numeri in alto, poi un assaggio */
+.v5-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px; }
+.v5-stats div { padding: 12px 4px; border-radius: 16px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-card); text-align: center; }
+.v5-stats b { display: block; font: 700 24px/1 var(--sans); letter-spacing: -.03em; }
+.v5-stats small { display: block; margin-top: 5px; font: 600 11px/1 var(--sans); color: var(--mute); }
+.v5-stats .on { border: 0; background: linear-gradient(135deg, var(--c-400), var(--c)); box-shadow: 0 10px 22px -8px rgba(232, 51, 74, .55); }
+.v5-stats .on b, .v5-stats .on small { color: #fff; }
+.v5-list { margin-top: 20px; }
+.v5-more { margin: 2px 0 0; text-align: center; font: 600 13px/1 var(--sans); color: var(--mute); }

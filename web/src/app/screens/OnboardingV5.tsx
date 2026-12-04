@@ -4,8 +4,8 @@ import '../../styles/flow-v4.css';
 import '../../styles/flow-v5.css';
 import { Icon } from '../../components/Icon';
 import { CookMode } from '../../components/CookMode';
-import { Aisles, Progress, setChecked } from '../../components/Groceries';
-import { mergeIntoList, minutes } from '../../lib/kitchen';
+import { Aisles, setChecked } from '../../components/Groceries';
+import { mergeIntoList, minutes, section } from '../../lib/kitchen';
 import { preload } from '../../lib/img';
 import picks from '../../lib/onboarding-picks.json';
 import type { GroceryList, Recipe } from '../../lib/types';
@@ -27,7 +27,7 @@ import type { GroceryList, Recipe } from '../../lib/types';
 //            titolo con le risposte (E5), niente email (E6), niente timer (F), downsell se chiudi (E3: Rise).
 //            Prezzi: quelli della prima demo, approvati da Jacopo il 4 dic.
 
-const ALL = ['welcome', 'platform', 'cooked', 'identity', 'level', 's1', 's2', 's3', 'ob1', 's4', 's5', 's6', 'ob2', 'loop', 'list', 'book', 'build', 'plan', 'turn', 'pay'] as const;
+const ALL = ['welcome', 'platform', 'cooked', 'identity', 'level', 's2', 's3', 'ob1', 's4', 's5', 's6', 'ob2', 'loop', 'list', 'book', 'build', 'plan', 'turn', 'pay'] as const;
 type Step = typeof ALL[number];
 const DARK: Step[] = ['ob1', 'ob2', 'plan'];
 const DEMOS: Step[] = ['loop', 'list', 'book'];
@@ -38,10 +38,11 @@ const PICKS: Recipe[] = (picks as unknown as Recipe[]).filter((r) => (r.segments
 // Le 3 ricette d'esempio delle demo: quelle con la foto di ogni step.
 const DEMO: Recipe[] = ['Crispy Butter Chicken Tacos', 'Gnocchi alla Sorrentina', 'Creamy Coconut Noodles with Crispy Pork']
   .map((t) => PICKS.find((r) => r.title === t)).filter(Boolean) as Recipe[];
-const SAVED: Record<string, number> = { few: 15, lot: 60, tons: 150 };
+// Quante ne ha salvate: si ripete la sua risposta, mai un numero inventato.
+const SAVED: Record<string, { label: string; phrase: string }> = { few: { label: 'Under 20', phrase: 'a few' }, lot: { label: '20 to 100', phrase: 'dozens of' }, tons: { label: '100+', phrase: 'more than 100' } };
+const FRAMES = (r: Recipe) => (r.segments || []).slice(0, 4).map((g) => (((r as any).stepFrames || []).find((f: any) => f.step === (g.steps || [])[0] && f.frames?.[0])?.frames[0].url as string | undefined) || r.imageUrl || undefined);
 
 const STATEMENTS: Record<string, { group: string; text: string; said: string }> = {
-  s1: { group: 'My saved recipes', text: 'I save recipes faster than I cook them', said: 'Saving faster than cooking' },
   s2: { group: 'My saved recipes', text: "I've scrolled my Saved folder for one recipe and given up", said: 'Recipes lost in Saved' },
   s3: { group: 'My saved recipes', text: 'When I cook from a video, I keep pausing and rewinding', said: 'Pausing and rewinding the video' },
   s4: { group: 'My groceries', text: 'I screenshot the ingredients or copy them into Notes', said: 'Ingredients in screenshots and notes' },
@@ -81,14 +82,16 @@ export function OnboardingV5() {
   const say = (k: string, v: boolean) => { buzz(); setA((x) => ({ ...x, yes: { ...x.yes, [k]: v } })); setTimeout(next, 220); };
   const saved = SAVED[a.count || 'lot'];
 
-  useEffect(() => { preload(DEMO.map((p) => p.imageUrl)); }, []);
+  // Tutto ciò che si vedrà dopo si scarica subito: la pila della slide d'identità, le demo, i fotogrammi degli step.
+  useEffect(() => { preload([...PICKS.slice(0, 5).map((p) => p.imageUrl), ...DEMO.map((p) => p.imageUrl), ...FRAMES(DEMO[0]), ...PICKS.map((p) => p.imageUrl)]); }, []);
   useEffect(() => {
     const color = cooking ? '#1B1313' : dark ? '#160C0E' : '#FFFFFF';
     const meta = document.querySelector('meta[name="theme-color"]');
     const before = meta?.getAttribute('content') || '';
     meta?.setAttribute('content', color);
     document.body.style.background = color;
-    return () => { meta?.setAttribute('content', before); document.body.style.background = ''; };
+    document.documentElement.style.background = color;
+    return () => { meta?.setAttribute('content', before); document.body.style.background = ''; document.documentElement.style.background = ''; };
   }, [dark, cooking]);
 
   const dIndex = DEMOS.indexOf(name);
@@ -117,14 +120,14 @@ export function OnboardingV5() {
             <Question title="How many have you actually cooked?" sub="No pressure, there's no wrong answer." value={a.cooked} onPick={answer('cooked')}
               options={[['none', '🫣', 'None of them'], ['few', '🤏', 'One or two'], ['some', '🍳', 'A handful'], ['most', '👩‍🍳', 'Most of them']]} />
           )}
-          {name === 'identity' && <Identity saved={saved} cooked={a.cooked} onNext={next} />}
+          {name === 'identity' && <Identity saved={saved} onNext={next} />}
           {name === 'level' && (
             <Question title="How do you cook?" sub="So your plan matches your level." value={a.level} onPick={answer('level')}
               options={[['beginner', '🥚', 'Total beginner', 'Toast counts, right?'], ['basics', '🍝', 'I know the basics', 'Pasta, eggs, a stir-fry'], ['confident', '🍳', 'Confident cook', 'I follow most recipes fine'], ['chef', '👩‍🍳', 'Basically a chef', 'I just need the recipe']]} />
           )}
-          {st && <Statement key={name} group={st.group} n={(['s1', 's2', 's3', 's4', 's5', 's6'].indexOf(name) % 3) + 1} lead={name === 's1' && a.level ? `${LEVEL[a.level]}, does this sound like you?` : 'Does this sound like you?'} text={st.text} value={a.yes[name]} onSay={(v) => say(name, v)} />}
+          {st && <Statement key={name} group={st.group} n={name === 's2' || name === 's4' ? 1 : name === 's3' || name === 's5' ? 2 : 3} of={name === 's2' || name === 's3' ? 2 : 3} lead={name === 's2' && a.level ? `${LEVEL[a.level]}, does this sound like you?` : 'Does this sound like you?'} text={st.text} value={a.yes[name]} onSay={(v) => say(name, v)} />}
           {name === 'ob1' && (
-            <Obstacle name="Save-and-Forget" said={['s1', 's2', 's3'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)}
+            <Obstacle name="Save-and-Forget" said={['s2', 's3'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)}
               what="Save-and-forget is when a recipe gets saved in the moment and never reaches the stove."
               why="It isn't motivation. A Saved folder is built for watching, not for cooking." onNext={next} />
           )}
@@ -139,7 +142,7 @@ export function OnboardingV5() {
           {name === 'build' && <Build onAnswer={(k, v) => setA((x) => ({ ...x, [k]: v }))} onDone={() => go('plan')} />}
           {name === 'plan' && <Plan a={a} saved={saved} onNext={next} />}
           {name === 'turn' && <Turn onNext={() => { buzz(10); next(); }} />}
-          {name === 'pay' && <Pay a={a} saved={saved} />}
+          {name === 'pay' && <Pay a={a} />}
         </motion.main>
       </AnimatePresence>
 
@@ -204,34 +207,33 @@ function Welcome({ value, onPick }: { value?: string; onPick: (v: string) => voi
 }
 
 // ---------- reazione d'identità (idea di Jacopo) ----------
-function Identity({ saved, cooked, onNext }: { saved: number; cooked?: string; onNext: () => void }) {
-  const line = cooked === 'most' ? `You already cook most of them. Cook all ${saved} and there's no question left.`
-    : cooked === 'none' ? `Cook them, all ${saved}, and you'd be a different cook by the end.`
-    : `You've cooked a few. Cook all ${saved} and you'd be a different cook by the end.`;
+function Identity({ saved, onNext }: { saved: { label: string; phrase: string }; onNext: () => void }) {
   return (
     <TapAnywhere onNext={onNext} after={1.4}>
       <div className="v4-story v4-story--light">
-        <Fade><p className="v4-eyebrow">~{saved} saved recipes say one thing</p></Fade>
+        <Fade><p className="v4-eyebrow">{saved.label} saved recipes say one thing</p></Fade>
         <Fade delay={0.1} className="v5-stack" y={20}>
           {PICKS.slice(0, 5).map((r, i) => <img key={r.id} src={r.imageUrl || undefined} alt="" style={{ ['--i' as any]: i }} />)}
         </Fade>
         <Fade delay={0.3}><h1 className="v4-serif">You love <span className="v4-magic">good food.</span></h1></Fade>
-        <Fade delay={0.5}><p className="v4-serif-sub">{line} The one friends ask “can you make that again?” The one they call <b className="v5-ink">the chef</b>.</p></Fade>
+        <Fade delay={0.5}><p className="v4-serif-sub">If you had cooked them all, you'd have learned a lot. And your friends would call you <b className="v5-ink">the chef</b>.</p></Fade>
       </div>
     </TapAnywhere>
   );
 }
 
 // ---------- affermazione Nope / Yup (Rise) ----------
-function Statement({ group, n, lead, text, value, onSay }: { group: string; n: number; lead: string; text: string; value?: boolean; onSay: (v: boolean) => void }) {
+function Statement({ group, n, of, lead, text, value, onSay }: { group: string; n: number; of: number; lead: string; text: string; value?: boolean; onSay: (v: boolean) => void }) {
   return (
     <div className="v5-say">
-      <p className="v4-eyebrow v5-center">{group} · {n} of 3</p>
-      <p className="v4-lead">{lead}</p>
-      <h1 className="v4-serif v5-say__text">“{text}”</h1>
-      <div className="v5-say__btns">
-        <button className={value === false ? 'on' : ''} onClick={() => onSay(false)}><span>👎</span>Nope</button>
-        <button className={value === true ? 'on' : ''} onClick={() => onSay(true)}><span>👍</span>Yup</button>
+      <div className="v5-say__mid">
+        <p className="v4-eyebrow">{group} · {n} of {of}</p>
+        <p className="v5-say__lead">{lead}</p>
+        <div className="v5-say__card v4-card"><i>“</i><h1 className="v4-serif">{text}</h1></div>
+        <div className="v5-say__btns">
+          <button className={value === false ? 'on' : ''} onClick={() => onSay(false)}><span>👎</span>Nope</button>
+          <button className={value === true ? 'on' : ''} onClick={() => onSay(true)}><span>👍</span>Yup</button>
+        </div>
       </div>
     </div>
   );
@@ -266,7 +268,7 @@ function Loop({ recipe: r, onTry, onNext }: { recipe: Recipe; onTry: () => void;
   const segs = (r.segments || []).slice(0, 4);
   const [on, setOn] = useState(0);
   useEffect(() => { const t = setInterval(() => setOn((x) => (x + 1) % Math.max(1, segs.length)), 2400); return () => clearInterval(t); }, [segs.length]);
-  const frame = ((r as any).stepFrames || []).find((f: any) => f.step === (segs[on]?.steps || [])[0] && f.frames?.[0])?.frames[0].url as string | undefined;
+  const frames = FRAMES(r);
   return (
     <div className="v5-demo">
       <Fade><p className="v4-eyebrow v5-center">The fix for save-and-forget</p></Fade>
@@ -274,7 +276,7 @@ function Loop({ recipe: r, onTry, onNext }: { recipe: Recipe; onTry: () => void;
       <Fade delay={0.1}><p className="v4-lead">Every step of a saved video becomes a card. Its clip loops until you tap next. No pausing, no rewinding.</p></Fade>
       <Fade delay={0.18} className="v5-loopcard v4-card">
         <div className="v5-loopcard__video">
-          <AnimatePresence mode="wait"><motion.img key={frame || r.imageUrl || ''} src={frame || r.imageUrl || undefined} alt="" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} /></AnimatePresence>
+          {frames.map((u, i) => <img key={i} src={u} alt="" className={i === on ? 'on' : ''} />)}
           <span className="v5-loopcard__tag"><Icon name="refresh" size={12} /> Step {on + 1} on loop</span>
         </div>
         <ol className="v5-segs">
@@ -290,18 +292,27 @@ function Loop({ recipe: r, onTry, onNext }: { recipe: Recipe; onTry: () => void;
   );
 }
 
-// ---------- DEMO 2: la lista della spesa vera ----------
+// ---------- DEMO 2: la lista della spesa vera (un assaggio: 3 corsie, 3 righe l'una) ----------
 function ListDemo({ onNext }: { onNext: () => void }) {
-  const [list, setList] = useState<GroceryList>(() => mergeIntoList(null, DEMO));
+  const full = useMemo(() => mergeIntoList(null, DEMO), []);
+  const aisles = useMemo(() => new Set(full.items.map((i) => section(i.section).label)).size, [full]);
+  const [list, setList] = useState<GroceryList>(() => {
+    const by = new Map<string, { order: number; items: typeof full.items }>();
+    for (const it of full.items) { const sc = section(it.section); const g = by.get(sc.label) || { order: sc.order, items: [] }; g.items.push(it); by.set(sc.label, g); }
+    const top = [...by.values()].sort((x, y) => x.order - y.order).slice(0, 3);
+    return { ...full, items: top.flatMap((g) => [...g.items].sort((x, y) => (x.name.length + x.quantity.length) - (y.name.length + y.quantity.length)).slice(0, 3)) };
+  });
   return (
     <div className="v5-demo">
       <Fade><p className="v4-eyebrow v5-center">The fix for the scattered list</p></Fade>
       <Fade delay={0.05}><h1 className="v4-h2 v5-h2">3 videos. <span className="v4-magic">One trip.</span></h1></Fade>
-      <Fade delay={0.1}><p className="v4-lead">Every ingredient from every recipe, with its amount, sorted by aisle. Tick as you shop, share it with whoever shops with you.</p></Fade>
-      <Fade delay={0.15} className="v5-recipes">{DEMO.map((r) => <span key={r.id} className="v4-chip"><img src={r.imageUrl || undefined} alt="" /><em>{r.title}</em></span>)}</Fade>
+      <Fade delay={0.1}><p className="v4-lead">Every ingredient with its amount, sorted by aisle. Tap to tick.</p></Fade>
+      <Fade delay={0.15} className="v5-stats">
+        <div><b>{DEMO.length}</b><small>recipes</small></div><div><b>{full.items.length}</b><small>ingredients</small></div><div><b>{aisles}</b><small>aisles</small></div><div className="on"><b>1</b><small>list</small></div>
+      </Fade>
       <Fade delay={0.2} className="v5-list">
-        <Progress list={list} />
         <Aisles list={list} onToggle={(item) => setList(setChecked(item.id, !item.checked)(list))} />
+        <p className="v5-more">+ {full.items.length - list.items.length} more, in the same list</p>
       </Fade>
       <div className="v4-cta v4-cta--sticky"><button className="v4-btn" onClick={() => { buzz(10); onNext(); }}>Continue</button></div>
     </div>
@@ -382,17 +393,17 @@ function Build({ onAnswer, onDone }: { onAnswer: (k: 'others' | 'oneTrip', v: bo
 }
 
 // ---------- SCURO: il tuo piano (Reframe) ----------
-function Plan({ a, saved, onNext }: { a: Answers; saved: number; onNext: () => void }) {
+function Plan({ a, saved, onNext }: { a: Answers; saved: { label: string; phrase: string }; onNext: () => void }) {
   const plat = a.platform === 'tiktok' ? 'TikTok' : a.platform === 'both' ? 'Instagram and TikTok' : 'Instagram';
   const cooked = { none: 'cooked none of them', few: 'cooked one or two', some: 'cooked a handful', most: 'cooked most of them' }[a.cooked || 'few'];
   const before = Object.keys(STATEMENTS).filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said).slice(0, 3);
-  if (!before.length) before.push(`~${saved} recipes waiting in Saved`);
+  if (!before.length) before.push('Recipes waiting in Saved');
   const after = ['Each step loops on the video until you tap next', a.oneTrip ? 'One grocery list for the whole week, by aisle' : 'One grocery list, sorted by aisle', ...(a.others ? ['One list shared live with who you cook for'] : ['Every recipe in one cookbook'])];
   return (
     <div className="v4-story v5-plan">
       <Fade><p className="v4-eyebrow v4-eyebrow--dim">Your Cherry plan</p></Fade>
       <Fade delay={0.1}><h1 className="v4-serif">Your plan is <span className="v4-magic">ready.</span></h1></Fade>
-      <Fade delay={0.3}><p className="v5-plan__p">You've saved about {saved} recipes on {plat} and {cooked}. {LEVEL[a.level || 'basics']}, you don't need more recipes. You need the ones you saved to be cookable{a.others ? ', for you and the people you cook for' : ''}.</p></Fade>
+      <Fade delay={0.3}><p className="v5-plan__p">You've saved {saved.phrase} recipes on {plat} and {cooked}. {LEVEL[a.level || 'basics']}, you don't need more recipes. You need the ones you saved to be cookable{a.others ? ', for you and the people you cook for' : ''}.</p></Fade>
       <div className="v4-rig">
         <Fade delay={0.6}><p className="v4-rig__label v4-rig__label--theirs">Before</p></Fade>
         {before.map((t, i) => <Fade key={t} delay={0.7 + 0.12 * i} y={6} className="v4-rig__row v4-rig__row--theirs"><span><Icon name="close" size={14} stroke={2.6} /></span>{t}</Fade>)}
@@ -424,7 +435,7 @@ const PLANS = [
   { id: 'm', name: '1 month', sub: '$7.49 first month, then $14.99/month', day: '$0.25' },
   { id: 'q', name: '3 months', sub: '$19.99 first 3 months, then $29.99 every 3 months', day: '$0.22' },
 ];
-function Pay({ a, saved }: { a: Answers; saved: number }) {
+function Pay({ a }: { a: Answers }) {
   const [plan, setPlan] = useState('m');
   const [sheet, setSheet] = useState<'down' | 'note' | null>(null);
   const sel = PLANS.find((p) => p.id === plan)!;
@@ -433,7 +444,7 @@ function Pay({ a, saved }: { a: Answers; saved: number }) {
     <div className="v5-pay">
       <button className="v5-pay__x" onClick={() => setSheet('down')} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
       <p className="v4-eyebrow v5-center">Your plan is ready</p>
-      <h1 className="v4-h2 v5-h2">Cook the ~{saved} recipes <span className="v4-magic">you saved</span></h1>
+      <h1 className="v4-h2 v5-h2">Cook every recipe <span className="v4-magic">you saved</span></h1>
       <ul className="v5-pay__lines">{lines.map((l) => <li key={l}><span><Icon name="check" size={12} stroke={3.4} /></span>{l}</li>)}</ul>
       {PLANS.map((p) => (
         <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
