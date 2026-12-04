@@ -1,0 +1,92 @@
+/* Onboarding v5 (prototipo): solo le aggiunte alla v4. Stessi token, stesse regole (Obsidian "Design system ToneAdapt"). */
+
+/* prima schermata: titolo + domanda subito sotto */
+.v5-welcome { align-items: center; text-align: center; }
+.v5-welcome .v4-brand { margin-top: 4px; }
+.v5-h1 { margin-top: 16px; }
+.v5-welcome .v4-lead { max-width: 32ch; margin-left: auto; margin-right: auto; }
+.v5-ask { font: 700 19px/1.2 var(--sans); letter-spacing: -.025em; margin: 30px auto 0; max-width: 22ch; text-wrap: balance; }
+.v5-welcome .v4-options { margin-top: 18px; width: 100%; text-align: left; }
+.v5-ink { color: var(--ink); font-weight: 600; }
+
+/* barra in alto delle 3 demo */
+.v5-steps { flex: 1; display: flex; justify-content: center; gap: 6px; margin-right: 52px; }
+.v5-steps span { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border-radius: 999px; font: 700 11px/1 var(--sans); color: var(--mute-2); background: #F7F2F2; white-space: nowrap; }
+.v5-steps span.on { color: #fff; background: linear-gradient(90deg, var(--c-400), var(--c)); box-shadow: 0 6px 14px -6px rgba(232, 51, 74, .55); }
+.v5-steps span.done { color: var(--c-600); background: var(--tint); }
+
+/* la pila delle ricette salvate */
+.v5-stack { position: relative; width: 210px; height: 170px; margin: 6px auto 10px; }
+.v5-stack img { position: absolute; top: 18px; left: 50%; width: 104px; height: 130px; margin-left: -52px; object-fit: cover; border-radius: 16px; border: 3px solid #fff;
+  box-shadow: var(--shadow-panel); transform: translateX(calc((var(--i) - 2) * 26px)) rotate(calc((var(--i) - 2) * 7deg)); }
+.v5-stack img:nth-child(3) { z-index: 3; } .v5-stack img:nth-child(2), .v5-stack img:nth-child(4) { z-index: 2; }
+.v5-stack b { position: absolute; z-index: 4; right: 4px; bottom: 0; padding: 8px 13px; border-radius: 999px; background: var(--magic); color: #fff;
+  font: 700 22px/1 var(--sans); letter-spacing: -.03em; box-shadow: 0 10px 22px -8px rgba(232, 51, 74, .6); }
+
+/* caricamento: le copertine a ventaglio */
+.v5-fanout { position: relative; width: 100%; height: 210px; display: grid; place-items: center; }
+.v5-fanout img { position: absolute; width: 132px; height: 168px; object-fit: cover; border-radius: 20px; border: 3px solid #fff; box-shadow: var(--shadow-panel); }
+
+/* demo */
+.v5-demo { display: flex; flex-direction: column; flex: 1; }
+.v5-center { text-align: center; margin-top: 18px; }
+.v5-h2 { margin-top: 0; }
+.v5-demo .v4-lead { max-width: 34ch; margin-left: auto; margin-right: auto; }
+.v5-skip { border: 0; background: none; padding: 8px; cursor: pointer; font: 600 14px/1 var(--sans); color: var(--mute); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+
+/* demo 1: la card della dynamic view */
+.v5-loopcard { margin-top: 22px; padding: 10px; display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: stretch; }
+.v5-loopcard__video { position: relative; border: 0; padding: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 9 / 15; background: #1B1313; cursor: pointer; }
+.v5-loopcard__video img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(.82); }
+.v5-loopcard__play { position: absolute; inset: 0; margin: auto; width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center; color: #fff;
+  background: rgba(232, 51, 74, .92); box-shadow: 0 0 0 8px rgba(232, 51, 74, .22); animation: v5-pulse 1.8s var(--ease) infinite; }
+@keyframes v5-pulse { 50% { box-shadow: 0 0 0 14px rgba(232, 51, 74, .08); } }
+@media (prefers-reduced-motion: reduce) { .v5-loopcard__play { animation: none; } }
+.v5-loopcard__tag { position: absolute; left: 6px; right: 6px; bottom: 6px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 6px; border-radius: 999px;
+  background: rgba(20, 12, 13, .7); color: #fff; font: 700 10.5px/1 var(--sans); backdrop-filter: blur(6px); }
+.v5-segs { list-style: none; margin: 0; padding: 2px 0; display: grid; gap: 6px; align-content: center; }
+.v5-segs li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 9px 8px; border-radius: 12px; font: 600 13px/1.2 var(--sans); color: var(--ink-2); }
+.v5-segs li span { width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; font: 700 11px/1 var(--sans); background: #F4EDED; color: var(--mute); }
+.v5-segs li b { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.v5-segs li { transition: background .3s, box-shadow .3s; }
+.v5-segs li em { font: 700 10.5px/1 var(--sans); font-style: normal; color: var(--theirs); padding: 4px 6px; border-radius: 999px; background: rgba(245, 165, 36, .12); font-variant-numeric: tabular-nums; }
+.v5-segs li.on { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-c); }
+.v5-segs li.on span { background: var(--c); color: #fff; }
+
+/* demo 2: la lista vera */
+.v5-recipes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 16px; }
+.v5-recipes .v4-chip { padding: 4px 10px 4px 4px; box-shadow: var(--shadow-card); }
+.v5-recipes img { width: 22px; height: 22px; border-radius: 999px; object-fit: cover; }
+.v5-list { margin-top: 16px; --surface: #fff; --hair: var(--line); }
+.v5-list .summary { margin-bottom: 14px; }
+.v5-list .rows { box-shadow: var(--shadow-card), 0 0 0 1px var(--line); }
+.v5-share { display: flex; align-items: center; gap: 12px; padding: 14px; margin-top: 4px; background: var(--tint); border-color: var(--line-c); }
+.v5-share > span { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff; background: var(--magic); }
+.v5-share p { margin: 0; font: 500 13px/1.35 var(--sans); color: var(--mute); }
+.v5-share b { display: block; font: 700 15px/1.2 var(--sans); color: var(--ink); }
+
+/* demo 3: il ricettario */
+.v5-shelves { display: flex; gap: 8px; overflow-x: auto; margin: 18px -22px 0; padding: 4px 22px 10px; scrollbar-width: none; }
+.v5-shelves::-webkit-scrollbar { display: none; }
+.v5-shelf { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow-card); font: 600 13.5px/1 var(--sans); color: var(--ink-2); }
+.v5-shelf em { font-style: normal; font-weight: 700; font-size: 11.5px; color: var(--mute-2); }
+.v5-shelf.on { border-color: var(--c); background: var(--tint); color: var(--c-600); }
+.v5-shelf.on em { color: var(--c-400); }
+.v5-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 8px; }
+.v5-book b { display: block; margin-top: 8px; font: 700 14px/1.2 var(--sans); letter-spacing: -.01em; }
+.v5-book small { display: block; margin-top: 3px; font: 500 12px/1.2 var(--sans); color: var(--mute); }
+.v5-book__img { position: relative; display: block; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: #F5EEEE; box-shadow: var(--shadow-card); }
+.v5-book__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v5-book__img i { position: absolute; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 999px; font: 700 10.5px/1 var(--sans); font-style: normal; color: #fff; background: rgba(20, 12, 13, .6); backdrop-filter: blur(6px); }
+
+/* scuri */
+.v5-serif-s { font-size: 32px; }
+
+/* tocca a te: più ricette */
+.v5-turnchips { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.v5-turnchips .v4-turn__chip { margin-top: 10px; }
+.v5-turnchips .v4-turn__chip:first-child { margin-top: 26px; }
+
+.v5-recipes .v4-chip em { font-style: normal; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v5-loopcard__video img { position: absolute; inset: 0; }
