@@ -280,3 +280,18 @@
 .v5-tool p { margin: 10px auto 0; max-width: 28ch; font: 500 15px/1.45 var(--sans); color: var(--mute); }
 .v5-shot .phone__screen video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .v5--loop .v5-shot .phone { --w: 250px; }
+
+/* ===== v6.5 (5 dic): i telefoni interi, in una schermata che non scorre ===== */
+.v5.v5--loop, .v5.v5--list, .v5.v5--book { height: 100dvh; min-height: 0; overflow: hidden; }
+.v5--loop .v4-body, .v5--list .v4-body, .v5--book .v4-body { min-height: 0; }
+.v5--loop .v5-demo, .v5--list .v5-demo, .v5--book .v5-demo { min-height: 0; }
+.v5-demo .v4-eyebrow { margin: 8px 0 10px; }
+.v5-demo .v5-h2 { font-size: 26px; }
+.v5-demo .v4-lead { margin-top: 6px; font-size: 14.5px; }
+.v5-stats { margin-top: 12px; }
+.v5-stats div { padding: 8px 4px; }
+.v5-stats b { font-size: 20px; }
+.v5-shot { flex: 1; min-height: 0; margin: 14px 0 0; display: flex; justify-content: center; align-items: center; overflow: visible; -webkit-mask-image: none; mask-image: none; container-type: size; }
+.v5-shot .phone, .v5--loop .v5-shot .phone { --w: min(64vw, calc(100cqh * 402 / 874)); }
+.v5-demo .v4-cta--sticky { position: static; margin: 0; padding: 14px 0 0; background: none; }
+.v5-demo .v4-cta--two { gap: 2px; }

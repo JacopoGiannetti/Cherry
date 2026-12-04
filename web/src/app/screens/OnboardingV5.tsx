@@ -8,6 +8,9 @@ import { CookMode } from '../../components/CookMode';
 import { mergeIntoList, section } from '../../lib/kitchen';
 import { preload } from '../../lib/img';
 import picks from '../../lib/onboarding-picks.json';
+// Le due schermate dell'app sono dentro il codice della pagina (data URI): quando arrivi alla slide non c'è niente da scaricare.
+import shotGroceries from '../../assets/v5/shot-groceries.webp?inline';
+import shotCookbook from '../../assets/v5/shot-cookbook.webp?inline';
 import type { Recipe } from '../../lib/types';
 
 // Onboarding v6 (PROTOTIPO, 4 dic 2026 sera) su /app/start-v5: nessuna ad ci porta, niente Pixel, niente percorso,
@@ -58,7 +61,7 @@ const V5 = '/assets/v5/';
 // La registrazione vera della cook mode (la stessa del telefono della v4): lo step che gira in loop sul video.
 const CLIP = '/assets/demo/clip-tiktok.mp4?v=2';
 const CLIP_POSTER = '/assets/demo/clip-tiktok.jpg?v=2';
-const PRELOAD = ['stack.webp', 'f0.jpg', 'f1.jpg', 'f2.jpg', 'f3.jpg', 't0.jpg', 't1.jpg', 't2.jpg', 't3.jpg', 't4.jpg', 't5.jpg', 'shot-groceries.jpg', 'shot-cookbook.jpg'].map((f) => V5 + f).concat(CLIP_POSTER);
+const PRELOAD = ['stack.webp', 'f0.jpg', 'f1.jpg', 'f2.jpg', 'f3.jpg', 't0.jpg', 't1.jpg', 't2.jpg', 't3.jpg', 't4.jpg', 't5.jpg'].map((f) => V5 + f).concat(CLIP_POSTER, shotGroceries, shotCookbook);
 const LEVEL: Record<string, string> = { beginner: 'As a beginner', basics: 'Knowing the basics', confident: 'As a confident cook', chef: 'Even as the chef of the house' };
 
 type Answers = { count?: string; platform?: string; cooked?: string; level?: string; yes: Record<string, boolean>; others?: boolean; oneTrip?: boolean };
@@ -216,13 +219,13 @@ function Welcome({ value, onPick }: { value?: string; onPick: (v: string) => voi
 // ---------- reazione d'identità (idea di Jacopo) ----------
 function Identity({ saved, onNext }: { saved: { label: string; phrase: string }; onNext: () => void }) {
   return (
-    <TapAnywhere onNext={onNext} after={2.4}>
+    <TapAnywhere onNext={onNext} after={1.8}>
       <div className="v4-story v4-story--light v5-identity">
         <Fade><p className="v4-eyebrow">{saved.label} saved recipes say one thing</p></Fade>
         <Fade delay={0.1} y={20}><img className="v5-stackimg" src={V5 + 'stack.webp'} width={280} height={200} alt="" /></Fade>
         <Fade delay={0.3}><h1 className="v4-serif">You love <span className="v4-magic">good food.</span></h1></Fade>
         <Fade delay={0.5}><p className="v4-serif-sub">If you had cooked them all, you'd have learned a lot. And your friends would call you <b className="v5-ink">the chef</b>.</p></Fade>
-        <Fade delay={1.5} className="v5-tool">
+        <Fade delay={0.7} className="v5-tool">
           <h2 className="v4-serif">You just don't have <span className="v4-magic">the right tool.</span></h2>
           <p>Instagram and TikTok are made for watching. Not for cooking.</p>
         </Fade>
@@ -287,9 +290,9 @@ function Loop({ onTry, onNext }: { onTry: () => void; onNext: () => void }) {
       <Fade><p className="v4-eyebrow v5-center">The fix for the rewind loop</p></Fade>
       <Fade delay={0.05}><h1 className="v4-h2 v5-h2">The video waits <span className="v4-magic">for you.</span></h1></Fade>
       <Fade delay={0.1}><p className="v4-lead">Each step loops on the video until you tap next.</p></Fade>
-      <motion.div className="v5-shot" initial={{ y: 30 }} animate={{ y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
+      <div className="v5-shot">
         <div className="phone"><div className="phone__screen"><video src={CLIP} poster={CLIP_POSTER} muted playsInline autoPlay loop preload="auto" disablePictureInPicture /></div></div>
-      </motion.div>
+      </div>
       <div className="v4-cta v4-cta--sticky v4-cta--two">
         <button className="v4-btn" onClick={() => { buzz(10); onNext(); }}>Continue</button>
         <button className="v5-skip" onClick={onTry}>Try it yourself</button>
@@ -306,11 +309,10 @@ function ListDemo({ onNext }: { onNext: () => void }) {
     <div className="v5-demo">
       <Fade><p className="v4-eyebrow v5-center">The fix for the scattered list</p></Fade>
       <Fade delay={0.05}><h1 className="v4-h2 v5-h2">3 videos. <span className="v4-magic">One trip.</span></h1></Fade>
-      <Fade delay={0.1}><p className="v4-lead">Every ingredient with its amount, sorted by aisle.</p></Fade>
-      <Fade delay={0.15} className="v5-stats">
+            <Fade delay={0.15} className="v5-stats">
         <div><b>{DEMO.length}</b><small>recipes</small></div><div><b>{full.items.length}</b><small>ingredients</small></div><div><b>{aisles}</b><small>aisles</small></div><div className="on"><b>1</b><small>list</small></div>
       </Fade>
-      <Shot src="shot-groceries.jpg" />
+      <Shot src={shotGroceries} />
       <div className="v4-cta v4-cta--sticky"><button className="v4-btn" onClick={() => { buzz(10); onNext(); }}>Continue</button></div>
     </div>
   );
@@ -323,7 +325,7 @@ function Book({ onNext }: { onNext: () => void }) {
       <Fade><p className="v4-eyebrow v5-center">The fix for save-and-forget</p></Fade>
       <Fade delay={0.05}><h1 className="v4-h2 v5-h2">Every video you save, <span className="v4-magic">in one place.</span></h1></Fade>
       <Fade delay={0.1}><p className="v4-lead">Your own cookbook. Sorted your way, found in a second.</p></Fade>
-      <Shot src="shot-cookbook.jpg" />
+      <Shot src={shotCookbook} />
       <div className="v4-cta v4-cta--sticky"><button className="v4-btn" onClick={() => { buzz(10); onNext(); }}>Build my plan</button></div>
     </div>
   );
@@ -332,9 +334,9 @@ function Book({ onNext }: { onNext: () => void }) {
 /** La schermata vera dell'app dentro un iPhone, che sale dal basso. */
 function Shot({ src }: { src: string }) {
   return (
-    <motion.div className="v5-shot" initial={{ y: 30 }} animate={{ y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
-      <div className="phone"><div className="phone__screen"><img src={V5 + src} alt="" decoding="sync" /></div></div>
-    </motion.div>
+    <div className="v5-shot">
+      <div className="phone"><div className="phone__screen"><img src={src} alt="" decoding="sync" /></div></div>
+    </div>
   );
 }
 
