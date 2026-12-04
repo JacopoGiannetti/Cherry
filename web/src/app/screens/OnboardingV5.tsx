@@ -9,8 +9,7 @@ import { mergeIntoList, section } from '../../lib/kitchen';
 import { preload } from '../../lib/img';
 import picks from '../../lib/onboarding-picks.json';
 // Le due schermate dell'app sono dentro il codice della pagina (data URI): quando arrivi alla slide non c'è niente da scaricare.
-import shotGroceries from '../../assets/v5/shot-groceries.webp?inline';
-import shotCookbook from '../../assets/v5/shot-cookbook.webp?inline';
+import { shotCookbook, shotGroceries } from '../../assets/v5/shots';
 import type { Recipe } from '../../lib/types';
 
 // Onboarding v6 (PROTOTIPO, 4 dic 2026 sera) su /app/start-v5: nessuna ad ci porta, niente Pixel, niente percorso,
