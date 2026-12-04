@@ -35,5 +35,8 @@ export function assignDest(): Dest | undefined {
     try { localStorage.setItem(KEY, 'onboarding'); } catch { /* privato: si va all'onboarding lo stesso */ }
     return 'onboarding';
   }
-  return currentDest();
+  // Chi apre il sito senza venire da un annuncio vede sempre il sito, anche se in passato è arrivato da un annuncio:
+  // prima la metà salvata lo rimandava all'onboarding a ogni visita (corretto il 4 dic 2026). La metà salvata
+  // resta solo come etichetta sul percorso (currentDest).
+  return undefined;
 }

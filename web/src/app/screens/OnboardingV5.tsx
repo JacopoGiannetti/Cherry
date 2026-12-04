@@ -81,6 +81,11 @@ const loadAnswers = (): Answers => { try { const x = JSON.parse(localStorage.get
 const saveAnswers = (a: Answers) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* navigazione privata */ } };
 /** Le risposte come le salva il percorso (backend lib/journey.js). */
 const answersOf = (a: Answers) => ({ savedBand: a.count, usesOn: a.platform, cookedBand: a.cooked, level: a.level, yes: a.yes, cookFor6: a.cookFor, shop: a.shop });
+// Chi è già arrivato al paywall in questo browser: ripremendo Get started torna al paywall, non rifà le domande
+// (decisione di Jacopo, 4 dic 2026). Il sito invece resta sempre visitabile (lib/ab.ts).
+const DONE = 'cherry.v6.done';
+const reachedPaywall = () => { try { return localStorage.getItem(DONE) === '1'; } catch { return false; } };
+const markPaywall = () => { try { localStorage.setItem(DONE, '1'); } catch { /* navigazione privata */ } };
 // Si può aprire una slide precisa (?step=plan) solo in prova: in sviluppo, con ?test o con l'anteprima accesa.
 const canJump = () => import.meta.env.DEV || new URLSearchParams(location.search).has('test') || isPreview();
 
@@ -97,9 +102,10 @@ function useFonts() {
 
 export function OnboardingV5() {
   useFonts();
+  const resume = useMemo(() => !canJump() && reachedPaywall(), []);
   const [name, setName] = useState<Step>(() => {
     const want = new URLSearchParams(location.search).get('step') as Step;
-    return canJump() && ALL.includes(want) ? want : 'welcome';
+    return canJump() && ALL.includes(want) ? want : resume ? 'pay' : 'welcome';
   });
   const { user, entitled, ready } = useSession();
   const [, navigate] = useLocation();
@@ -107,7 +113,7 @@ export function OnboardingV5() {
   // Chi ha già l'abbonamento non rifà l'onboarding.
   useEffect(() => { if (ready && entitled && !preview) navigate('/'); }, [ready, entitled]);
   const [dir, setDir] = useState(1);
-  const [a, setA] = useState<Answers>({ yes: {} });
+  const [a, setA] = useState<Answers>(() => (resume ? loadAnswers() : { yes: {} }));
   const [cooking, setCooking] = useState(false);
   useEffect(() => { saveAnswers(a); }, [a]);
   // Il percorso: ogni slide, con le risposte date fin lì.
@@ -515,6 +521,7 @@ function Pay({ a }: { a: Answers }) {
   // (Pixel + API Conversions, una volta sola per account, mai in anteprima), poi il passo "paywall". Come la v4.
   useEffect(() => {
     let off = false;
+    if (!preview) markPaywall();
     (async () => {
       try {
         const u = await ensureGuest();
