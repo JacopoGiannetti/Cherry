@@ -55,7 +55,10 @@ const STATEMENTS: Record<string, { group: string; text: string; said: string }> 
   c2: { group: 'My saved recipes', text: "I forget what I've saved", said: 'Saved, then forgotten' },
 };
 const V5 = '/assets/v5/';
-const PRELOAD = ['stack.webp', 'f0.jpg', 'f1.jpg', 'f2.jpg', 'f3.jpg', 't0.jpg', 't1.jpg', 't2.jpg', 't3.jpg', 't4.jpg', 't5.jpg', 'shot-groceries.jpg', 'shot-cookbook.jpg'].map((f) => V5 + f);
+// La registrazione vera della cook mode (la stessa del telefono della v4): lo step che gira in loop sul video.
+const CLIP = '/assets/demo/clip-tiktok.mp4?v=2';
+const CLIP_POSTER = '/assets/demo/clip-tiktok.jpg?v=2';
+const PRELOAD = ['stack.webp', 'f0.jpg', 'f1.jpg', 'f2.jpg', 'f3.jpg', 't0.jpg', 't1.jpg', 't2.jpg', 't3.jpg', 't4.jpg', 't5.jpg', 'shot-groceries.jpg', 'shot-cookbook.jpg'].map((f) => V5 + f).concat(CLIP_POSTER);
 const LEVEL: Record<string, string> = { beginner: 'As a beginner', basics: 'Knowing the basics', confident: 'As a confident cook', chef: 'Even as the chef of the house' };
 
 type Answers = { count?: string; platform?: string; cooked?: string; level?: string; yes: Record<string, boolean>; others?: boolean; oneTrip?: boolean };
@@ -139,7 +142,7 @@ export function OnboardingV5() {
           {name === 'obA' && <Obstacle kind="rewind" name="The Rewind Loop" line="Pause. Rewind. Check the caption. Repeat." said={['a1', 'a2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
           {name === 'obB' && <Obstacle kind="scatter" name="The Scattered List" line="Your ingredients live in three places." said={['b1', 'b2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
           {name === 'obC' && <Obstacle kind="forget" name="Save-and-Forget" line="Saved in the moment. Never cooked." said={['c1', 'c2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
-          {name === 'loop' && !cooking && <Loop recipe={DEMO[0]} onTry={() => { buzz(10); setCooking(true); }} onNext={next} />}
+          {name === 'loop' && !cooking && <Loop onTry={() => { buzz(10); setCooking(true); }} onNext={next} />}
           {name === 'list' && <ListDemo onNext={next} />}
           {name === 'book' && <Book onNext={next} />}
           {name === 'build' && <Build onAnswer={(k, v) => setA((x) => ({ ...x, [k]: v }))} onDone={() => go('plan')} />}
@@ -149,7 +152,7 @@ export function OnboardingV5() {
         </motion.main>
       </AnimatePresence>
 
-      <div className="v5-pre" aria-hidden="true">{PRELOAD.map((u) => <img key={u} src={u} alt="" decoding="sync" />)}</div>
+      <div className="v5-pre" aria-hidden="true">{PRELOAD.map((u) => <img key={u} src={u} alt="" decoding="sync" />)}<video src={CLIP} muted playsInline preload="auto" /></div>
       {cooking && <CookMode recipe={DEMO[0]} bare onClose={() => setCooking(false)} onDone={() => { setCooking(false); go('list'); }} />}
     </div>
   );
@@ -213,12 +216,16 @@ function Welcome({ value, onPick }: { value?: string; onPick: (v: string) => voi
 // ---------- reazione d'identità (idea di Jacopo) ----------
 function Identity({ saved, onNext }: { saved: { label: string; phrase: string }; onNext: () => void }) {
   return (
-    <TapAnywhere onNext={onNext} after={1.4}>
-      <div className="v4-story v4-story--light">
+    <TapAnywhere onNext={onNext} after={2.4}>
+      <div className="v4-story v4-story--light v5-identity">
         <Fade><p className="v4-eyebrow">{saved.label} saved recipes say one thing</p></Fade>
         <Fade delay={0.1} y={20}><img className="v5-stackimg" src={V5 + 'stack.webp'} width={280} height={200} alt="" /></Fade>
         <Fade delay={0.3}><h1 className="v4-serif">You love <span className="v4-magic">good food.</span></h1></Fade>
         <Fade delay={0.5}><p className="v4-serif-sub">If you had cooked them all, you'd have learned a lot. And your friends would call you <b className="v5-ink">the chef</b>.</p></Fade>
+        <Fade delay={1.5} className="v5-tool">
+          <h2 className="v4-serif">You just don't have <span className="v4-magic">the right tool.</span></h2>
+          <p>Instagram and TikTok are made for watching. Not for cooking.</p>
+        </Fade>
       </div>
     </TapAnywhere>
   );
@@ -273,30 +280,19 @@ function Obstacle({ kind, name, line, said, onNext }: { kind: 'rewind' | 'scatte
   );
 }
 
-// ---------- DEMO 1: la dynamic view ----------
-function Loop({ recipe: r, onTry, onNext }: { recipe: Recipe; onTry: () => void; onNext: () => void }) {
-  const segs = (r.segments || []).slice(0, 4);
-  const [on, setOn] = useState(0);
-  useEffect(() => { const t = setInterval(() => setOn((x) => (x + 1) % Math.max(1, segs.length)), 1100); return () => clearInterval(t); }, [segs.length]);
-  const frames = [0, 1, 2, 3].map((i) => `${V5}f${i}.jpg`);
+// ---------- DEMO 1: la dynamic view, l'app vera che gira in un iPhone ----------
+function Loop({ onTry, onNext }: { onTry: () => void; onNext: () => void }) {
   return (
     <div className="v5-demo">
       <Fade><p className="v4-eyebrow v5-center">The fix for the rewind loop</p></Fade>
       <Fade delay={0.05}><h1 className="v4-h2 v5-h2">The video waits <span className="v4-magic">for you.</span></h1></Fade>
-      <Fade delay={0.1}><p className="v4-lead">Every step becomes a card with its amounts. Its clip loops until you tap next. No pausing, no rewinding.</p></Fade>
-      <Fade delay={0.18} className="v5-loopcard v4-card">
-        <div className="v5-loopcard__video">
-          {frames.map((u, i) => <img key={i} src={u} alt="" className={i === on ? 'on' : ''} />)}
-          <span className="v5-loopcard__tag"><Icon name="refresh" size={12} /> Step {on + 1} on loop</span>
-        </div>
-        <ol className="v5-segs">
-          {segs.map((g, i) => <li key={i} className={i === on ? 'on' : ''}><span>{i + 1}</span><b>{g.title || `Step ${i + 1}`}</b><em>{fmt(g.start)}</em></li>)}
-        </ol>
-      </Fade>
-      <Fade delay={0.3}><p className="v5-example">Example: {r.title}, from @{r.creator?.handle?.replace(/^@/, '')}'s reel</p></Fade>
+      <Fade delay={0.1}><p className="v4-lead">Each step loops on the video until you tap next.</p></Fade>
+      <motion.div className="v5-shot" initial={{ y: 30 }} animate={{ y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
+        <div className="phone"><div className="phone__screen"><video src={CLIP} poster={CLIP_POSTER} muted playsInline autoPlay loop preload="auto" disablePictureInPicture /></div></div>
+      </motion.div>
       <div className="v4-cta v4-cta--sticky v4-cta--two">
         <button className="v4-btn" onClick={() => { buzz(10); onNext(); }}>Continue</button>
-        <button className="v5-skip" onClick={onTry}>See it live on the video</button>
+        <button className="v5-skip" onClick={onTry}>Try it yourself</button>
       </div>
     </div>
   );
@@ -477,7 +473,6 @@ function Pay({ a }: { a: Answers }) {
 }
 
 // ---------- utilità ----------
-const fmt = (s?: number) => (s == null ? '' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`);
 const AppleLogo = () => (<svg width="17" height="20" viewBox="0 0 17 20" aria-hidden="true"><path fill="#fff" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.2zM11.6 3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z" /></svg>);
 const TIKTOK_PATH = 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z';
 function TikTokLogo({ size = 26 }: { size?: number }) {

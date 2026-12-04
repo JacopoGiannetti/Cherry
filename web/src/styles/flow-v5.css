@@ -271,3 +271,12 @@
 .v5-segs li b { -webkit-line-clamp: 3; }
 .v5-segs li { gap: 8px; padding: 12px 8px; }
 .v5-segs li em { padding: 4px 5px; }
+
+/* ===== v6.4 (5 dic) ===== */
+.v5-identity .v5-stackimg { width: 224px; height: 160px; }
+.v5-identity .v4-serif-sub { margin-top: 10px; font-size: 16.5px; }
+.v5-tool { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); width: 100%; }
+.v5-tool h2 { font-size: 30px; line-height: 1.1; margin: 0; }
+.v5-tool p { margin: 10px auto 0; max-width: 28ch; font: 500 15px/1.45 var(--sans); color: var(--mute); }
+.v5-shot .phone__screen video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.v5--loop .v5-shot .phone { --w: 250px; }
