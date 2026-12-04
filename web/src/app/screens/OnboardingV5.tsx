@@ -12,9 +12,17 @@ import picks from '../../lib/onboarding-picks.json';
 // Le due schermate dell'app sono dentro il codice della pagina (data URI): quando arrivi alla slide non c'è niente da scaricare.
 import { shotCookbook, shotGroceries } from '../../assets/v5/shots';
 import type { Recipe } from '../../lib/types';
+import { Redirect, useLocation } from 'wouter';
+import { useSession } from '../../lib/store';
+import { ensureGuest } from '../../lib/auth';
+import { saveProfile, sendRegistrationEvent, startIntroCheckout } from '../../lib/api';
+import { journey, journeyId } from '../../lib/journey';
+import { eventId, metaForServer, once, track } from '../../lib/meta';
+import { isPreview } from '../../lib/preview';
 
-// Onboarding v6 (PROTOTIPO, 4 dic 2026 sera) su /app/start-v5: nessuna ad ci porta, niente Pixel, niente percorso,
-// pagamento NON collegato. Ogni schermata ha una fonte: Jacopo, oppure uno dei 9 funnel visti dal vivo
+// Onboarding v6: dal 4 dic 2026 sera è l'onboarding di tutti (/app/start, e il suo paywall su /app/join).
+// Percorso slide per slide (lib/journey.ts, v = 6), registrazione a Meta all'arrivo sul paywall come la v4,
+// pagamento su Stripe Checkout con i piani di backend/lib/intro.js. Ogni schermata ha una fonte: Jacopo, oppure uno dei 9 funnel visti dal vivo
 // (Obsidian "Playbook funnel web2app": le sigle A1, B3… qui sotto sono le sue regole).
 //  welcome   titolo v4 (Jacopo) + domanda a un tocco nella prima schermata (A1: 7 su 9) + durata del quiz (A2: Rise, Lasta)
 //  platform  v4 (Jacopo)
@@ -66,7 +74,15 @@ const CLIP_POSTER = '/assets/demo/clip-tiktok.jpg?v=2';
 const PRELOAD = ['stack.webp', 'f0.jpg', 'f1.jpg', 'f2.jpg', 'f3.jpg', 't0.jpg', 't1.jpg', 't2.jpg', 't3.jpg', 't4.jpg', 't5.jpg', 'q-a1.webp', 'q-a2.webp', 'q-b1.webp', 'q-b2.webp', 'q-c1.webp', 'q-c2.webp'].map((f) => V5 + f).concat(CLIP_POSTER, shotGroceries, shotCookbook);
 const LEVEL: Record<string, string> = { beginner: 'As a beginner', basics: 'Knowing the basics', confident: 'As a confident cook', chef: 'Even as the chef of the house' };
 
-type Answers = { count?: string; platform?: string; cooked?: string; level?: string; yes: Record<string, boolean>; others?: boolean; oneTrip?: boolean };
+type Answers = { count?: string; platform?: string; cooked?: string; level?: string; yes: Record<string, boolean>; others?: boolean; oneTrip?: boolean; cookFor?: string; shop?: string };
+// Le risposte restano sul telefono: servono al paywall anche tornando da Stripe (/app/join).
+const KEY = 'cherry.v6';
+const loadAnswers = (): Answers => { try { const x = JSON.parse(localStorage.getItem(KEY) || '{}'); return { ...x, yes: x.yes || {} }; } catch { return { yes: {} }; } };
+const saveAnswers = (a: Answers) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* navigazione privata */ } };
+/** Le risposte come le salva il percorso (backend lib/journey.js). */
+const answersOf = (a: Answers) => ({ savedBand: a.count, usesOn: a.platform, cookedBand: a.cooked, level: a.level, yes: a.yes, cookFor6: a.cookFor, shop: a.shop });
+// Si può aprire una slide precisa (?step=plan) solo in prova: in sviluppo, con ?test o con l'anteprima accesa.
+const canJump = () => import.meta.env.DEV || new URLSearchParams(location.search).has('test') || isPreview();
 
 function useFonts() {
   useEffect(() => {
@@ -83,11 +99,19 @@ export function OnboardingV5() {
   useFonts();
   const [name, setName] = useState<Step>(() => {
     const want = new URLSearchParams(location.search).get('step') as Step;
-    return ALL.includes(want) ? want : 'welcome';
+    return canJump() && ALL.includes(want) ? want : 'welcome';
   });
+  const { user, entitled, ready } = useSession();
+  const [, navigate] = useLocation();
+  const preview = useMemo(() => isPreview(), []);
+  // Chi ha già l'abbonamento non rifà l'onboarding.
+  useEffect(() => { if (ready && entitled && !preview) navigate('/'); }, [ready, entitled]);
   const [dir, setDir] = useState(1);
   const [a, setA] = useState<Answers>({ yes: {} });
   const [cooking, setCooking] = useState(false);
+  useEffect(() => { saveAnswers(a); }, [a]);
+  // Il percorso: ogni slide, con le risposte date fin lì.
+  useEffect(() => { void journey('step', { id: name, v: 6, answers: answersOf(a) }); }, [name]);
   const step = ALL.indexOf(name);
   const dark = DARK.includes(name);
   const go = (to: Step) => { setDir(ALL.indexOf(to) >= step ? 1 : -1); setName(to); window.scrollTo(0, 0); };
@@ -147,10 +171,10 @@ export function OnboardingV5() {
           {name === 'obA' && <Obstacle kind="rewind" name="The Rewind Loop" line="Pause. Rewind. Check the caption. Repeat." said={['a1', 'a2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
           {name === 'obB' && <Obstacle kind="scatter" name="The Scattered List" line="Your ingredients live in three places." said={['b1', 'b2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
           {name === 'obC' && <Obstacle kind="forget" name="Save-and-Forget" line="Saved in the moment. Never cooked." said={['c1', 'c2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
-          {name === 'loop' && !cooking && <Loop onTry={() => { buzz(10); setCooking(true); }} onNext={next} />}
+          {name === 'loop' && !cooking && <Loop onTry={() => { buzz(10); void journey('step', { id: 'cook', v: 6 }); setCooking(true); }} onNext={next} />}
           {name === 'list' && <ListDemo onNext={next} />}
           {name === 'book' && <Book onNext={next} />}
-          {name === 'build' && <Build onAnswer={(k, v) => setA((x) => ({ ...x, [k]: v }))} onDone={() => go('plan')} />}
+          {name === 'build' && <Build onAnswer={(k, v, id) => setA((x) => ({ ...x, [k]: v, [k === 'others' ? 'cookFor' : 'shop']: id }))} onDone={() => go('plan')} />}
           {name === 'plan' && <Plan a={a} saved={saved} onNext={next} />}
           {name === 'reviews' && <Loved onNext={next} />}
           {name === 'turn' && <Turn onNext={() => { buzz(10); next(); }} />}
@@ -344,11 +368,11 @@ function Shot({ src }: { src: string }) {
 }
 
 // ---------- caricamento con le domande in popup (Noom, Flo, Reframe) ----------
-const ASKS: { at: number; k: 'others' | 'oneTrip'; q: string; opts: [string, string, boolean][] }[] = [
-  { at: 0.34, k: 'others', q: 'Who do you cook for?', opts: [['🙋', 'Just me', false], ['💑', 'Me and my partner', true], ['👨‍👩‍👧', 'My family', true], ['🍻', 'Friends, often', true]] },
-  { at: 0.68, k: 'oneTrip', q: 'How do you shop for food?', opts: [['🗓️', 'Once for the whole week', true], ['🛒', 'A few times a week', false], ['🏃', 'When I run out', false]] },
+const ASKS: { at: number; k: 'others' | 'oneTrip'; q: string; opts: [string, string, boolean, string][] }[] = [
+  { at: 0.34, k: 'others', q: 'Who do you cook for?', opts: [['🙋', 'Just me', false, 'me'], ['💑', 'Me and my partner', true, 'partner'], ['👨‍👩‍👧', 'My family', true, 'family'], ['🍻', 'Friends, often', true, 'friends']] },
+  { at: 0.68, k: 'oneTrip', q: 'How do you shop for food?', opts: [['🗓️', 'Once for the whole week', true, 'week'], ['🛒', 'A few times a week', false, 'few'], ['🏃', 'When I run out', false, 'out']] },
 ];
-function Build({ onAnswer, onDone }: { onAnswer: (k: 'others' | 'oneTrip', v: boolean) => void; onDone: () => void }) {
+function Build({ onAnswer, onDone }: { onAnswer: (k: 'others' | 'oneTrip', v: boolean, id: string) => void; onDone: () => void }) {
   const STAGES = ['Reading your answers', 'Matching your level', 'Building your plan'];
   const [p, setP] = useState(0);
   const [asked, setAsked] = useState(0);
@@ -373,7 +397,7 @@ function Build({ onAnswer, onDone }: { onAnswer: (k: 'others' | 'oneTrip', v: bo
           <motion.div className="v5-modal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.div className="v4-card" initial={{ scale: 0.92, y: 10 }} animate={{ scale: 1, y: 0 }}>
               <b>{ask.q}</b>
-              <div>{ask.opts.map(([e, label, v]) => <button key={label} onClick={() => { buzz(); onAnswer(ask.k, v); setAsked(asked + 1); }}><span>{e}</span>{label}</button>)}</div>
+              <div>{ask.opts.map(([e, label, v, id]) => <button key={label} onClick={() => { buzz(); onAnswer(ask.k, v, id); setAsked(asked + 1); }}><span>{e}</span>{label}</button>)}</div>
             </motion.div>
           </motion.div>
         )}
@@ -434,22 +458,65 @@ function Turn({ onNext }: { onNext: () => void }) {
   );
 }
 
-// ---------- paywall (Rise, Reframe, Lasta) + downsell (Rise). Pagamento non collegato. ----------
-const PLANS = [
-  { id: 'w', name: '1 week', sub: '$2.99 first week, then $6.99/week', day: '$0.43' },
-  { id: 'm', name: '1 month', sub: '$7.49 first month, then $14.99/month', day: '$0.25' },
-  { id: 'q', name: '3 months', sub: '$19.99 first 3 months, then $29.99 every 3 months', day: '$0.22' },
+// ---------- paywall (Rise, Reframe, Lasta) + downsell (Rise). I prezzi veri stanno in backend/lib/intro.js. ----------
+type PlanId = 'week' | 'month' | 'quarter' | 'week99';
+const PLANS: { id: PlanId; name: string; sub: string; day: string; today: number }[] = [
+  { id: 'week', name: '1 week', sub: '$2.99 first week, then $6.99/week', day: '$0.43', today: 2.99 },
+  { id: 'month', name: '1 month', sub: '$7.49 first month, then $14.99/month', day: '$0.25', today: 7.49 },
+  { id: 'quarter', name: '3 months', sub: '$19.99 first 3 months, then $29.99 every 3 months', day: '$0.22', today: 19.99 },
 ];
 function Pay({ a }: { a: Answers }) {
-  const [plan, setPlan] = useState('m');
-  const [sheet, setSheet] = useState<'down' | 'note' | null>(null);
+  const [plan, setPlan] = useState<PlanId>('month');
+  const [sheet, setSheet] = useState<'down' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { entitled } = useSession();
+  const preview = useMemo(() => isPreview(), []);
   const sel = PLANS.find((p) => p.id === plan)!;
+  // All'arrivo sul paywall: l'account ospite (serve a Stripe), il passo "account" e la registrazione a Meta
+  // (Pixel + API Conversions, una volta sola per account, mai in anteprima), poi il passo "paywall". Come la v4.
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      try {
+        const u = await ensureGuest();
+        if (off) return;
+        saveProfile({ completed: true, level: a.level, usesOn: a.platform }).catch(() => {});
+        await journey('account', { v: 6, answers: answersOf(a) }, { once: true });
+        if (u && !preview) {
+          void once(`reg-${u.uid}`, async () => {
+            const id = `reg_${u.uid}`;
+            const meta = await metaForServer(id);
+            if (meta) void sendRegistrationEvent(meta, id);
+            return track('CompleteRegistration', { status: true, content_name: 'Cherry account' }, id);
+          });
+        }
+      } catch (e) { console.warn('[guest]', e); }
+      if (!off) void journey('paywall', { v: 6, canceled: new URLSearchParams(location.search).has('canceled') || undefined });
+    })();
+    return () => { off = true; };
+  }, []);
+  const openDown = () => { void journey('offer', { why: 'back', v: 6 }); setSheet('down'); };
+  const buy = async (id: PlanId, value: number) => {
+    if (busy) return;
+    if (entitled) { setError('Preview: you already have a membership, so checkout is off.'); return; }
+    buzz(10); setBusy(true); setError(null);
+    try {
+      await ensureGuest();
+      const ev = eventId('ic');
+      void journey(id === 'week99' ? 'offer_checkout' : 'checkout', { plan: id, v: 6 });
+      if (id === 'week99') void journey('checkout', { plan: id, v: 6 });
+      void track('InitiateCheckout', { value, currency: 'USD', content_name: `Cherry ${id}`, num_items: 1 }, ev);
+      const { url } = await startIntroCheckout(id, await metaForServer(ev), journeyId());
+      location.href = url;
+    } catch (e: any) { setError(e.message || 'Checkout is not available right now.'); setBusy(false); }
+  };
   const lines = useMemo(() => ['Every step looping on the video', a.oneTrip ? 'One grocery list for your whole week' : 'One grocery list, sorted by aisle', a.others ? 'A list you share with who you cook for' : 'Every recipe in your cookbook'], [a.oneTrip, a.others]);
   return (
     <div className="v5-pay">
-      <button className="v5-pay__x" onClick={() => setSheet('down')} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
+      <button className="v5-pay__x" onClick={openDown} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
       <h1 className="v4-h2 v5-h2">Cook every recipe <span className="v4-magic">you saved</span></h1>
-      <p className="v4-rating v5-pay__rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span><br />Join our family of happy home chefs</p>
+      <p className="v4-rating v5-pay__rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span></p>
       <ul className="v5-pay__lines">{lines.map((l) => <li key={l}><span><Icon name="check" size={12} stroke={3.4} /></span>{l}</li>)}</ul>
       {PLANS.map((p) => (
         <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
@@ -457,29 +524,20 @@ function Pay({ a }: { a: Answers }) {
         </button>
       ))}
       <p className="v5-pay__terms">{sel.sub}. Renews automatically until you cancel. Cancel anytime.</p>
-      <button className="v4-btn v5-apple" onClick={() => setSheet('note')}><AppleLogo /> Pay</button>
-      <button className="v5-skip" onClick={() => setSheet('note')}>Other ways to pay</button>
+      {error && <p className="v5-pay__error" role="alert">{error}</p>}
+      <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay</>}</button>
+      <button className="v5-skip" onClick={() => buy(plan, sel.today)} disabled={busy}>Other ways to pay</button>
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       <AnimatePresence>
         {sheet && (
           <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(null)}>
             <motion.div className="v5-sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
-              {sheet === 'down' ? (
-                <>
-                  <p className="v4-eyebrow">Still not sure?</p>
-                  <h2>Try your first week for $0.99</h2>
-                  <p>One week, full access. Then $14.99/month until you cancel. Cancel anytime.</p>
-                  <button className="v4-btn v5-apple" onClick={() => setSheet('note')}><AppleLogo /> Pay · $0.99</button>
-                  <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
-                </>
-              ) : (
-                <>
-                  <p className="v4-eyebrow">Preview</p>
-                  <h2>Payment isn't connected yet</h2>
-                  <p>This is a preview of the new flow. Nothing was charged.</p>
-                  <button className="v4-btn" onClick={() => setSheet(null)}>OK</button>
-                </>
-              )}
+              <p className="v4-eyebrow">Still not sure?</p>
+              <h2>Try your first week for $0.99</h2>
+              <p>One week, full access. Then $14.99/month until you cancel. Cancel anytime.</p>
+              {error && <p className="v5-pay__error" role="alert">{error}</p>}
+              <button className="v4-btn v5-apple" onClick={() => buy('week99', 0.99)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · $0.99</>}</button>
+              <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
             </motion.div>
           </motion.div>
         )}
@@ -501,5 +559,32 @@ function InstagramLogo({ size = 26 }: { size?: number }) {
       <rect x="1" y="1" width="22" height="22" rx="6.5" fill="url(#v5-ig)" /><rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="none" stroke="#fff" strokeWidth="1.9" />
       <circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" strokeWidth="1.9" /><circle cx="16.4" cy="7.6" r="1.05" fill="#fff" />
     </svg>
+  );
+}
+
+
+/** Il paywall da solo, su /app/join: chi torna da Stripe senza pagare, o chi ha un account senza abbonamento. */
+export function JoinV6() {
+  useFonts();
+  const { user, entitled, ready } = useSession();
+  const [, navigate] = useLocation();
+  const preview = useMemo(() => isPreview(), []);
+  const a = useMemo(loadAnswers, []);
+  useEffect(() => { if (entitled && !preview) navigate('/'); }, [entitled]);
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const before = meta?.getAttribute('content') || '';
+    meta?.setAttribute('content', '#FFFFFF');
+    document.body.style.background = '#FFFFFF';
+    document.documentElement.style.background = '#FFFFFF';
+    return () => { meta?.setAttribute('content', before); document.body.style.background = ''; document.documentElement.style.background = ''; };
+  }, []);
+  if (!ready) return null;
+  if (!user && !preview) return <Redirect to="/start" />;
+  return (
+    <div className="v4 v5 v5--pay">
+      <header className="v4-top" />
+      <main className="v4-body"><Pay a={a} /></main>
+    </div>
   );
 }

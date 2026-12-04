@@ -18,9 +18,15 @@ const STEPS_V2 = ['hello', 'saved', 'cooked', 'reveal', 'blockers', 'magic', 'ni
 // Onboarding v4 (2 dic 2026, per tutti dalla sera): domande, scelta del video, ricetta vera, modalità dinamica ('cook'),
 // problema / differenza / promessa, "tocca a te". Cherry web/src/app/screens/OnboardingV4.tsx.
 const STEPS_V4 = ['welcome', 'goal', 'platform', 'level', 'start', 'pick', 'build', 'result', 'cook', 'problem', 'different', 'promise', 'turn'];
-const STEPS = [...new Set([...STEPS_V4, ...STEPS_NOW, ...STEPS_V2, 'fix', 'table', 'takeout', 'math', 'ready'])];
+// Onboarding v6 (4 dic 2026 sera, per tutti): quiz, affermazioni sì/no a coppie con il nome dell'ostacolo, le tre demo,
+// caricamento, piano, recensioni, "tocca a te", paywall ('pay'). Cherry web/src/app/screens/OnboardingV5.tsx.
+// Alcuni nomi sono gli stessi della v4 (welcome, platform, level, turn): i percorsi v6 si riconoscono da v = 6.
+const STEPS_V6 = ['welcome', 'platform', 'cooked', 'identity', 'level', 'a1', 'a2', 'obA', 'b1', 'b2', 'obB', 'c1', 'c2', 'obC', 'loop', 'cook', 'list', 'book', 'build', 'plan', 'reviews', 'turn', 'pay'];
+const STEPS = [...new Set([...STEPS_V6, ...STEPS_V4, ...STEPS_NOW, ...STEPS_V2, 'fix', 'table', 'takeout', 'math', 'ready'])];
 // offer / offer_checkout: l'offerta di abbandono del paywall (vista, e premuto il bottone).
 const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'trial', 'paid', 'pixel', 'consent', 'offer', 'offer_checkout']);
+const YES = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'];
+const bool = (v) => (typeof v === 'boolean' ? v : undefined);
 const OFFER_WHY = new Set(['back', 'canceled', 'comeback']);
 const PIXEL = new Set(['PageView', 'CompleteRegistration', 'InitiateCheckout', 'Purchase', 'Subscribe']);
 const BLOCKERS = new Set(['rewind', 'fast', 'amounts', 'lost', 'shopping']);
@@ -58,6 +64,12 @@ function cleanAnswers(a) {
     goal: ['cook-saved', 'cook-more', 'easier', 'else'].includes(a.goal) ? a.goal : undefined,
     level: ['beginner', 'basics', 'confident', 'chef'].includes(a.level) ? a.level : undefined,
     pick: typeof a.pick === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(a.pick) ? a.pick : undefined,
+    // v6: quante salvate e quante cucinate a fasce, le sei affermazioni sì/no, le due domande del caricamento
+    savedBand: ['few', 'lot', 'tons'].includes(a.savedBand) ? a.savedBand : undefined,
+    cookedBand: ['none', 'few', 'some', 'most'].includes(a.cookedBand) ? a.cookedBand : undefined,
+    yes: a.yes && typeof a.yes === 'object' ? (() => { const y = clean(Object.fromEntries(YES.map((k) => [k, bool(a.yes[k])]))); return Object.keys(y).length ? y : undefined; })() : undefined,
+    cookFor6: ['me', 'partner', 'family', 'friends'].includes(a.cookFor6) ? a.cookFor6 : undefined,
+    shop: ['week', 'few', 'out'].includes(a.shop) ? a.shop : undefined,
   });
 }
 
@@ -72,6 +84,8 @@ async function record({ fid, event, data, ctx, test, uid, country, ab }) {
     const patch = { updatedAt: now };
     if (!cur.createdAt) patch.createdAt = now;
     if (test) patch.test = true;
+    // La versione dell'onboarding: resta la più recente vista (la dashboard separa i percorsi v6 dai precedenti).
+    if (data.v === 6 && cur.v !== 6) patch.v = 6;
     if (uid && !cur.uid) patch.uid = uid;
     // La metà del test resta quella della prima volta.
     if ((ab === 'landing' || ab === 'onboarding') && !cur.ab) patch.ab = ab;
@@ -84,7 +98,7 @@ async function record({ fid, event, data, ctx, test, uid, country, ab }) {
     if (Object.keys(steps).length) patch.steps = steps;
     const answers = cleanAnswers(data.answers);
     if (answers && Object.keys(answers).length) patch.answers = answers;
-    if (event === 'checkout' && ['yearly', 'monthly', 'lifetime', 'yearly-trial'].includes(data.plan)) patch.plan = data.plan;
+    if (event === 'checkout' && ['yearly', 'monthly', 'lifetime', 'yearly-trial', 'week', 'month', 'quarter', 'week99'].includes(data.plan)) patch.plan = data.plan;
     if (event === 'offer' && !cur.offer) patch.offer = { why: OFFER_WHY.has(data.why) ? data.why : 'other', at: now };
     if (event === 'paid') patch.paid = clean({ plan: str(data.plan, 10), value: num(data.value, 0, 10000), currency: str(data.currency, 3), at: cur.paid?.at || now });
     if (event === 'pixel' && PIXEL.has(data.name)) {
@@ -112,4 +126,4 @@ async function markTrial(fid, { uid, live }) {
   await db().doc(`journeys/${fid}`).set({ steps: { trial: now }, trial: { at: now, live: !!live }, ...(uid ? { uid } : {}), updatedAt: now }, { merge: true }).catch((e) => console.warn('[journey] trial:', e.message));
 }
 
-module.exports = { markTrial, record, markPaid, STEPS, STEPS_V4, STEPS_NOW, STEPS_V2 };
+module.exports = { markTrial, record, markPaid, STEPS, STEPS_V6, STEPS_V4, STEPS_NOW, STEPS_V2 };

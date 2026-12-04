@@ -466,6 +466,26 @@ router.post('/checkout/trial', express.json(), async (req, res) => {
   }
 });
 
+// ---------- Paywall v6: tre piani col primo periodo scontato + downsell (lib/intro.js) ----------
+const intro = require('../lib/intro');
+router.post('/checkout/intro', express.json(), async (req, res) => {
+  try {
+    const body = req.body || {};
+    const plan = intro.IDS.includes(body.plan) ? body.plan : null;
+    if (!plan) return res.status(400).json({ error: 'bad_plan', message: 'Checkout is not available right now.' });
+    const extra = { ...(/^[a-z0-9]{10,40}$/.test(String(body.fid || '')) ? { fid: body.fid } : {}), ...metaCapi.checkoutMetadata(body.meta, req) };
+    const r = await intro.checkoutUrl(req.uid, plan, { extra });
+    if (!r.url) return res.status(410).json({ error: 'intro_off', message: 'Checkout is not available right now.' });
+    res.json({ url: r.url });
+    if (body.meta?.eventId && r.cents) {
+      auth().getUser(req.uid).then((fb) => metaCapi.sendInitiateCheckout({ meta: body.meta, req, uid: req.uid, email: fb?.email, eventId: body.meta.eventId, value: r.cents / 100, currency: r.currency, plan })).catch(() => {});
+    }
+  } catch (e) {
+    console.error('[checkout/intro]', e.message);
+    res.status(500).json({ error: 'checkout_failed', message: 'Checkout is not available right now.' });
+  }
+});
+
 router.post('/checkout/lifetime', express.json(), async (req, res) => {
   try {
     const body = req.body || {};

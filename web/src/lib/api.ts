@@ -40,6 +40,8 @@ export const getLifetime = () => api<LifetimeStatus>('/lifetime');
 export type TrialStatus = { available: boolean; days?: number; cents?: number; currency?: string };
 export const getTrial = () => api<TrialStatus>('/trial');
 export const startTrialCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/trial', { meta, fid });
+// Paywall v6: tre piani col primo periodo scontato + downsell (backend lib/intro.js).
+export const startIntroCheckout = (plan: 'week' | 'month' | 'quarter' | 'week99', meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/intro', { plan, meta, fid });
 export const startLifetimeCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/lifetime', { meta, fid });
 export const startOfferCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/offer', { meta, fid });
 export const sendRegistrationEvent = (meta: Record<string, unknown>, eventId: string) => api<{ sent: boolean }>('/meta/registration', { meta, eventId, url: location.href }).catch(() => null);

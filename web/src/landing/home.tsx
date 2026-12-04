@@ -63,7 +63,7 @@ export function Nav({ home = true }: { home?: boolean }) {
       </nav>
       <div className="lnav__cta">
         <SignIn className="lnav__signin" />
-        <a href={START} className="btn btn--cherry btn--sm">Try it free</a>
+        <a href={START} className="btn btn--cherry btn--sm">Start the quiz</a>
         <button type="button" className="lnav__menu" aria-label={open ? 'Close menu' : 'Menu'} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           <Icon name={open ? 'close' : 'aisle'} size={20} stroke={2.4} />
         </button>
@@ -110,8 +110,8 @@ function Hero() {
             Paste any TikTok or Instagram recipe. Cherry writes it out, with every amount, and builds a cook mode. <b>Every step comes with its moment of the video, or its photos.</b>
           </motion.p>
           <motion.div className="lhero__cta" initial={{ opacity: 0, y: 14 }} animate={seen ? { opacity: 1, y: 0 } : undefined} transition={{ delay: 1.15, duration: 0.5 }}>
-            <a href={START} className="btn btn--cherry btn--xl">Try it free <Icon name="next" stroke={2.6} /></a>
-            <span>3 days free. Cancel anytime.</span>
+            <a href={START} className="btn btn--cherry btn--xl">Start the 1-minute quiz <Icon name="next" stroke={2.6} /></a>
+            <span>Cancel anytime.</span>
           </motion.div>
         </div>
       </div>

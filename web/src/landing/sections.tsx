@@ -5,7 +5,6 @@ import '../styles/tokens.css';
 import '../styles/landing.css';
 import { Icon, Logo } from '../components/Icon';
 import { LoopDemo } from '../components/LoopDemo';
-import { getPlans, getLifetimePublic, money, perMonth, savePct, type Lifetime, type Plan } from '../lib/plans';
 import { onUser } from '../lib/auth';
 import { openCookiePrefs } from '../lib/meta';
 
@@ -16,8 +15,8 @@ export const APP = '/app/';
 export function Go({ light = false }: { light?: boolean }) {
   return (
     <div className={`lgo ${light ? 'lgo--light' : ''}`}>
-      <a href={START} className="btn btn--cherry btn--xl">Try it free <Icon name="next" stroke={2.6} /></a>
-      <span>3 days free. Cancel anytime.</span>
+      <a href={START} className="btn btn--cherry btn--xl">Start the 1-minute quiz <Icon name="next" stroke={2.6} /></a>
+      <span>Cancel anytime.</span>
     </div>
   );
 }
@@ -257,86 +256,27 @@ export function More() {
   );
 }
 
+// I tre piani del paywall (i prezzi veri stanno in backend/lib/intro.js): primo periodo scontato, poi il prezzo pieno.
+const PRICES = [
+  { name: '1 week', first: '$2.99', period: 'first week', then: 'Then $6.99 a week.', best: false },
+  { name: '1 month', first: '$7.49', period: 'first month', then: 'Then $14.99 a month.', best: true },
+  { name: '3 months', first: '$19.99', period: 'first 3 months', then: 'Then $29.99 every 3 months.', best: false },
+];
+
 export function Pricing() {
-  const [plans, setPlans] = useState<Plan[] | null>(null);
-  const [life, setLife] = useState<Lifetime | null>(null);
-  useEffect(() => { getPlans().then((r) => setPlans(r.plans)).catch(() => setPlans([])); }, []);
-  useEffect(() => { getLifetimePublic().then(setLife).catch(() => setLife({ available: false })); }, []);
-  // Finché il server non risponde non si mostra niente: prima qui comparivano per un istante i piani vecchi.
-  if (life === null) {
-    return (
-      <section className="pricing" id="pricing" aria-busy="true">
-        <p className="eyebrow">Pricing</p>
-        <div className="pricing__wait" />
-      </section>
-    );
-  }
-  // Se il server tiene acceso il lifetime, la pagina prezzi mostra quello (uguale al paywall).
-  if (life?.available && life.cents && life.tiers) {
-    const tiers = life.tiers;
-    const now = life.tier ?? 0;
-    const next = tiers[now + 1];
-    const peak = tiers[tiers.length - 1];
-    const usd = (c: number) => `$${c % 100 ? (c / 100).toFixed(2) : c / 100}`;
-    // Le etichette dei riquadri: chi ha preso quel prezzo e se è ancora disponibile (posti veri, dal server).
-    const who = (i: number) => (i === tiers.length - 1 ? 'Peak price' : i === 0 ? `First ${tiers[i].spots} buyers` : `Next ${tiers[i].spots} buyers`);
-    const state = (i: number) => (i < now ? 'Sold out' : i === now ? (life.left != null ? `${life.left} left` : 'Now') : i === tiers.length - 1 ? 'Stays here' : 'Up next');
-    return (
-      <section className="pricing" id="pricing">
-        <Reveal><p className="eyebrow">Pricing</p></Reveal>
-        <Reveal delay={0.05}><h2 className="display section-title">Try it free. <em>Own it forever.</em></h2></Reveal>
-        {life.trial?.available && life.trial.cents ? <Reveal delay={0.08}><p className="tiers__note">Start with {life.trial.days || 3} days free, then {usd(life.trial.cents)}/year. Or skip the trial and own Cherry forever for {usd(life.cents)}, less than a year.</p></Reveal> : null}
-        <Reveal delay={0.1} className="tiers">
-          {tiers.map((t, i) => (
-            <div key={t.cents} className={`tier ${i < now ? 'is-gone' : i === now ? 'is-now' : ''}`}>
-              <b className="num">{i < now ? <s>{usd(t.cents)}</s> : usd(t.cents)}</b>
-              <span>{who(i)}</span>
-              <small>{state(i)}</small>
-            </div>
-          ))}
-        </Reveal>
-        <Reveal delay={0.12}><p className="tiers__note">Each price has a set number of spots. When they are gone the price moves up, and it never comes back down. {usd(peak.cents)} is the peak.</p></Reveal>
-        <Reveal className="life" delay={0.15}>
-          <b className="life__name">Lifetime</b>
-          <div className="price__amount num">{usd(life.cents)}<small> once</small></div>
-          {next && life.left != null && <p className="life__left">{life.left} {life.left === 1 ? 'spot' : 'spots'} left at this price, then {usd(next.cents)}.</p>}
-          <ul className="life__list">
-            <li><Icon name="check" size={16} stroke={3} /> Every recipe you save from TikTok and Instagram, with amounts</li>
-            <li><Icon name="check" size={16} stroke={3} /> Cook mode that loops each step of the video</li>
-            <li><Icon name="check" size={16} stroke={3} /> Grocery list by aisle, scaled to your servings</li>
-            <li><Icon name="check" size={16} stroke={3} /> Every future update, included</li>
-            <li><Icon name="check" size={16} stroke={3} /> One payment, works on any device. No subscription</li>
-          </ul>
-          <a href={START} className="btn btn--cherry btn--block">Get lifetime access · {usd(life.cents)}</a>
-          {life.trial?.available && life.trial.cents ? <p className="life__trial">Or try it free for {life.trial.days || 3} days, then {usd(life.trial.cents)}/year.</p> : null}
-        </Reveal>
-      </section>
-    );
-  }
-  const yearly = plans?.find((p) => p.plan === 'yearly');
-  const monthly = plans?.find((p) => p.plan === 'monthly');
-  const save = yearly && monthly ? savePct(yearly.amount, monthly.amount) : 0;
   return (
     <section className="pricing" id="pricing">
       <Reveal><p className="eyebrow">Pricing</p></Reveal>
       <Reveal delay={0.05}><h2 className="display section-title">Less than one <em>takeout order.</em></h2></Reveal>
-      <div className="price-cards">
-        <Reveal className="price price--best">
-          <span className="price__tag">Most popular{save > 0 ? ` · Save ${save}%` : ''}</span>
-          <b>Yearly</b>
-          <div className="price__amount num">
-            {monthly && <s className="price__was">{money(monthly.amount, monthly.currency)}</s>}
-            {yearly ? <>{money(perMonth(yearly.amount), yearly.currency)}<small>/month</small></> : '—'}
-          </div>
-          <p>{yearly ? <>Billed <b>{money(yearly.amount, yearly.currency)}</b> once a year.</> : 'Billed once a year.'}{yearly?.trialDays ? ` ${yearly.trialDays} days free.` : ''}</p>
-          <a href={START} className="btn btn--cherry btn--block">Get yearly</a>
-        </Reveal>
-        <Reveal className="price" delay={0.08}>
-          <b>Monthly</b>
-          <div className="price__amount num">{monthly ? <>{money(monthly.amount, monthly.currency)}<small>/month</small></> : '—'}</div>
-          <p>Billed monthly. Cancel anytime.</p>
-          <a href={START} className="btn btn--ghost btn--block">Get monthly</a>
-        </Reveal>
+      <div className="price-cards price-cards--3">
+        {PRICES.map((p, i) => (
+          <Reveal key={p.name} className={`price ${p.best ? 'price--best' : ''}`} delay={i * 0.06}>
+            <b>{p.name}</b>
+            <div className="price__amount num">{p.first}<small>{p.period}</small></div>
+            <p>{p.then} Cancel anytime.</p>
+            <a href={START} className={`btn ${p.best ? 'btn--cherry' : 'btn--ghost'} btn--block`}>Start the 1-minute quiz</a>
+          </Reveal>
+        ))}
       </div>
       <p className="pricing__fine">Unlimited recipes · Cook mode · Grocery lists · Cancel in two taps</p>
     </section>
@@ -349,7 +289,7 @@ const FAQ = [
   ['How long does it take?', 'Usually under a minute. Cherry watches the whole video, so a longer recipe takes a bit longer. You can keep browsing while it works.'],
   ['Do creators get credit?', 'Always. Every recipe shows the creator’s name and links back to the original post, and TikTok videos play in the official TikTok player.'],
   ['What if a recipe has no amounts?', 'Cherry estimates sensible amounts from what it sees in the video and the caption, and you can scale servings up or down.'],
-  ['Is it a subscription?', 'No. Cherry is one payment and it is yours: nothing renews, nothing to cancel. If you joined earlier with a subscription, go to You, then Manage or cancel. Two taps, no emails, no calls.'],
+  ['Is it a subscription?', 'Yes. You pick 1 week, 1 month or 3 months. The first period costs less, then it renews at the regular price until you cancel. To cancel, go to You, then Manage or cancel. Two taps, no emails, no calls.'],
 ];
 
 export function Faq() {
@@ -383,7 +323,7 @@ export function Closer({ top = false }: { top?: boolean }) {
       {top
         ? <h1 className="display shout closer__title">Tonight, cook the one <em>you saved.</em></h1>
         : <h2 className="display shout closer__title">Tonight, cook the one <em>you saved.</em></h2>}
-      <a href={START} className="btn btn--cherry btn--xl">Try it free <Icon name="next" stroke={2.6} /></a>
+      <a href={START} className="btn btn--cherry btn--xl">Start the 1-minute quiz <Icon name="next" stroke={2.6} /></a>
     </>
   );
   return (
@@ -418,7 +358,7 @@ export function StickyCta() {
     <AnimatePresence>
       {show && (
         <motion.a href={START} className="sticky-cta btn btn--cherry" initial={{ y: 90, x: '-50%' }} animate={{ y: 0, x: '-50%' }} exit={{ y: 90, x: '-50%' }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}>
-          Try it free <Icon name="next" stroke={2.6} />
+          Start the 1-minute quiz <Icon name="next" stroke={2.6} />
         </motion.a>
       )}
     </AnimatePresence>

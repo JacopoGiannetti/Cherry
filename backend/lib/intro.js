@@ -1,0 +1,87 @@
+// I piani del paywall v6 (dal 4 dic 2026): tre abbonamenti con il primo periodo scontato, più il
+// downsell di chi chiude il paywall. Prezzi decisi da Jacopo il 4 dic (Obsidian "Funnel v5 Cherry").
+//
+//   week     $2.99 la prima settimana, poi $6.99 a settimana
+//   month    $7.49 il primo mese, poi $14.99 al mese        (quello già scelto sul paywall)
+//   quarter  $19.99 i primi 3 mesi, poi $29.99 ogni 3 mesi
+//   week99   $0.99 la prima settimana, poi $14.99 al mese   (downsell)
+//
+// Su Stripe: il prezzo pieno ricorrente (price_data, sullo stesso prodotto di Cherry) con un coupon
+// "una volta sola" che porta il primo periodo al prezzo d'ingresso. Il downsell ha periodi diversi
+// (settimana, poi mese): $0.99 una tantum oggi e l'abbonamento mensile che parte dopo 7 giorni.
+// Il pagamento è una Checkout Session normale: webhook, Purchase a Meta (con la cifra pagata oggi),
+// payments/ e percorso li gestisce routes/web.js come per ogni abbonamento.
+const Stripe = require('stripe');
+const { keys } = require('../config/keys');
+const { db } = require('./firebase');
+const { isEntitled } = require('./entitlement');
+const lifetime = require('./lifetime');
+
+const CURRENCY = 'usd';
+const PLANS = {
+  week: { label: 'Cherry weekly', fullCents: 699, introCents: 299, recurring: { interval: 'week' } },
+  month: { label: 'Cherry monthly', fullCents: 1499, introCents: 749, recurring: { interval: 'month' } },
+  quarter: { label: 'Cherry 3 months', fullCents: 2999, introCents: 1999, recurring: { interval: 'month', interval_count: 3 } },
+  week99: { label: 'Cherry first week', fullCents: 1499, introCents: 99, recurring: { interval: 'month' }, firstDays: 7 },
+};
+const stripe = () => new Stripe(keys.stripe.secretKey);
+
+/** Il coupon che toglie la differenza al primo pagamento: creato una volta, poi riusato. */
+const coupons = new Map();
+async function couponFor(plan) {
+  const p = PLANS[plan];
+  const off = p.fullCents - p.introCents;
+  const id = `cherry-intro-${plan}-${off}`;
+  if (coupons.has(id)) return id;
+  try { await stripe().coupons.retrieve(id); } catch (e) {
+    if (e.code !== 'resource_missing') throw e;
+    await stripe().coupons.create({ id, name: 'Intro price', amount_off: off, currency: CURRENCY, duration: 'once' });
+  }
+  coupons.set(id, true);
+  return id;
+}
+
+async function customerOf(uid, ref, user) {
+  if (user.stripe?.customerId) return user.stripe.customerId;
+  const c = await stripe().customers.create({ email: user.email || undefined, name: user.displayName || undefined, metadata: { uid } });
+  await ref.set({ stripe: { customerId: c.id } }, { merge: true });
+  return c.id;
+}
+
+async function checkoutUrl(uid, plan, { extra = {} } = {}) {
+  const p = PLANS[plan];
+  if (!p) return { url: null };
+  const ref = db().doc(`users/${uid}`);
+  const user = (await ref.get()).data() || {};
+  if (isEntitled(user)) return { url: `${keys.web.appUrl}/app` };
+  const product = await lifetime.productId();
+  const meta = { uid, plan, intro: '1' };
+  const base = {
+    mode: 'subscription',
+    customer: await customerOf(uid, ref, user),
+    client_reference_id: uid,
+    metadata: { ...extra, ...meta },
+    success_url: `${keys.web.appUrl}/app/welcome?session={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${keys.web.appUrl}/app/join?canceled=1`,
+  };
+  const recurring = { quantity: 1, price_data: { currency: CURRENCY, product, unit_amount: p.fullCents, recurring: p.recurring } };
+  const session = p.firstDays
+    ? await stripe().checkout.sessions.create({
+      ...base,
+      line_items: [recurring, { quantity: 1, price_data: { currency: CURRENCY, unit_amount: p.introCents, product_data: { name: 'Cherry, first week' } } }],
+      payment_method_collection: 'always',
+      subscription_data: { trial_period_days: p.firstDays, metadata: { ...extra, ...meta } },
+    })
+    : await stripe().checkout.sessions.create({
+      ...base,
+      line_items: [recurring],
+      discounts: [{ coupon: await couponFor(plan) }],
+      subscription_data: { metadata: { ...extra, ...meta } },
+    });
+  return { url: session.url, cents: p.introCents, currency: CURRENCY, label: p.label };
+}
+
+/** I prezzi, per la pagina prezzi del sito (pubblici). */
+const publicPlans = () => ['week', 'month', 'quarter'].map((id) => ({ id, introCents: PLANS[id].introCents, fullCents: PLANS[id].fullCents, currency: CURRENCY }));
+
+module.exports = { checkoutUrl, publicPlans, PLANS, IDS: Object.keys(PLANS) };

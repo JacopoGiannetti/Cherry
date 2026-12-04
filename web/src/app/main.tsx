@@ -40,6 +40,7 @@ const OnboardingV3 = lazy(() => import('./screens/OnboardingV3').then((m) => ({ 
 const OnboardingV4 = lazy(() => import('./screens/OnboardingV4').then((m) => ({ default: m.OnboardingV4 })));
 const PasteV5 = lazy(() => import('./screens/PasteV5').then((m) => ({ default: m.PasteV5 })));
 const OnboardingV5 = lazy(() => import('./screens/OnboardingV5').then((m) => ({ default: m.OnboardingV5 })));
+const JoinV6 = lazy(() => import('./screens/OnboardingV5').then((m) => ({ default: m.JoinV6 })));
 const JoinV4 = lazy(() => import('./screens/JoinV4').then((m) => ({ default: m.JoinV4 })));
 const OnboardingNext = lazy(() => import('./screens/OnboardingNext').then((m) => ({ default: m.OnboardingNext })));
 
@@ -132,11 +133,11 @@ function App() {
       <ScrollTop />
       <div className="shell">
         <Switch>
-          {/* Dal 2 dic 2026 sera l'onboarding di tutti è la v4 (modello ToneAdapt); la v3 resta su /start-v3. */}
-          <Route path="/start"><Suspense fallback={<Boot />}><OnboardingV4 /></Suspense></Route>
+          {/* Dal 4 dic 2026 sera l'onboarding di tutti è la v6 (OnboardingV5.tsx); la v4 resta su /start-v4, la v3 su /start-v3. */}
+          <Route path="/start"><Suspense fallback={<Boot />}><OnboardingV5 /></Suspense></Route>
           <Route path="/start-v4"><Suspense fallback={<Boot />}><OnboardingV4 /></Suspense></Route>
           <Route path="/paste"><Suspense fallback={<Boot />}><PasteV5 /></Suspense></Route>
-          {/* Prototipo v5 (4 dic 2026): nessuna ad ci porta, niente Pixel né percorso. Obsidian "Funnel v5 Cherry". */}
+          {/* Il vecchio indirizzo d'anteprima della v6: stesso onboarding di /start. */}
           <Route path="/start-v5"><Suspense fallback={<Boot />}><OnboardingV5 /></Suspense></Route>
           <Route path="/join-v4"><Suspense fallback={<Boot />}><JoinV4 /></Suspense></Route>
           <Route path="/start-next"><Redirect to="/start" /></Route>
@@ -144,8 +145,8 @@ function App() {
           <Route path="/start-classic"><Suspense fallback={<Boot />}><OnboardingNext /></Suspense></Route>
           <Route path="/signin"><SignIn /></Route>
           <Route path="/l/:id">{(p) => <SharedList id={p.id} />}</Route>
-          {/* Il paywall di tutti è quello v4; il vecchio resta su /join-classic. */}
-          <Route path="/join"><Suspense fallback={<Boot />}><JoinV4 /></Suspense></Route>
+          {/* Il paywall di tutti è quello v6 (tre piani, primo periodo scontato); il v4 resta su /join-v4, il vecchio su /join-classic. */}
+          <Route path="/join"><Suspense fallback={<Boot />}><JoinV6 /></Suspense></Route>
           <Route path="/join-classic"><Join /></Route>
           <Route path="/join-next"><Redirect to="/join" /></Route>
           <Route path="/welcome"><Welcome /></Route>

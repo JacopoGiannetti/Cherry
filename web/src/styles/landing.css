@@ -200,3 +200,9 @@ section { padding: clamp(84px, 11vw, 160px) clamp(18px, 5vw, 64px); max-width: 1
   .closer__plates { display: flex; justify-content: center; gap: 18px; margin-bottom: 26px; }
   .closer__plates .plate { position: relative; width: 30vw; left: auto; right: auto; top: auto; bottom: auto; }
 }
+
+/* Tre piani (dal 4 dic 2026): tre colonne, cifra un po' più piccola. */
+.price-cards--3 { grid-template-columns: repeat(3, minmax(0, 340px)); }
+.price-cards--3 .price__amount { font-size: clamp(52px, 5vw, 72px); }
+@media (max-width: 900px) { .price-cards--3 { grid-template-columns: minmax(0, 420px); } }
+.price-cards--3 .price__amount small { font-size: .3em; }
