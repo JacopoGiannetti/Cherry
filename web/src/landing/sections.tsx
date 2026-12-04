@@ -21,12 +21,14 @@ export function Go({ light = false }: { light?: boolean }) {
   );
 }
 
-/** "Sign in" porta alla pagina di login (email e password, o Google). Chi non ha l'account passa da "Create account". */
+/** "Log in" porta alla pagina di login (email e password, o Google). Chi non ha l'account passa da "Create account".
+ *  "Open Cherry" solo per chi è entrato con un account vero: l'ospite creato dal paywall dell'onboarding non conta
+ *  (prima contava, e chi aveva fatto il quiz vedeva "Open Cherry" che portava al paywall: corretto il 4 dic 2026). */
 export function SignIn({ className }: { className?: string }) {
   const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => onUser((u) => setSignedIn(!!u)), []);
+  useEffect(() => onUser((u) => setSignedIn(!!u && !u.isAnonymous)), []);
   if (signedIn) return <a href={APP} className={className}>Open Cherry</a>;
-  return <a href="/app/signin" className={className}>Sign in</a>;
+  return <a href="/app/signin" className={className}>Log in</a>;
 }
 
 export function Nav() {
