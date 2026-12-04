@@ -321,3 +321,10 @@
 .v5-loved .rv__stars svg { width: 14px; height: 14px; }
 .v5-loved .rv__track { gap: 10px; animation-duration: calc(var(--n) * 3.2s); }
 .v5-loved .v4-cta { padding-top: 12px; }
+
+/* ===== v6.7: i disegni sopra le domande sì/no ===== */
+.v5-say__art { display: block; width: min(78vw, 300px); height: auto; margin: 0 auto -6px; mix-blend-mode: multiply; }
+.v5-say__card--art { padding: 34px 20px 24px; }
+.v5-say__card--art h1 { font-size: 23px; }
+.v5-say:has(.v5-say__art) .v5-say__mid { padding-bottom: 2vh; }
+.v5-say__art { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }

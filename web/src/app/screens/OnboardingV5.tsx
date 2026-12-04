@@ -58,10 +58,12 @@ const STATEMENTS: Record<string, { group: string; text: string; said: string }> 
   c2: { group: 'My saved recipes', text: "I forget what I've saved", said: 'Saved, then forgotten' },
 };
 const V5 = '/assets/v5/';
+// I disegni dei quiz sì/no (stile dell'onboarding di Vego, maglione ciliegia): per ora solo i primi due.
+const DRAWN: Record<string, string> = { a1: 'q-a1.webp', a2: 'q-a2.webp' };
 // La registrazione vera della cook mode (la stessa del telefono della v4): lo step che gira in loop sul video.
 const CLIP = '/assets/demo/clip-tiktok.mp4?v=2';
 const CLIP_POSTER = '/assets/demo/clip-tiktok.jpg?v=2';
-const PRELOAD = ['stack.webp', 'f0.jpg', 'f1.jpg', 'f2.jpg', 'f3.jpg', 't0.jpg', 't1.jpg', 't2.jpg', 't3.jpg', 't4.jpg', 't5.jpg'].map((f) => V5 + f).concat(CLIP_POSTER, shotGroceries, shotCookbook);
+const PRELOAD = ['stack.webp', 'f0.jpg', 'f1.jpg', 'f2.jpg', 'f3.jpg', 't0.jpg', 't1.jpg', 't2.jpg', 't3.jpg', 't4.jpg', 't5.jpg', 'q-a1.webp', 'q-a2.webp'].map((f) => V5 + f).concat(CLIP_POSTER, shotGroceries, shotCookbook);
 const LEVEL: Record<string, string> = { beginner: 'As a beginner', basics: 'Knowing the basics', confident: 'As a confident cook', chef: 'Even as the chef of the house' };
 
 type Answers = { count?: string; platform?: string; cooked?: string; level?: string; yes: Record<string, boolean>; others?: boolean; oneTrip?: boolean };
@@ -141,7 +143,7 @@ export function OnboardingV5() {
             <Question title="How do you cook?" sub="So your plan matches your level." value={a.level} onPick={answer('level')}
               options={[['beginner', '🥚', 'Total beginner', 'Toast counts, right?'], ['basics', '🍝', 'I know the basics', 'Pasta, eggs, a stir-fry'], ['confident', '🍳', 'Confident cook', 'I follow most recipes fine'], ['chef', '👩‍🍳', 'Basically a chef', 'I just need the recipe']]} />
           )}
-          {st && <Statement key={name} group={st.group} n={name.endsWith('1') ? 1 : 2} of={2} lead={name === 'a1' && a.level ? `${LEVEL[a.level]}, does this sound like you?` : 'Does this sound like you?'} text={st.text} value={a.yes[name]} onSay={(v) => say(name, v)} />}
+          {st && <Statement key={name} art={DRAWN[name]} group={st.group} n={name.endsWith('1') ? 1 : 2} of={2} lead={name === 'a1' && a.level ? `${LEVEL[a.level]}, does this sound like you?` : 'Does this sound like you?'} text={st.text} value={a.yes[name]} onSay={(v) => say(name, v)} />}
           {name === 'obA' && <Obstacle kind="rewind" name="The Rewind Loop" line="Pause. Rewind. Check the caption. Repeat." said={['a1', 'a2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
           {name === 'obB' && <Obstacle kind="scatter" name="The Scattered List" line="Your ingredients live in three places." said={['b1', 'b2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
           {name === 'obC' && <Obstacle kind="forget" name="Save-and-Forget" line="Saved in the moment. Never cooked." said={['c1', 'c2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
@@ -236,13 +238,13 @@ function Identity({ saved, onNext }: { saved: { label: string; phrase: string };
 }
 
 // ---------- affermazione Nope / Yup (Rise) ----------
-function Statement({ group, n, of, lead, text, value, onSay }: { group: string; n: number; of: number; lead: string; text: string; value?: boolean; onSay: (v: boolean) => void }) {
+function Statement({ art, group, n, of, lead, text, value, onSay }: { art?: string; group: string; n: number; of: number; lead: string; text: string; value?: boolean; onSay: (v: boolean) => void }) {
   return (
     <div className="v5-say">
       <div className="v5-say__mid">
         <p className="v4-eyebrow">{group} · {n} of {of}</p>
-        <p className="v5-say__lead">{lead}</p>
-        <div className="v5-say__card v4-card"><i>“</i><h1 className="v4-serif">{text}</h1></div>
+        {art ? <img className="v5-say__art" src={V5 + art} width={280} height={211} alt="" decoding="sync" /> : <p className="v5-say__lead">{lead}</p>}
+        <div className={`v5-say__card v4-card ${art ? 'v5-say__card--art' : ''}`}><i>“</i><h1 className="v4-serif">{text}</h1></div>
         <div className="v5-say__btns">
           <button className={value === false ? 'on' : ''} onClick={() => onSay(false)}><span>👎</span>Nope</button>
           <button className={value === true ? 'on' : ''} onClick={() => onSay(true)}><span>👍</span>Yup</button>
