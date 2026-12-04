@@ -91,7 +91,7 @@ export function OnboardingV5() {
 
   // Le immagini delle slide sono file piccoli del sito (public/assets/v5), montati nascosti dalla prima schermata:
   // quando arrivi alla slide sono già scaricati e decodificati.
-  useEffect(() => { preload(PRELOAD); }, []);
+  useEffect(() => { preload(PRELOAD); PRELOAD.forEach((u) => { const i = new Image(); i.src = u; i.decode?.().catch(() => {}); }); }, []);
   useEffect(() => {
     const color = cooking ? '#1B1313' : dark ? '#160C0E' : '#FFFFFF';
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -277,7 +277,7 @@ function Obstacle({ kind, name, line, said, onNext }: { kind: 'rewind' | 'scatte
 function Loop({ recipe: r, onTry, onNext }: { recipe: Recipe; onTry: () => void; onNext: () => void }) {
   const segs = (r.segments || []).slice(0, 4);
   const [on, setOn] = useState(0);
-  useEffect(() => { const t = setInterval(() => setOn((x) => (x + 1) % Math.max(1, segs.length)), 2400); return () => clearInterval(t); }, [segs.length]);
+  useEffect(() => { const t = setInterval(() => setOn((x) => (x + 1) % Math.max(1, segs.length)), 1100); return () => clearInterval(t); }, [segs.length]);
   const frames = [0, 1, 2, 3].map((i) => `${V5}f${i}.jpg`);
   return (
     <div className="v5-demo">
@@ -336,16 +336,16 @@ function Book({ onNext }: { onNext: () => void }) {
 /** La schermata vera dell'app dentro un iPhone, che sale dal basso. */
 function Shot({ src }: { src: string }) {
   return (
-    <motion.div className="v5-shot" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.7, ease: EASE }}>
-      <div className="phone"><div className="phone__screen"><img src={V5 + src} alt="" /></div></div>
+    <motion.div className="v5-shot" initial={{ y: 30 }} animate={{ y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
+      <div className="phone"><div className="phone__screen"><img src={V5 + src} alt="" decoding="sync" /></div></div>
     </motion.div>
   );
 }
 
 // ---------- caricamento con le domande in popup (Noom, Flo, Reframe) ----------
-const ASKS: { at: number; k: 'others' | 'oneTrip'; q: string }[] = [
-  { at: 0.34, k: 'others', q: 'Do you cook for someone else too?' },
-  { at: 0.68, k: 'oneTrip', q: 'Do you like to shop once for the whole week?' },
+const ASKS: { at: number; k: 'others' | 'oneTrip'; q: string; opts: [string, string, boolean][] }[] = [
+  { at: 0.34, k: 'others', q: 'Who do you cook for?', opts: [['🙋', 'Just me', false], ['💑', 'Me and my partner', true], ['👨‍👩‍👧', 'My family', true], ['🍻', 'Friends, often', true]] },
+  { at: 0.68, k: 'oneTrip', q: 'How do you shop for food?', opts: [['🗓️', 'Once for the whole week', true], ['🛒', 'A few times a week', false], ['🏃', 'When I run out', false]] },
 ];
 function Build({ onAnswer, onDone }: { onAnswer: (k: 'others' | 'oneTrip', v: boolean) => void; onDone: () => void }) {
   const STAGES = ['Reading your answers', 'Matching your level', 'Building your plan'];
@@ -372,7 +372,7 @@ function Build({ onAnswer, onDone }: { onAnswer: (k: 'others' | 'oneTrip', v: bo
           <motion.div className="v5-modal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.div className="v4-card" initial={{ scale: 0.92, y: 10 }} animate={{ scale: 1, y: 0 }}>
               <b>{ask.q}</b>
-              <div><button onClick={() => { buzz(); onAnswer(ask.k, false); setAsked(asked + 1); }}>No</button><button className="on" onClick={() => { buzz(); onAnswer(ask.k, true); setAsked(asked + 1); }}>Yes</button></div>
+              <div>{ask.opts.map(([e, label, v]) => <button key={label} onClick={() => { buzz(); onAnswer(ask.k, v); setAsked(asked + 1); }}><span>{e}</span>{label}</button>)}</div>
             </motion.div>
           </motion.div>
         )}
@@ -446,6 +446,7 @@ function Pay({ a }: { a: Answers }) {
       <p className="v5-pay__terms">{sel.sub}. Renews automatically until you cancel. Cancel anytime.</p>
       <button className="v4-btn v5-apple" onClick={() => setSheet('note')}><AppleLogo /> Pay</button>
       <button className="v5-skip" onClick={() => setSheet('note')}>Other ways to pay</button>
+      <p className="v4-rating v5-pay__rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span><br />Join our family of happy home chefs</p>
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       <AnimatePresence>
         {sheet && (

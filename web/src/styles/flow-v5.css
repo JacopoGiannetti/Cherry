@@ -248,3 +248,26 @@
 .v5-plan__row s { display: block; font: 500 13px/1.2 var(--sans); color: rgba(255, 255, 255, .5); text-decoration-color: rgba(245, 165, 36, .8); }
 .v5-plan__row b { display: block; margin-top: 4px; font: 700 19px/1.15 var(--sans); letter-spacing: -.02em; color: #fff; }
 .v5-plan .v4-cta { width: 100%; padding-top: 18px; }
+
+/* ===== v6.3 (5 dic) ===== */
+/* le 3 demo: i tre passi in alto e l'etichetta più grandi */
+.v5-steps { gap: 6px; margin-right: 0; justify-content: flex-end; }
+.v5-steps span { padding: 9px 11px; font-size: 12.5px; }
+.v5-demo .v4-eyebrow { font-size: 13px; letter-spacing: .14em; margin: 22px 0 14px; }
+/* demo 1 più grande */
+.v5-loopcard { grid-template-columns: 138px 1fr; padding: 12px; gap: 14px; margin-top: 26px; }
+.v5-segs { gap: 8px; }
+.v5-segs li { padding: 13px 10px; font-size: 14.5px; }
+.v5-segs li span { width: 26px; height: 26px; font-size: 12.5px; }
+.v5-segs li { grid-template-columns: 26px 1fr auto; transition: background .2s, box-shadow .2s; }
+.v5-loopcard__video img { transition: opacity .2s var(--ease); }
+.v5-loopcard__tag { font-size: 11.5px; padding: 8px 6px; }
+/* popup del caricamento: le opzioni in colonna */
+.v5-modal .v4-card div { grid-template-columns: 1fr; gap: 8px; }
+.v5-modal button { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow-card); color: var(--ink); font: 600 16px/1 var(--sans); text-align: left; }
+.v5-modal button span { font-size: 21px; }
+.v5-modal button:active { border-color: var(--c); background: var(--tint); }
+.v5-pay__rating { text-align: center; margin: 16px 0 0; }
+.v5-segs li b { -webkit-line-clamp: 3; }
+.v5-segs li { gap: 8px; padding: 12px 8px; }
+.v5-segs li em { padding: 4px 5px; }
