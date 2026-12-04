@@ -258,9 +258,9 @@ export function More() {
 
 // I tre piani del paywall (i prezzi veri stanno in backend/lib/intro.js): primo periodo scontato, poi il prezzo pieno.
 const PRICES = [
-  { name: '1 week', first: '$2.99', period: 'first week', then: 'Then $6.99 a week.', best: false },
-  { name: '1 month', first: '$7.49', period: 'first month', then: 'Then $14.99 a month.', best: true },
-  { name: '3 months', first: '$19.99', period: 'first 3 months', then: 'Then $29.99 every 3 months.', best: false },
+  { name: 'Weekly', first: '$2.99', period: 'first week', then: 'Then $7.99 a week.', best: false },
+  { name: 'Monthly', first: '$13.49', period: 'a month', then: 'Billed every month.', best: false },
+  { name: 'Annual', first: '$59.99', period: 'a year', then: "That's $0.16 a day.", best: true },
 ];
 
 export function Pricing() {
@@ -289,7 +289,7 @@ const FAQ = [
   ['How long does it take?', 'Usually under a minute. Cherry watches the whole video, so a longer recipe takes a bit longer. You can keep browsing while it works.'],
   ['Do creators get credit?', 'Always. Every recipe shows the creator’s name and links back to the original post, and TikTok videos play in the official TikTok player.'],
   ['What if a recipe has no amounts?', 'Cherry estimates sensible amounts from what it sees in the video and the caption, and you can scale servings up or down.'],
-  ['Is it a subscription?', 'Yes. You pick 1 week, 1 month or 3 months. The first period costs less, then it renews at the regular price until you cancel. To cancel, go to You, then Manage or cancel. Two taps, no emails, no calls.'],
+  ['Is it a subscription?', 'Yes. You pick weekly, monthly or annual. On the weekly plan the first week costs less. Every plan renews at its regular price until you cancel. To cancel, go to You, then Manage or cancel. Two taps, no emails, no calls.'],
 ];
 
 export function Faq() {

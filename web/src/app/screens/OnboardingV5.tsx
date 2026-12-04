@@ -472,11 +472,14 @@ function Turn({ onNext }: { onNext: () => void }) {
 }
 
 // ---------- paywall (Rise, Reframe, Lasta) + downsell (Rise). I prezzi veri stanno in backend/lib/intro.js. ----------
-type PlanId = 'week' | 'month' | 'quarter' | 'week99';
-const PLANS: { id: PlanId; name: string; sub: string; day: string; today: number }[] = [
-  { id: 'week', name: '1 week', sub: '$2.99 first week, then $6.99/week', day: '$0.43', today: 2.99 },
-  { id: 'month', name: '1 month', sub: '$7.49 first month, then $14.99/month', day: '$0.25', today: 7.49 },
-  { id: 'quarter', name: '3 months', sub: '$19.99 first 3 months, then $29.99 every 3 months', day: '$0.22', today: 19.99 },
+// Dal 4 dic 2026 sera (Jacopo, sul modello del paywall di Calm): settimanale "Try it out" con la prima settimana
+// scontata, mensile e annuale a prezzo fisso, annuale già scelto. Il prezzo al giorno è quello definitivo
+// ($7.99/7, $13.49/30, $59.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
+type PlanId = 'week' | 'month' | 'year' | 'week99';
+const PLANS: { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number }[] = [
+  { id: 'week', name: 'Weekly', tag: 'Try it out', sub: '$2.99 first week, then $7.99/week', day: '$1.14', today: 2.99 },
+  { id: 'month', name: 'Monthly', sub: '$13.49/month', day: '$0.45', today: 13.49 },
+  { id: 'year', name: 'Annual', tag: 'Save 63%', strike: '$161.88', sub: '$59.99/year', day: '$0.16', today: 59.99 },
 ];
 // Il pagamento dentro la pagina: il modulo di Stripe (con Apple Pay) montato in un foglio sopra il paywall.
 // Si accende solo se il sito ha la chiave pubblica di Stripe (VITE_STRIPE_PK); senza, si va su Stripe Checkout.
@@ -515,7 +518,7 @@ function EmbeddedCheckout({ secret, onFail }: { secret: () => Promise<string>; o
 }
 
 function Pay({ a }: { a: Answers }) {
-  const [plan, setPlan] = useState<PlanId>('month');
+  const [plan, setPlan] = useState<PlanId>('year');
   const [sheet, setSheet] = useState<'down' | null>(null);
   const [paying, setPaying] = useState<PlanId | null>(null);
   if (STRIPE_PK) void loadStripe().catch(() => {});
@@ -569,12 +572,14 @@ function Pay({ a }: { a: Answers }) {
   return (
     <div className="v5-pay">
       <button className="v5-pay__x" onClick={openDown} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
+      <motion.img className="v5-pay__mascot" src="/assets/mascot-v2.png" alt="" width={68} height={68} initial={{ y: 18, rotate: -8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} />
       <h1 className="v4-h2 v5-h2">Cook every recipe <span className="v4-magic">you saved</span></h1>
       <p className="v4-rating v5-pay__rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span></p>
       <ul className="v5-pay__lines">{lines.map((l) => <li key={l}><span><Icon name="check" size={12} stroke={3.4} /></span>{l}</li>)}</ul>
       {PLANS.map((p) => (
-        <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
-          <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
+        <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''} ${p.tag ? 'v5-planrow--tag' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
+          {p.tag && <span className="v5-planrow__tag">{p.tag}</span>}
+          <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
         </button>
       ))}
       <p className="v5-pay__terms">{sel.sub}. Renews automatically until you cancel. Cancel anytime.</p>
@@ -600,7 +605,7 @@ function Pay({ a }: { a: Answers }) {
             <motion.div className="v5-sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
               <p className="v4-eyebrow">Still not sure?</p>
               <h2>Try your first week for $0.99</h2>
-              <p>One week, full access. Then $14.99/month until you cancel. Cancel anytime.</p>
+              <p>One week, full access. Then $13.49/month until you cancel. Cancel anytime.</p>
               {error && <p className="v5-pay__error" role="alert">{error}</p>}
               <button className="v4-btn v5-apple" onClick={() => buy('week99', 0.99)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · $0.99</>}</button>
               <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>

@@ -345,3 +345,12 @@
 
 /* Nel caricamento non c'è il tasto indietro: la barra resta dov'è nelle altre slide, quindi centrata (Jacopo, 4 dic). */
 .v5--build .v5-prog { margin-left: 52px; }
+
+/* Paywall dal 4 dic 2026 sera: mascotte in cima, etichette sui piani (Try it out, Save 63%), prezzo barrato. */
+.v5-pay__mascot { display: block; width: 68px; height: 68px; margin: -30px auto 0; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(232, 51, 74, .22)); }
+.v5-pay .v5-h2 { margin-top: 6px; }
+.v5-planrow { position: relative; }
+.v5-planrow--tag { margin-top: 16px; }
+.v5-planrow__tag { position: absolute; top: -10px; left: 14px; padding: 4px 9px; border-radius: 999px; background: #EFEAEA; color: var(--mute); font: 700 10px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+.v5-planrow.on .v5-planrow__tag { background: var(--c); color: #fff; }
+.v5-planrow__t s { color: var(--mute-2); }

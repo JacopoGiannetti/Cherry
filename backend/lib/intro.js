@@ -1,10 +1,11 @@
-// I piani del paywall v6 (dal 4 dic 2026): tre abbonamenti con il primo periodo scontato, più il
-// downsell di chi chiude il paywall. Prezzi decisi da Jacopo il 4 dic (Obsidian "Funnel v5 Cherry").
+// I piani del paywall v6. Prezzi decisi da Jacopo il 4 dic 2026 sera (Obsidian "Funnel v5 Cherry"):
+// solo il settimanale ha la prima settimana scontata, mensile e annuale sono a prezzo fisso.
 //
-//   week     $2.99 la prima settimana, poi $6.99 a settimana
-//   month    $7.49 il primo mese, poi $14.99 al mese        (quello già scelto sul paywall)
-//   quarter  $19.99 i primi 3 mesi, poi $29.99 ogni 3 mesi
-//   week99   $0.99 la prima settimana, poi $14.99 al mese   (downsell)
+//   week     $2.99 la prima settimana, poi $7.99 a settimana
+//   month    $13.49 al mese
+//   year     $59.99 all'anno                                 (quello già scelto sul paywall)
+//   week99   $0.99 la prima settimana, poi $13.49 al mese    (downsell)
+//   quarter  non è più sul paywall (c'è stato il 4 dic, poche ore): resta qui solo per chi avesse una pagina vecchia aperta
 //
 // Su Stripe: il prezzo pieno ricorrente (price_data, sullo stesso prodotto di Cherry) con un coupon
 // "una volta sola" che porta il primo periodo al prezzo d'ingresso. Il downsell ha periodi diversi
@@ -20,10 +21,11 @@ const lifetime = require('./lifetime');
 
 const CURRENCY = 'usd';
 const PLANS = {
-  week: { label: 'Cherry weekly', fullCents: 699, introCents: 299, recurring: { interval: 'week' } },
-  month: { label: 'Cherry monthly', fullCents: 1499, introCents: 749, recurring: { interval: 'month' } },
+  week: { label: 'Cherry weekly', fullCents: 799, introCents: 299, recurring: { interval: 'week' } },
+  month: { label: 'Cherry monthly', fullCents: 1349, introCents: 1349, recurring: { interval: 'month' } },
+  year: { label: 'Cherry annual', fullCents: 5999, introCents: 5999, recurring: { interval: 'year' } },
   quarter: { label: 'Cherry 3 months', fullCents: 2999, introCents: 1999, recurring: { interval: 'month', interval_count: 3 } },
-  week99: { label: 'Cherry first week', fullCents: 1499, introCents: 99, recurring: { interval: 'month' }, firstDays: 7 },
+  week99: { label: 'Cherry first week', fullCents: 1349, introCents: 99, recurring: { interval: 'month' }, firstDays: 7 },
 };
 const stripe = () => new Stripe(keys.stripe.secretKey);
 
@@ -78,13 +80,14 @@ async function checkoutUrl(uid, plan, { extra = {}, embedded = false } = {}) {
     : await stripe().checkout.sessions.create({
       ...base,
       line_items: [recurring],
-      discounts: [{ coupon: await couponFor(plan) }],
+      // Lo sconto del primo periodo solo dove c'è (il settimanale): mensile e annuale sono a prezzo pieno da subito.
+      ...(p.introCents < p.fullCents ? { discounts: [{ coupon: await couponFor(plan) }] } : {}),
       subscription_data: { metadata: { ...extra, ...meta } },
     });
   return { url: session.url, clientSecret: session.client_secret || null, cents: p.introCents, currency: CURRENCY, label: p.label };
 }
 
 /** I prezzi, per la pagina prezzi del sito (pubblici). */
-const publicPlans = () => ['week', 'month', 'quarter'].map((id) => ({ id, introCents: PLANS[id].introCents, fullCents: PLANS[id].fullCents, currency: CURRENCY }));
+const publicPlans = () => ['week', 'month', 'year'].map((id) => ({ id, introCents: PLANS[id].introCents, fullCents: PLANS[id].fullCents, currency: CURRENCY }));
 
 module.exports = { checkoutUrl, publicPlans, PLANS, IDS: Object.keys(PLANS) };
