@@ -5,6 +5,7 @@ import '../../styles/flow-v5.css';
 import '../../styles/phone.css';
 import { Icon } from '../../components/Icon';
 import { CookMode } from '../../components/CookMode';
+import { Reviews } from '../../components/Reviews';
 import { mergeIntoList, section } from '../../lib/kitchen';
 import { preload } from '../../lib/img';
 import picks from '../../lib/onboarding-picks.json';
@@ -29,7 +30,7 @@ import type { Recipe } from '../../lib/types';
 //            titolo con le risposte (E5), niente email (E6), niente timer (F), downsell se chiudi (E3: Rise).
 //            Prezzi: quelli della prima demo, approvati da Jacopo il 4 dic.
 
-const ALL = ['welcome', 'platform', 'cooked', 'identity', 'level', 'a1', 'a2', 'obA', 'b1', 'b2', 'obB', 'c1', 'c2', 'obC', 'loop', 'list', 'book', 'build', 'plan', 'turn', 'pay'] as const;
+const ALL = ['welcome', 'platform', 'cooked', 'identity', 'level', 'a1', 'a2', 'obA', 'b1', 'b2', 'obB', 'c1', 'c2', 'obC', 'loop', 'list', 'book', 'build', 'plan', 'reviews', 'turn', 'pay'] as const;
 type Step = typeof ALL[number];
 const DARK: Step[] = ['obA', 'obB', 'obC', 'plan'];
 const DEMOS: Step[] = ['loop', 'list', 'book'];
@@ -119,7 +120,7 @@ export function OnboardingV5() {
         )}
         {dIndex >= 0
           ? <div className="v5-steps">{['Step by step', 'Groceries', 'Cookbook'].map((t, i) => <span key={t} className={i === dIndex ? 'on' : i < dIndex ? 'done' : ''}>{i < dIndex ? <Icon name="check" size={11} stroke={3.4} /> : i + 1} {t}</span>)}</div>
-          : name !== 'welcome' && name !== 'pay' && name !== 'turn' && <div className="v5-prog"><i style={{ width: `${Math.round((100 * step) / (ALL.length - 2))}%` }} /></div>}
+          : name !== 'welcome' && name !== 'pay' && name !== 'turn' && name !== 'reviews' && <div className="v5-prog"><i style={{ width: `${Math.round((100 * step) / (ALL.length - 2))}%` }} /></div>}
       </header>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -149,6 +150,7 @@ export function OnboardingV5() {
           {name === 'book' && <Book onNext={next} />}
           {name === 'build' && <Build onAnswer={(k, v) => setA((x) => ({ ...x, [k]: v }))} onDone={() => go('plan')} />}
           {name === 'plan' && <Plan a={a} saved={saved} onNext={next} />}
+          {name === 'reviews' && <Loved onNext={next} />}
           {name === 'turn' && <Turn onNext={() => { buzz(10); next(); }} />}
           {name === 'pay' && <Pay a={a} />}
         </motion.main>
@@ -405,6 +407,18 @@ function Plan({ a, saved, onNext }: { a: Answers; saved: { label: string; phrase
   );
 }
 
+// ---------- le recensioni vere dei primi tester, che scorrono (componente del sito) ----------
+function Loved({ onNext }: { onNext: () => void }) {
+  return (
+    <div className="v5-loved">
+      <Fade><p className="v4-rating v5-loved__stars"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span><b>4.7</b></p></Fade>
+      <Fade delay={0.08}><h1 className="v4-h2 v5-h2">Join our family of <span className="v4-magic">happy home chefs</span></h1></Fade>
+      <Fade delay={0.2} className="v5-loved__rows"><Reviews /></Fade>
+      <div className="v4-cta"><button className="v4-btn" onClick={() => { buzz(10); onNext(); }}>Continue</button></div>
+    </div>
+  );
+}
+
 // ---------- tocca a te (v4) ----------
 function Turn({ onNext }: { onNext: () => void }) {
   return (
@@ -432,7 +446,7 @@ function Pay({ a }: { a: Answers }) {
   return (
     <div className="v5-pay">
       <button className="v5-pay__x" onClick={() => setSheet('down')} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
-      <p className="v4-eyebrow v5-center">Your plan is ready</p>
+      <p className="v4-rating v5-pay__rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span><br />Join our family of happy home chefs</p>
       <h1 className="v4-h2 v5-h2">Cook every recipe <span className="v4-magic">you saved</span></h1>
       <ul className="v5-pay__lines">{lines.map((l) => <li key={l}><span><Icon name="check" size={12} stroke={3.4} /></span>{l}</li>)}</ul>
       {PLANS.map((p) => (
@@ -443,7 +457,6 @@ function Pay({ a }: { a: Answers }) {
       <p className="v5-pay__terms">{sel.sub}. Renews automatically until you cancel. Cancel anytime.</p>
       <button className="v4-btn v5-apple" onClick={() => setSheet('note')}><AppleLogo /> Pay</button>
       <button className="v5-skip" onClick={() => setSheet('note')}>Other ways to pay</button>
-      <p className="v4-rating v5-pay__rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span><br />Join our family of happy home chefs</p>
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       <AnimatePresence>
         {sheet && (

@@ -295,3 +295,29 @@
 .v5-shot .phone, .v5--loop .v5-shot .phone { --w: min(64vw, calc(100cqh * 402 / 874)); }
 .v5-demo .v4-cta--sticky { position: static; margin: 0; padding: 14px 0 0; background: none; }
 .v5-demo .v4-cta--two { gap: 2px; }
+
+/* ===== v6.6 (5 dic): recensioni prima del paywall, stelle in cima al paywall ===== */
+.v5-loved { flex: 1; display: flex; flex-direction: column; text-align: center; }
+.v5-loved__stars { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 26px 0 0; }
+.v5-loved__stars .v4-rating__stars { font-size: 30px; letter-spacing: 4px; }
+.v5-loved__stars b { font: 700 30px/1 var(--sans); letter-spacing: -.03em; }
+.v5-loved .v5-h2 { margin-top: 14px; max-width: 15ch; }
+.v5-loved__rows { margin: 30px -22px 0; }
+.v5-pay { padding-top: 0; }
+.v5-pay__rating { margin: -30px 0 0; text-align: center; }
+.v5-pay .v5-h2 { margin-top: 14px; font-size: 28px; }
+.v5-pay__lines { margin: 12px auto 4px; gap: 6px; }
+.v5-planrow { padding: 12px 14px; margin-top: 8px; }
+.v5-pay__terms { margin: 10px 4px 12px; }
+.v5.v5--reviews { height: 100dvh; min-height: 0; overflow: hidden; }
+.v5--reviews .v4-body { min-height: 0; }
+.v5-loved { min-height: 0; }
+.v5-loved__stars { margin-top: 8px; }
+.v5-loved__rows { flex: 1; min-height: 0; margin-top: 18px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.v5-loved .rv { gap: 10px; padding: 4px 0 8px; }
+.v5-loved .rv__card { width: 236px; padding: 14px 14px 12px; gap: 8px; border-radius: 18px; background: #fff; text-align: left; }
+.v5-loved .rv__card p { font-size: 13.5px; line-height: 1.38; }
+.v5-loved .rv__card footer { font-size: 12.5px; }
+.v5-loved .rv__stars svg { width: 14px; height: 14px; }
+.v5-loved .rv__track { gap: 10px; animation-duration: calc(var(--n) * 3.2s); }
+.v5-loved .v4-cta { padding-top: 12px; }
