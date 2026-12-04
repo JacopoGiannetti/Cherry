@@ -474,9 +474,10 @@ router.post('/checkout/intro', express.json(), async (req, res) => {
     const plan = intro.IDS.includes(body.plan) ? body.plan : null;
     if (!plan) return res.status(400).json({ error: 'bad_plan', message: 'Checkout is not available right now.' });
     const extra = { ...(/^[a-z0-9]{10,40}$/.test(String(body.fid || '')) ? { fid: body.fid } : {}), ...metaCapi.checkoutMetadata(body.meta, req) };
-    const r = await intro.checkoutUrl(req.uid, plan, { extra });
-    if (!r.url) return res.status(410).json({ error: 'intro_off', message: 'Checkout is not available right now.' });
-    res.json({ url: r.url });
+    const embedded = ['embedded', 'embedded_page'].includes(body.embedded) ? body.embedded : false;
+    const r = await intro.checkoutUrl(req.uid, plan, { extra, embedded });
+    if (!r.url && !r.clientSecret) return res.status(410).json({ error: 'intro_off', message: 'Checkout is not available right now.' });
+    res.json(embedded ? { clientSecret: r.clientSecret } : { url: r.url });
     if (body.meta?.eventId && r.cents) {
       auth().getUser(req.uid).then((fb) => metaCapi.sendInitiateCheckout({ meta: body.meta, req, uid: req.uid, email: fb?.email, eventId: body.meta.eventId, value: r.cents / 100, currency: r.currency, plan })).catch(() => {});
     }

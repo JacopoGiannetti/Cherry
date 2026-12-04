@@ -49,7 +49,7 @@ async function customerOf(uid, ref, user) {
   return c.id;
 }
 
-async function checkoutUrl(uid, plan, { extra = {} } = {}) {
+async function checkoutUrl(uid, plan, { extra = {}, embedded = false } = {}) {
   const p = PLANS[plan];
   if (!p) return { url: null };
   const ref = db().doc(`users/${uid}`);
@@ -62,8 +62,10 @@ async function checkoutUrl(uid, plan, { extra = {} } = {}) {
     customer: await customerOf(uid, ref, user),
     client_reference_id: uid,
     metadata: { ...extra, ...meta },
-    success_url: `${keys.web.appUrl}/app/welcome?session={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${keys.web.appUrl}/app/join?canceled=1`,
+    // In pagina (prova del 4 dic 2026): il modulo di Stripe montato dentro il paywall, senza cambiare sito.
+    ...(embedded
+      ? { ui_mode: embedded, return_url: `${keys.web.appUrl}/app/welcome?session={CHECKOUT_SESSION_ID}` }
+      : { success_url: `${keys.web.appUrl}/app/welcome?session={CHECKOUT_SESSION_ID}`, cancel_url: `${keys.web.appUrl}/app/join?canceled=1` }),
   };
   const recurring = { quantity: 1, price_data: { currency: CURRENCY, product, unit_amount: p.fullCents, recurring: p.recurring } };
   const session = p.firstDays
@@ -79,7 +81,7 @@ async function checkoutUrl(uid, plan, { extra = {} } = {}) {
       discounts: [{ coupon: await couponFor(plan) }],
       subscription_data: { metadata: { ...extra, ...meta } },
     });
-  return { url: session.url, cents: p.introCents, currency: CURRENCY, label: p.label };
+  return { url: session.url, clientSecret: session.client_secret || null, cents: p.introCents, currency: CURRENCY, label: p.label };
 }
 
 /** I prezzi, per la pagina prezzi del sito (pubblici). */
