@@ -87,7 +87,7 @@ export function AppTour() {
                   <>
                     <h1 className="display shout tour__hero">Tonight, cook the one <em>you saved.</em></h1>
                     <p className="tour__lead">Cherry turns a recipe video into a cook mode: every step, right in front of you, while you cook.</p>
-                    <a href={START} className="btn btn--cherry btn--xl tour__go">Start the 1-minute quiz <Icon name="next" stroke={2.6} /></a>
+                    <a href={START} className="btn btn--cherry btn--xl tour__go">Get started <Icon name="next" stroke={2.6} /></a>
                     <small className="tour__note">Cancel anytime.</small>
                   </>
                 ) : (
@@ -95,7 +95,7 @@ export function AppTour() {
                     <p className="tour__kicker"><b>{String(step).padStart(2, '0')}</b>{chapter.kicker}</p>
                     <h2 className="display tour__title">{chapter.title}</h2>
                     <p className="tour__body">{chapter.body}</p>
-                    {step === STEPS - 1 && <a href={START} className="btn btn--xl tour__end">Start the 1-minute quiz <Icon name="next" stroke={2.6} /></a>}
+                    {step === STEPS - 1 && <a href={START} className="btn btn--xl tour__end">Get started <Icon name="next" stroke={2.6} /></a>}
                   </>
                 )}
               </motion.div>

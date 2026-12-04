@@ -15,7 +15,7 @@ export const APP = '/app/';
 export function Go({ light = false }: { light?: boolean }) {
   return (
     <div className={`lgo ${light ? 'lgo--light' : ''}`}>
-      <a href={START} className="btn btn--cherry btn--xl">Start the 1-minute quiz <Icon name="next" stroke={2.6} /></a>
+      <a href={START} className="btn btn--cherry btn--xl">Get started <Icon name="next" stroke={2.6} /></a>
       <span>Cancel anytime.</span>
     </div>
   );
@@ -274,7 +274,7 @@ export function Pricing() {
             <b>{p.name}</b>
             <div className="price__amount num">{p.first}<small>{p.period}</small></div>
             <p>{p.then} Cancel anytime.</p>
-            <a href={START} className={`btn ${p.best ? 'btn--cherry' : 'btn--ghost'} btn--block`}>Start the 1-minute quiz</a>
+            <a href={START} className={`btn ${p.best ? 'btn--cherry' : 'btn--ghost'} btn--block`}>Get started</a>
           </Reveal>
         ))}
       </div>
@@ -323,7 +323,7 @@ export function Closer({ top = false }: { top?: boolean }) {
       {top
         ? <h1 className="display shout closer__title">Tonight, cook the one <em>you saved.</em></h1>
         : <h2 className="display shout closer__title">Tonight, cook the one <em>you saved.</em></h2>}
-      <a href={START} className="btn btn--cherry btn--xl">Start the 1-minute quiz <Icon name="next" stroke={2.6} /></a>
+      <a href={START} className="btn btn--cherry btn--xl">Get started <Icon name="next" stroke={2.6} /></a>
     </>
   );
   return (
@@ -358,7 +358,7 @@ export function StickyCta() {
     <AnimatePresence>
       {show && (
         <motion.a href={START} className="sticky-cta btn btn--cherry" initial={{ y: 90, x: '-50%' }} animate={{ y: 0, x: '-50%' }} exit={{ y: 90, x: '-50%' }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}>
-          Start the 1-minute quiz <Icon name="next" stroke={2.6} />
+          Get started <Icon name="next" stroke={2.6} />
         </motion.a>
       )}
     </AnimatePresence>
