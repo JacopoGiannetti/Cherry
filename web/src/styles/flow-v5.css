@@ -201,3 +201,50 @@
 .v5-stats .on b, .v5-stats .on small { color: #fff; }
 .v5-list { margin-top: 20px; }
 .v5-more { margin: 2px 0 0; text-align: center; font: 600 13px/1 var(--sans); color: var(--mute); }
+
+/* ===== v6.2 (correzioni di Jacopo, 5 dic) ===== */
+.v5-pre { position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.v5-stackimg { display: block; width: 280px; height: 200px; margin: 0 auto 6px; }
+
+/* slide scure: un'immagine, il nome enorme, una riga */
+.v5-ob { padding-top: 18px; justify-content: flex-start; }
+.v5-art { position: relative; width: 230px; height: 230px; margin: 14px auto 26px; }
+.v5-art--rewind img { position: absolute; inset: 0 34px; width: 162px; height: 230px; object-fit: cover; border-radius: 26px; border: 3px solid rgba(255, 255, 255, .9); transform: rotate(-4deg); filter: brightness(.7); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .7); }
+.v5-art__rw { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 999px; display: grid; place-items: center; color: #fff; background: var(--magic); box-shadow: 0 0 0 10px rgba(232, 51, 74, .25), 0 16px 34px -8px rgba(232, 51, 74, .8); }
+.v5-art__bar { position: absolute; left: 50px; right: 50px; bottom: 22px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .3); transform: rotate(-4deg); overflow: hidden; }
+.v5-art__bar b { display: block; height: 100%; border-radius: inherit; background: #fff; }
+.v5-scrap { position: absolute; width: 124px; padding: 14px 14px 16px; border-radius: 18px; background: #fff; color: var(--ink, #140C0D); text-align: left; box-shadow: 0 26px 50px -18px rgba(0, 0, 0, .7); }
+.v5-scrap em { display: block; font-size: 26px; font-style: normal; line-height: 1; }
+.v5-scrap b { display: block; margin: 8px 0 8px; font: 700 14px/1 var(--sans); color: #140C0D; }
+.v5-scrap i { display: block; height: 6px; margin-top: 6px; border-radius: 99px; background: #EEE6E7; }
+.v5-scrap i:last-child { width: 60%; }
+.v5-scrap--1 { left: -22px; top: 6px; transform: rotate(-9deg); }
+.v5-scrap--2 { right: -22px; top: 30px; transform: rotate(8deg); background: #FFF3C4; }
+.v5-scrap--2 i { background: rgba(20, 12, 13, .12); }
+.v5-scrap--3 { left: 46px; bottom: -4px; transform: rotate(-2deg); z-index: 2; }
+.v5-art--forget { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 250px; height: auto; }
+.v5-art--forget img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; filter: grayscale(.85) brightness(.55); }
+.v5-art--forget img:nth-of-type(2) { filter: none; box-shadow: 0 0 0 3px #fff, 0 16px 30px -10px rgba(0, 0, 0, .7); }
+.v5-art__saved { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--magic); color: #fff; font: 700 13px/1 var(--sans); box-shadow: 0 12px 24px -8px rgba(232, 51, 74, .8); }
+.v5-ob__name { font-size: 50px; line-height: 1; letter-spacing: -.03em; }
+.v5-ob__line { margin: 16px auto 0; max-width: 20ch; font: 700 21px/1.25 var(--sans); letter-spacing: -.02em; color: #fff; text-wrap: balance; }
+.v5-ob__pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
+.v5-ob__pills span { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; font: 600 13px/1 var(--sans); color: #FFD9A0; background: rgba(245, 165, 36, .14); border: 1px solid rgba(245, 165, 36, .38); }
+
+/* lista e ricettario: la schermata vera dell'app in un iPhone che sale dal basso */
+.v5-shot { flex: 1; min-height: 300px; margin: 22px -22px 0; display: flex; justify-content: center; overflow: hidden; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.v5-shot .phone { --w: 236px; }
+.v5-shot .phone__screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.v5-demo .v4-cta--sticky { margin-top: -70px; }
+
+/* il tuo piano: chip con le risposte, tre righe grandi */
+.v5-plan { padding-top: 14px; min-height: 0; }
+.v5-plan__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.v5-plan__chips span { padding: 8px 12px; border-radius: 999px; font: 600 13px/1 var(--sans); color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); }
+.v5-plan__rows { width: 100%; display: grid; gap: 10px; margin-top: 22px; }
+.v5-plan__row { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 20px; text-align: left; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12); }
+.v5-plan__row > span { width: 50px; height: 50px; flex: none; border-radius: 15px; display: grid; place-items: center; color: #fff; background: var(--magic); box-shadow: 0 12px 24px -10px rgba(232, 51, 74, .8); }
+.v5-plan__row p { margin: 0; }
+.v5-plan__row s { display: block; font: 500 13px/1.2 var(--sans); color: rgba(255, 255, 255, .5); text-decoration-color: rgba(245, 165, 36, .8); }
+.v5-plan__row b { display: block; margin-top: 4px; font: 700 19px/1.15 var(--sans); letter-spacing: -.02em; color: #fff; }
+.v5-plan .v4-cta { width: 100%; padding-top: 18px; }

@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import '../../styles/flow-v4.css';
 import '../../styles/flow-v5.css';
+import '../../styles/phone.css';
 import { Icon } from '../../components/Icon';
 import { CookMode } from '../../components/CookMode';
-import { Aisles, setChecked } from '../../components/Groceries';
-import { mergeIntoList, minutes, section } from '../../lib/kitchen';
+import { mergeIntoList, section } from '../../lib/kitchen';
 import { preload } from '../../lib/img';
 import picks from '../../lib/onboarding-picks.json';
-import type { GroceryList, Recipe } from '../../lib/types';
+import type { Recipe } from '../../lib/types';
 
 // Onboarding v6 (PROTOTIPO, 4 dic 2026 sera) su /app/start-v5: nessuna ad ci porta, niente Pixel, niente percorso,
 // pagamento NON collegato. Ogni schermata ha una fonte: Jacopo, oppure uno dei 9 funnel visti dal vivo
@@ -27,9 +27,9 @@ import type { GroceryList, Recipe } from '../../lib/types';
 //            titolo con le risposte (E5), niente email (E6), niente timer (F), downsell se chiudi (E3: Rise).
 //            Prezzi: quelli della prima demo, approvati da Jacopo il 4 dic.
 
-const ALL = ['welcome', 'platform', 'cooked', 'identity', 'level', 's2', 's3', 'ob1', 's4', 's5', 's6', 'ob2', 'loop', 'list', 'book', 'build', 'plan', 'turn', 'pay'] as const;
+const ALL = ['welcome', 'platform', 'cooked', 'identity', 'level', 'a1', 'a2', 'obA', 'b1', 'b2', 'obB', 'c1', 'c2', 'obC', 'loop', 'list', 'book', 'build', 'plan', 'turn', 'pay'] as const;
 type Step = typeof ALL[number];
-const DARK: Step[] = ['ob1', 'ob2', 'plan'];
+const DARK: Step[] = ['obA', 'obB', 'obC', 'plan'];
 const DEMOS: Step[] = ['loop', 'list', 'book'];
 const EASE = [0.2, 0.8, 0.2, 1] as const;
 const buzz = (ms = 6) => navigator.vibrate?.(ms);
@@ -40,15 +40,22 @@ const DEMO: Recipe[] = ['Crispy Butter Chicken Tacos', 'Gnocchi alla Sorrentina'
   .map((t) => PICKS.find((r) => r.title === t)).filter(Boolean) as Recipe[];
 // Quante ne ha salvate: si ripete la sua risposta, mai un numero inventato.
 const SAVED: Record<string, { label: string; phrase: string }> = { few: { label: 'Under 20', phrase: 'a few' }, lot: { label: '20 to 100', phrase: 'dozens of' }, tons: { label: '100+', phrase: 'more than 100' } };
-const FRAMES = (r: Recipe) => (r.segments || []).slice(0, 4).map((g) => (((r as any).stepFrames || []).find((f: any) => f.step === (g.steps || [])[0] && f.frames?.[0])?.frames[0].url as string | undefined) || r.imageUrl || undefined);
 
+
+// Tre problemi, ognuno con la sua soluzione (Jacopo, 4 dic notte):
+//  A. seguire il video mentre cucini (pausa, rewind, saltare alla descrizione) → step by step sul video
+//  B. gli ingredienti sparsi → la lista della spesa
+//  C. salvate e dimenticate → il ricettario
 const STATEMENTS: Record<string, { group: string; text: string; said: string }> = {
-  s2: { group: 'My saved recipes', text: "I've scrolled my Saved folder for one recipe and given up", said: 'Recipes lost in Saved' },
-  s3: { group: 'My saved recipes', text: 'When I cook from a video, I keep pausing and rewinding', said: 'Pausing and rewinding the video' },
-  s4: { group: 'My groceries', text: 'I screenshot the ingredients or copy them into Notes', said: 'Ingredients in screenshots and notes' },
-  s5: { group: 'My groceries', text: "I get home from the store and something's missing", said: 'Something always missing' },
-  s6: { group: 'My groceries', text: 'I shop for one recipe at a time', said: 'One recipe, one trip' },
+  a1: { group: 'Cooking from a video', text: 'When I cook from a video, I keep pausing and rewinding', said: 'Pausing and rewinding' },
+  a2: { group: 'Cooking from a video', text: 'I jump between the video and the caption to find the amounts', said: 'Jumping to the caption' },
+  b1: { group: 'My groceries', text: 'I screenshot the ingredients or copy them into Notes', said: 'Screenshots and notes' },
+  b2: { group: 'My groceries', text: "I get home from the store and something's missing", said: 'Something always missing' },
+  c1: { group: 'My saved recipes', text: "I've scrolled my Saved folder for one recipe and given up", said: 'Lost in Saved' },
+  c2: { group: 'My saved recipes', text: "I forget what I've saved", said: 'Saved, then forgotten' },
 };
+const V5 = '/assets/v5/';
+const PRELOAD = ['stack.webp', 'f0.jpg', 'f1.jpg', 'f2.jpg', 'f3.jpg', 't0.jpg', 't1.jpg', 't2.jpg', 't3.jpg', 't4.jpg', 't5.jpg', 'shot-groceries.jpg', 'shot-cookbook.jpg'].map((f) => V5 + f);
 const LEVEL: Record<string, string> = { beginner: 'As a beginner', basics: 'Knowing the basics', confident: 'As a confident cook', chef: 'Even as the chef of the house' };
 
 type Answers = { count?: string; platform?: string; cooked?: string; level?: string; yes: Record<string, boolean>; others?: boolean; oneTrip?: boolean };
@@ -82,8 +89,9 @@ export function OnboardingV5() {
   const say = (k: string, v: boolean) => { buzz(); setA((x) => ({ ...x, yes: { ...x.yes, [k]: v } })); setTimeout(next, 220); };
   const saved = SAVED[a.count || 'lot'];
 
-  // Tutto ciò che si vedrà dopo si scarica subito: la pila della slide d'identità, le demo, i fotogrammi degli step.
-  useEffect(() => { preload([...PICKS.slice(0, 5).map((p) => p.imageUrl), ...DEMO.map((p) => p.imageUrl), ...FRAMES(DEMO[0]), ...PICKS.map((p) => p.imageUrl)]); }, []);
+  // Le immagini delle slide sono file piccoli del sito (public/assets/v5), montati nascosti dalla prima schermata:
+  // quando arrivi alla slide sono già scaricati e decodificati.
+  useEffect(() => { preload(PRELOAD); }, []);
   useEffect(() => {
     const color = cooking ? '#1B1313' : dark ? '#160C0E' : '#FFFFFF';
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -91,8 +99,10 @@ export function OnboardingV5() {
     meta?.setAttribute('content', color);
     document.body.style.background = color;
     document.documentElement.style.background = color;
-    return () => { meta?.setAttribute('content', before); document.body.style.background = ''; document.documentElement.style.background = ''; };
-  }, [dark, cooking]);
+    // Safari su iOS 26 ricolora la zona sotto la sua barra solo quando la pagina scorre: un pixel giù e su.
+    const nudge = requestAnimationFrame(() => { const y = window.scrollY; window.scrollTo(0, y + 1); requestAnimationFrame(() => window.scrollTo(0, y)); });
+    return () => { cancelAnimationFrame(nudge); meta?.setAttribute('content', before); document.body.style.background = ''; document.documentElement.style.background = ''; };
+  }, [dark, cooking, name]);
 
   const dIndex = DEMOS.indexOf(name);
   const st = STATEMENTS[name];
@@ -125,17 +135,10 @@ export function OnboardingV5() {
             <Question title="How do you cook?" sub="So your plan matches your level." value={a.level} onPick={answer('level')}
               options={[['beginner', '🥚', 'Total beginner', 'Toast counts, right?'], ['basics', '🍝', 'I know the basics', 'Pasta, eggs, a stir-fry'], ['confident', '🍳', 'Confident cook', 'I follow most recipes fine'], ['chef', '👩‍🍳', 'Basically a chef', 'I just need the recipe']]} />
           )}
-          {st && <Statement key={name} group={st.group} n={name === 's2' || name === 's4' ? 1 : name === 's3' || name === 's5' ? 2 : 3} of={name === 's2' || name === 's3' ? 2 : 3} lead={name === 's2' && a.level ? `${LEVEL[a.level]}, does this sound like you?` : 'Does this sound like you?'} text={st.text} value={a.yes[name]} onSay={(v) => say(name, v)} />}
-          {name === 'ob1' && (
-            <Obstacle name="Save-and-Forget" said={['s2', 's3'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)}
-              what="Save-and-forget is when a recipe gets saved in the moment and never reaches the stove."
-              why="It isn't motivation. A Saved folder is built for watching, not for cooking." onNext={next} />
-          )}
-          {name === 'ob2' && (
-            <Obstacle name="The Scattered List" said={['s4', 's5', 's6'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)}
-              what="The scattered list is when your ingredients live in captions, screenshots and your memory."
-              why="Shop from three places and something always stays on the shelf." onNext={next} />
-          )}
+          {st && <Statement key={name} group={st.group} n={name.endsWith('1') ? 1 : 2} of={2} lead={name === 'a1' && a.level ? `${LEVEL[a.level]}, does this sound like you?` : 'Does this sound like you?'} text={st.text} value={a.yes[name]} onSay={(v) => say(name, v)} />}
+          {name === 'obA' && <Obstacle kind="rewind" name="The Rewind Loop" line="Pause. Rewind. Check the caption. Repeat." said={['a1', 'a2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
+          {name === 'obB' && <Obstacle kind="scatter" name="The Scattered List" line="Your ingredients live in three places." said={['b1', 'b2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
+          {name === 'obC' && <Obstacle kind="forget" name="Save-and-Forget" line="Saved in the moment. Never cooked." said={['c1', 'c2'].filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said)} onNext={next} />}
           {name === 'loop' && !cooking && <Loop recipe={DEMO[0]} onTry={() => { buzz(10); setCooking(true); }} onNext={next} />}
           {name === 'list' && <ListDemo onNext={next} />}
           {name === 'book' && <Book onNext={next} />}
@@ -146,6 +149,7 @@ export function OnboardingV5() {
         </motion.main>
       </AnimatePresence>
 
+      <div className="v5-pre" aria-hidden="true">{PRELOAD.map((u) => <img key={u} src={u} alt="" decoding="sync" />)}</div>
       {cooking && <CookMode recipe={DEMO[0]} bare onClose={() => setCooking(false)} onDone={() => { setCooking(false); go('list'); }} />}
     </div>
   );
@@ -212,9 +216,7 @@ function Identity({ saved, onNext }: { saved: { label: string; phrase: string };
     <TapAnywhere onNext={onNext} after={1.4}>
       <div className="v4-story v4-story--light">
         <Fade><p className="v4-eyebrow">{saved.label} saved recipes say one thing</p></Fade>
-        <Fade delay={0.1} className="v5-stack" y={20}>
-          {PICKS.slice(0, 5).map((r, i) => <img key={r.id} src={r.imageUrl || undefined} alt="" style={{ ['--i' as any]: i }} />)}
-        </Fade>
+        <Fade delay={0.1} y={20}><img className="v5-stackimg" src={V5 + 'stack.webp'} width={280} height={200} alt="" /></Fade>
         <Fade delay={0.3}><h1 className="v4-serif">You love <span className="v4-magic">good food.</span></h1></Fade>
         <Fade delay={0.5}><p className="v4-serif-sub">If you had cooked them all, you'd have learned a lot. And your friends would call you <b className="v5-ink">the chef</b>.</p></Fade>
       </div>
@@ -239,25 +241,33 @@ function Statement({ group, n, of, lead, text, value, onSay }: { group: string; 
   );
 }
 
-// ---------- SCURO: il nome dell'ostacolo (Rise "SLEEP OBSTACLE") ----------
-function Obstacle({ name, said, what, why, onNext }: { name: string; said: string[]; what: string; why: string; onNext: () => void }) {
+// ---------- SCURO: il nome dell'ostacolo (Rise "SLEEP OBSTACLE"): un'immagine, il nome grande, una riga ----------
+function Obstacle({ kind, name, line, said, onNext }: { kind: 'rewind' | 'scatter' | 'forget'; name: string; line: string; said: string[]; onNext: () => void }) {
   return (
-    <TapAnywhere onNext={onNext} after={2}>
+    <TapAnywhere onNext={onNext} after={1.6}>
       <div className="v4-story v5-ob">
         <Fade><p className="v4-eyebrow v4-eyebrow--dim">Cooking obstacle</p></Fade>
-        <Fade delay={0.1}><h1 className="v4-serif v5-ob__name"><span className="v4-magic">{name}</span></h1></Fade>
-        <Fade delay={0.35}><p className="v5-ob__what">{what}</p></Fade>
+        <motion.div className={`v5-art v5-art--${kind}`} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1, duration: 0.6, ease: EASE }}>
+          {kind === 'rewind' && (<>
+            <img src={V5 + 'f2.jpg'} alt="" />
+            <motion.span className="v5-art__rw" animate={{ rotate: -360 }} transition={{ repeat: Infinity, duration: 2.4, ease: 'linear' }}><Icon name="refresh" size={34} stroke={2.6} /></motion.span>
+            <i className="v5-art__bar"><motion.b animate={{ width: ['62%', '30%', '62%'] }} transition={{ repeat: Infinity, duration: 2.4, ease: 'easeInOut' }} /></i>
+          </>)}
+          {kind === 'scatter' && (<>
+            <span className="v5-scrap v5-scrap--1"><em>📸</em><b>Screenshot</b><i /><i /><i /></span>
+            <span className="v5-scrap v5-scrap--2"><em>📝</em><b>Notes</b><i /><i /><i /></span>
+            <span className="v5-scrap v5-scrap--3"><em>💬</em><b>Caption</b><i /><i /><i /></span>
+          </>)}
+          {kind === 'forget' && (<>
+            {[0, 1, 2, 3, 4, 5].map((i) => <img key={i} src={`${V5}t${i}.jpg`} alt="" />)}
+            <span className="v5-art__saved"><Icon name="flag" size={15} /> Saved</span>
+          </>)}
+        </motion.div>
+        <Fade delay={0.35}><h1 className="v4-serif v5-ob__name"><span className="v4-magic">{name}</span></h1></Fade>
+        <Fade delay={0.55}><p className="v5-ob__line">{line}</p></Fade>
         {said.length > 0 && (
-          <Fade delay={0.6} className="v4-glass v5-ob__said">
-            <p className="v4-glass__label">You said</p>
-            {said.map((s, i) => (
-              <motion.div key={s} className="v4-rig__row v4-rig__row--theirs" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75 + i * 0.14 }}>
-                <span><Icon name="check" size={15} stroke={3} /></span>{s}
-              </motion.div>
-            ))}
-          </Fade>
+          <Fade delay={0.8} className="v5-ob__pills">{said.map((x) => <span key={x}><Icon name="check" size={12} stroke={3.4} />{x}</span>)}</Fade>
         )}
-        <Fade delay={1.3} className="v4-story__footwrap"><p className="v4-story__foot">{why}</p></Fade>
       </div>
     </TapAnywhere>
   );
@@ -268,12 +278,12 @@ function Loop({ recipe: r, onTry, onNext }: { recipe: Recipe; onTry: () => void;
   const segs = (r.segments || []).slice(0, 4);
   const [on, setOn] = useState(0);
   useEffect(() => { const t = setInterval(() => setOn((x) => (x + 1) % Math.max(1, segs.length)), 2400); return () => clearInterval(t); }, [segs.length]);
-  const frames = FRAMES(r);
+  const frames = [0, 1, 2, 3].map((i) => `${V5}f${i}.jpg`);
   return (
     <div className="v5-demo">
-      <Fade><p className="v4-eyebrow v5-center">The fix for save-and-forget</p></Fade>
+      <Fade><p className="v4-eyebrow v5-center">The fix for the rewind loop</p></Fade>
       <Fade delay={0.05}><h1 className="v4-h2 v5-h2">The video waits <span className="v4-magic">for you.</span></h1></Fade>
-      <Fade delay={0.1}><p className="v4-lead">Every step of a saved video becomes a card. Its clip loops until you tap next. No pausing, no rewinding.</p></Fade>
+      <Fade delay={0.1}><p className="v4-lead">Every step becomes a card with its amounts. Its clip loops until you tap next. No pausing, no rewinding.</p></Fade>
       <Fade delay={0.18} className="v5-loopcard v4-card">
         <div className="v5-loopcard__video">
           {frames.map((u, i) => <img key={i} src={u} alt="" className={i === on ? 'on' : ''} />)}
@@ -292,64 +302,43 @@ function Loop({ recipe: r, onTry, onNext }: { recipe: Recipe; onTry: () => void;
   );
 }
 
-// ---------- DEMO 2: la lista della spesa vera (un assaggio: 3 corsie, 3 righe l'una) ----------
+// ---------- DEMO 2: la lista della spesa (i numeri delle 3 ricette d'esempio + la schermata vera dell'app) ----------
 function ListDemo({ onNext }: { onNext: () => void }) {
   const full = useMemo(() => mergeIntoList(null, DEMO), []);
   const aisles = useMemo(() => new Set(full.items.map((i) => section(i.section).label)).size, [full]);
-  const [list, setList] = useState<GroceryList>(() => {
-    const by = new Map<string, { order: number; items: typeof full.items }>();
-    for (const it of full.items) { const sc = section(it.section); const g = by.get(sc.label) || { order: sc.order, items: [] }; g.items.push(it); by.set(sc.label, g); }
-    const top = [...by.values()].sort((x, y) => x.order - y.order).slice(0, 3);
-    return { ...full, items: top.flatMap((g) => [...g.items].sort((x, y) => (x.name.length + x.quantity.length) - (y.name.length + y.quantity.length)).slice(0, 3)) };
-  });
   return (
     <div className="v5-demo">
       <Fade><p className="v4-eyebrow v5-center">The fix for the scattered list</p></Fade>
       <Fade delay={0.05}><h1 className="v4-h2 v5-h2">3 videos. <span className="v4-magic">One trip.</span></h1></Fade>
-      <Fade delay={0.1}><p className="v4-lead">Every ingredient with its amount, sorted by aisle. Tap to tick.</p></Fade>
+      <Fade delay={0.1}><p className="v4-lead">Every ingredient with its amount, sorted by aisle.</p></Fade>
       <Fade delay={0.15} className="v5-stats">
         <div><b>{DEMO.length}</b><small>recipes</small></div><div><b>{full.items.length}</b><small>ingredients</small></div><div><b>{aisles}</b><small>aisles</small></div><div className="on"><b>1</b><small>list</small></div>
       </Fade>
-      <Fade delay={0.2} className="v5-list">
-        <Aisles list={list} onToggle={(item) => setList(setChecked(item.id, !item.checked)(list))} />
-        <p className="v5-more">+ {full.items.length - list.items.length} more, in the same list</p>
-      </Fade>
+      <Shot src="shot-groceries.jpg" />
       <div className="v4-cta v4-cta--sticky"><button className="v4-btn" onClick={() => { buzz(10); onNext(); }}>Continue</button></div>
     </div>
   );
 }
 
 // ---------- DEMO 3: il ricettario ----------
-const SHELVES: { id: string; emoji: string; name: string; test: (r: Recipe) => boolean }[] = [
-  { id: 'all', emoji: '📚', name: 'All', test: () => true },
-  { id: 'quick', emoji: '⚡', name: 'Under 20 min', test: (r) => !!r.cookMinutes && r.cookMinutes <= 20 },
-  { id: 'pasta', emoji: '🍝', name: 'Pasta & noodles', test: (r) => /pasta|noodle|udon|gnocchi|ravioli|maniche|spaghetti/i.test(r.title) },
-  { id: 'chicken', emoji: '🍗', name: 'Chicken', test: (r) => /chicken/i.test(r.title) },
-  { id: 'festive', emoji: '🎄', name: 'Christmas', test: (r) => /christmas|holiday/i.test(r.title) },
-];
 function Book({ onNext }: { onNext: () => void }) {
-  const [shelf, setShelf] = useState('all');
-  const shown = PICKS.filter(SHELVES.find((s) => s.id === shelf)!.test);
   return (
     <div className="v5-demo">
-      <Fade><p className="v4-eyebrow v5-center">Nothing lost in Saved</p></Fade>
+      <Fade><p className="v4-eyebrow v5-center">The fix for save-and-forget</p></Fade>
       <Fade delay={0.05}><h1 className="v4-h2 v5-h2">Every video you save, <span className="v4-magic">in one place.</span></h1></Fade>
-      <Fade delay={0.1}><p className="v4-lead">Each recipe you add lands in your cookbook, ready to cook. Sort them your way, find one in a second.</p></Fade>
-      <Fade delay={0.15} className="v5-shelves">
-        {SHELVES.map((s) => <button key={s.id} className={`v5-shelf ${s.id === shelf ? 'on' : ''}`} onClick={() => { buzz(); setShelf(s.id); }}><span>{s.emoji}</span>{s.name}<em>{PICKS.filter(s.test).length}</em></button>)}
-      </Fade>
-      <motion.div layout className="v5-grid">
-        <AnimatePresence mode="popLayout">
-          {shown.map((r) => (
-            <motion.div key={r.id} layout initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.92 }} transition={{ duration: 0.25, ease: EASE }} className="v5-book">
-              <span className="v5-book__img">{r.imageUrl && <img src={r.imageUrl} alt="" />}<i><Icon name="play" size={9} fill="currentColor" stroke={0} />{r.segments?.length}</i></span>
-              <b>{r.title}</b><small>{[minutes(r.cookMinutes), r.cuisine].filter(Boolean).join(' · ')}</small>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </motion.div>
+      <Fade delay={0.1}><p className="v4-lead">Your own cookbook. Sorted your way, found in a second.</p></Fade>
+      <Shot src="shot-cookbook.jpg" />
       <div className="v4-cta v4-cta--sticky"><button className="v4-btn" onClick={() => { buzz(10); onNext(); }}>Build my plan</button></div>
     </div>
+  );
+}
+
+/** La schermata vera dell'app dentro un iPhone, che sale dal basso. */
+function Shot({ src }: { src: string }) {
+  return (
+    <motion.div className="v5-shot" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.7, ease: EASE }}>
+      <div className="phone"><div className="phone__screen"><img src={V5 + src} alt="" /></div></div>
+    </motion.div>
   );
 }
 
@@ -392,24 +381,27 @@ function Build({ onAnswer, onDone }: { onAnswer: (k: 'others' | 'oneTrip', v: bo
   );
 }
 
-// ---------- SCURO: il tuo piano (Reframe) ----------
+// ---------- SCURO: il tuo piano (Reframe): le sue risposte in alto, poi tre righe grandi prima → dopo ----------
 function Plan({ a, saved, onNext }: { a: Answers; saved: { label: string; phrase: string }; onNext: () => void }) {
-  const plat = a.platform === 'tiktok' ? 'TikTok' : a.platform === 'both' ? 'Instagram and TikTok' : 'Instagram';
-  const cooked = { none: 'cooked none of them', few: 'cooked one or two', some: 'cooked a handful', most: 'cooked most of them' }[a.cooked || 'few'];
-  const before = Object.keys(STATEMENTS).filter((k) => a.yes[k]).map((k) => STATEMENTS[k].said).slice(0, 3);
-  if (!before.length) before.push('Recipes waiting in Saved');
-  const after = ['Each step loops on the video until you tap next', a.oneTrip ? 'One grocery list for the whole week, by aisle' : 'One grocery list, sorted by aisle', ...(a.others ? ['One list shared live with who you cook for'] : ['Every recipe in one cookbook'])];
+  const plat = a.platform === 'tiktok' ? 'TikTok' : a.platform === 'both' ? 'Instagram + TikTok' : 'Instagram';
+  const level = { beginner: 'Beginner', basics: 'Knows the basics', confident: 'Confident cook', chef: 'Chef of the house' }[a.level || 'basics'];
+  const rows = [
+    { icon: 'refresh', was: 'Pause, rewind, repeat', now: 'Every step waits for you' },
+    { icon: 'cart', was: 'Screenshots and notes', now: a.others ? 'One list, shared live' : a.oneTrip ? 'One list for the week' : 'One list, by aisle' },
+    { icon: 'book', was: 'Lost in Saved', now: 'One cookbook, sorted' },
+  ];
   return (
     <div className="v4-story v5-plan">
       <Fade><p className="v4-eyebrow v4-eyebrow--dim">Your Cherry plan</p></Fade>
       <Fade delay={0.1}><h1 className="v4-serif">Your plan is <span className="v4-magic">ready.</span></h1></Fade>
-      <Fade delay={0.3}><p className="v5-plan__p">You've saved {saved.phrase} recipes on {plat} and {cooked}. {LEVEL[a.level || 'basics']}, you don't need more recipes. You need the ones you saved to be cookable{a.others ? ', for you and the people you cook for' : ''}.</p></Fade>
-      <div className="v4-rig">
-        <Fade delay={0.6}><p className="v4-rig__label v4-rig__label--theirs">Before</p></Fade>
-        {before.map((t, i) => <Fade key={t} delay={0.7 + 0.12 * i} y={6} className="v4-rig__row v4-rig__row--theirs"><span><Icon name="close" size={14} stroke={2.6} /></span>{t}</Fade>)}
-        <Fade delay={1.1} y={0} className="v4-vs"><i /><b>THEN</b><i /></Fade>
-        <Fade delay={1.25}><p className="v4-rig__label v4-rig__label--yours">With Cherry</p></Fade>
-        {after.map((t, i) => <Fade key={t} delay={1.35 + 0.12 * i} y={6} className="v4-rig__row v4-rig__row--yours"><span><Icon name="check" size={15} stroke={3} /></span>{t}</Fade>)}
+      <Fade delay={0.3} className="v5-plan__chips"><span>{saved.label} saved</span><span>{plat}</span><span>{level}</span></Fade>
+      <div className="v5-plan__rows">
+        {rows.map((r, i) => (
+          <motion.div key={r.now} className="v5-plan__row" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.18, duration: 0.45, ease: EASE }}>
+            <span><Icon name={r.icon} size={22} /></span>
+            <p><s>{r.was}</s><b>{r.now}</b></p>
+          </motion.div>
+        ))}
       </div>
       <div className="v4-cta"><button className="v4-btn" onClick={() => { buzz(10); onNext(); }}>Continue</button></div>
     </div>
