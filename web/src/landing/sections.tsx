@@ -260,7 +260,7 @@ export function More() {
 const PRICES = [
   { name: 'Weekly', first: '$2.99', period: 'first week', then: 'Then $7.99 a week.', best: false },
   { name: 'Monthly', first: '$13.49', period: 'a month', then: 'Billed every month.', best: false },
-  { name: 'Annual', first: '$59.99', period: 'a year', then: "That's $0.16 a day.", best: true },
+  { name: 'Annual', first: '$49.99', period: 'a year', then: "That's $0.14 a day.", best: true },
 ];
 
 export function Pricing() {

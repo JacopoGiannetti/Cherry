@@ -474,12 +474,12 @@ function Turn({ onNext }: { onNext: () => void }) {
 // ---------- paywall (Rise, Reframe, Lasta) + downsell (Rise). I prezzi veri stanno in backend/lib/intro.js. ----------
 // Dal 4 dic 2026 sera (Jacopo, sul modello del paywall di Calm): settimanale "Try it out" con la prima settimana
 // scontata, mensile e annuale a prezzo fisso, annuale già scelto. Il prezzo al giorno è quello definitivo
-// ($7.99/7, $13.49/30, $59.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
+// ($7.99/7, $13.49/30, $49.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
 type PlanId = 'week' | 'month' | 'year' | 'week99';
 const PLANS: { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number }[] = [
   { id: 'week', name: 'Weekly', tag: 'Try it out', sub: '$2.99 first week, then $7.99/week', day: '$1.14', today: 2.99 },
   { id: 'month', name: 'Monthly', sub: '$13.49/month', day: '$0.45', today: 13.49 },
-  { id: 'year', name: 'Annual', tag: 'Save 63%', strike: '$161.88', sub: '$59.99/year', day: '$0.16', today: 59.99 },
+  { id: 'year', name: 'Annual', tag: 'Save 69%', strike: '$161.88', sub: '$49.99/year', day: '$0.14', today: 49.99 },
 ];
 // Il pagamento dentro la pagina: il modulo di Stripe (con Apple Pay) montato in un foglio sopra il paywall.
 // Si accende solo se il sito ha la chiave pubblica di Stripe (VITE_STRIPE_PK); senza, si va su Stripe Checkout.
@@ -605,7 +605,7 @@ function Pay({ a }: { a: Answers }) {
             <motion.div className="v5-sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
               <p className="v4-eyebrow">Still not sure?</p>
               <h2>Try your first week for $0.99</h2>
-              <p>One week, full access. Then $13.49/month until you cancel. Cancel anytime.</p>
+              <p>One week, full access. Then $7.99/week until you cancel. Cancel anytime.</p>
               {error && <p className="v5-pay__error" role="alert">{error}</p>}
               <button className="v4-btn v5-apple" onClick={() => buy('week99', 0.99)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · $0.99</>}</button>
               <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
