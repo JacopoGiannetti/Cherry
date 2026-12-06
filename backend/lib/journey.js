@@ -24,7 +24,8 @@ const STEPS_V4 = ['welcome', 'goal', 'platform', 'level', 'start', 'pick', 'buil
 const STEPS_V6 = ['welcome', 'saved', 'platform', 'cooked', 'identity', 'level', 'a1', 'a2', 'obA', 'b1', 'b2', 'obB', 'c1', 'c2', 'obC', 'loop', 'cook', 'list', 'book', 'build', 'plan', 'reviews', 'turn', 'pay'];
 const STEPS = [...new Set([...STEPS_V6, ...STEPS_V4, ...STEPS_NOW, ...STEPS_V2, 'fix', 'table', 'takeout', 'math', 'ready'])];
 // offer / offer_checkout: l'offerta di abbandono del paywall (vista, e premuto il bottone).
-const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'trial', 'paid', 'pixel', 'consent', 'offer', 'offer_checkout']);
+// abandon / abandon_checkout: il paywall abandon, l'annuale a $24.99 a chi chiude il modulo di pagamento (visto, e premuto il bottone).
+const EVENTS = new Set(['landing', 'step', 'account', 'paywall', 'checkout', 'trial', 'paid', 'pixel', 'consent', 'offer', 'offer_checkout', 'abandon', 'abandon_checkout']);
 const YES = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'];
 const bool = (v) => (typeof v === 'boolean' ? v : undefined);
 const OFFER_WHY = new Set(['back', 'canceled', 'comeback']);
@@ -98,7 +99,8 @@ async function record({ fid, event, data, ctx, test, uid, country, ab }) {
     if (Object.keys(steps).length) patch.steps = steps;
     const answers = cleanAnswers(data.answers);
     if (answers && Object.keys(answers).length) patch.answers = answers;
-    if (event === 'checkout' && ['yearly', 'monthly', 'lifetime', 'yearly-trial', 'week', 'month', 'year', 'quarter', 'week99'].includes(data.plan)) patch.plan = data.plan;
+    if (event === 'checkout' && ['yearly', 'monthly', 'lifetime', 'yearly-trial', 'week', 'month', 'year', 'quarter', 'week99', 'year50'].includes(data.plan)) patch.plan = data.plan;
+    if (event === 'abandon' && !cur.abandon) patch.abandon = { from: ['week', 'month', 'year', 'week99'].includes(data.from) ? data.from : 'other', at: now };
     if (event === 'offer' && !cur.offer) patch.offer = { why: OFFER_WHY.has(data.why) ? data.why : 'other', at: now };
     if (event === 'paid') patch.paid = clean({ plan: str(data.plan, 10), value: num(data.value, 0, 10000), currency: str(data.currency, 3), at: cur.paid?.at || now });
     if (event === 'pixel' && PIXEL.has(data.name)) {

@@ -171,6 +171,12 @@
 .v5-sheet .v4-eyebrow { margin: 0; }
 .v5-sheet h2 { margin: 0; font: 700 26px/1.1 var(--sans); letter-spacing: -.035em; text-wrap: balance; }
 .v5-sheet p:not(.v4-eyebrow) { margin: 0 0 8px; font: 500 14.5px/1.45 var(--sans); color: var(--mute); }
+/* Paywall abandon: il prezzo grande con il barrato e il bollino dello sconto. */
+.v5-sheet p.v5-deal { margin: 2px 0 4px; display: flex; align-items: baseline; justify-content: center; gap: 8px; color: var(--ink, #1a1a1a); }
+.v5-deal s { font: 600 18px/1 var(--sans); color: var(--mute); }
+.v5-deal b { font: 800 40px/1 var(--sans); letter-spacing: -.04em; }
+.v5-deal span { font: 600 15px/1 var(--sans); color: var(--mute); margin-left: -4px; }
+.v5-deal em { font: 800 12px/1 var(--sans); font-style: normal; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: #e0245e; padding: 6px 8px; border-radius: 999px; align-self: center; }
 
 /* ===== v6.1 (correzioni di Jacopo, 4 dic notte) ===== */
 /* affermazioni: tutto al centro dello schermo, la frase in una card */

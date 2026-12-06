@@ -475,7 +475,7 @@ function Turn({ onNext }: { onNext: () => void }) {
 // Dal 4 dic 2026 sera (Jacopo, sul modello del paywall di Calm): settimanale "Try it out" con la prima settimana
 // scontata, mensile e annuale a prezzo fisso, annuale già scelto. Il prezzo al giorno è quello definitivo
 // ($7.99/7, $13.99/30, $49.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
-type PlanId = 'week' | 'month' | 'year' | 'week99';
+type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50';
 const PLANS: { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number }[] = [
   { id: 'week', name: 'Weekly', tag: 'Try it out', sub: '$2.99 first week, then $7.99/week', day: '$1.14', today: 2.99 },
   { id: 'month', name: 'Monthly', sub: '$13.99/month', day: '$0.47', today: 13.99 },
@@ -499,11 +499,15 @@ function loadStripe(): Promise<any> {
   }
   return stripeJs;
 }
+// Stripe vuole un solo modulo alla volta ("You cannot have multiple Embedded Checkout objects"): chi chiude il
+// pagamento e apre subito l'offerta abandon ne creerebbe un secondo mentre il primo nasce ancora. In fila.
+let checkoutQueue: Promise<unknown> = Promise.resolve();
 function EmbeddedCheckout({ secret, onFail }: { secret: () => Promise<string>; onFail: (m: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let checkout: any; let off = false;
-    (async () => {
+    checkoutQueue = checkoutQueue.then(async () => {
+      if (off) return;
       try {
         const stripe = await loadStripe();
         const make = stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout;
@@ -511,7 +515,7 @@ function EmbeddedCheckout({ secret, onFail }: { secret: () => Promise<string>; o
         if (off) { checkout.destroy?.(); return; }
         checkout.mount(box.current);
       } catch (e: any) { if (!off) onFail(e?.message || 'Checkout is not available right now.'); }
-    })();
+    });
     return () => { off = true; try { checkout?.destroy?.(); } catch { /* già smontato */ } };
   }, []);
   return <div ref={box} className="v5-co__box" />;
@@ -519,7 +523,9 @@ function EmbeddedCheckout({ secret, onFail }: { secret: () => Promise<string>; o
 
 function Pay({ a }: { a: Answers }) {
   const [plan, setPlan] = useState<PlanId>('year');
-  const [sheet, setSheet] = useState<'down' | null>(null);
+  // sheet: 'down' = il downsell da $0.99 (chi preme la X del paywall); 'abandon' = il paywall abandon, l'annuale a
+  // $24.99 per sempre (chi apre il modulo di pagamento e lo chiude, ogni volta). Due offerte diverse, decise da Jacopo il 6 dic 2026.
+  const [sheet, setSheet] = useState<'down' | 'abandon' | null>(() => (new URLSearchParams(location.search).has('canceled') ? 'abandon' : null));
   const [paying, setPaying] = useState<PlanId | null>(null);
   if (STRIPE_PK) void loadStripe().catch(() => {});
   const [busy, setBusy] = useState(false);
@@ -553,6 +559,13 @@ function Pay({ a }: { a: Answers }) {
   }, []);
   const evRef = useRef('');
   const openDown = () => { void journey('offer', { why: 'back', v: 6 }); setSheet('down'); };
+  // Chiude il modulo di pagamento: sale il paywall abandon (tranne se stavano già pagando l'annuale scontato).
+  const closePay = () => {
+    const was = paying;
+    setPaying(null);
+    if (was && was !== 'year50') { void journey('abandon', { from: was, v: 6 }); setSheet('abandon'); }
+  };
+  useEffect(() => { if (sheet === 'abandon' && !paying && new URLSearchParams(location.search).has('canceled')) void journey('abandon', { from: 'other', v: 6 }); }, []);
   const buy = async (id: PlanId, value: number) => {
     if (busy) return;
     if (entitled) { setError('Preview: you already have a membership, so checkout is off.'); return; }
@@ -560,8 +573,8 @@ function Pay({ a }: { a: Answers }) {
     try {
       await ensureGuest();
       const ev = eventId('ic');
-      void journey(id === 'week99' ? 'offer_checkout' : 'checkout', { plan: id, v: 6 });
-      if (id === 'week99') void journey('checkout', { plan: id, v: 6 });
+      void journey(id === 'week99' ? 'offer_checkout' : id === 'year50' ? 'abandon_checkout' : 'checkout', { plan: id, v: 6 });
+      if (id === 'week99' || id === 'year50') void journey('checkout', { plan: id, v: 6 });
       void track('InitiateCheckout', { value, currency: 'USD', content_name: `Cherry ${id}`, num_items: 1 }, ev);
       if (STRIPE_PK) { evRef.current = ev; setSheet(null); setPaying(id); setBusy(false); return; }
       const { url } = await startIntroCheckout(id, await metaForServer(ev), journeyId());
@@ -589,9 +602,9 @@ function Pay({ a }: { a: Answers }) {
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       <AnimatePresence>
         {paying && (
-          <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPaying(null)}>
+          <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closePay}>
             <motion.div className="v5-co" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
-              <button className="v5-co__x" onClick={() => setPaying(null)} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
+              <button className="v5-co__x" onClick={closePay} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
               <EmbeddedCheckout key={paying}
                 secret={async () => (await startIntroEmbedded(paying, await metaForServer(evRef.current), journeyId())).clientSecret}
                 onFail={(m) => { setPaying(null); setError(m); }} />
@@ -600,7 +613,20 @@ function Pay({ a }: { a: Answers }) {
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {sheet && (
+        {sheet === 'abandon' && (
+          <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(null)}>
+            <motion.div className="v5-sheet v5-sheet--deal" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
+              <p className="v4-eyebrow">Wait! A special offer</p>
+              <h2>A full year of cooking what you save, for <span className="v4-magic">half price</span></h2>
+              <p className="v5-deal"><s>$49.99</s> <b>$24.99</b><span>/year</span><em>50% off</em></p>
+              <p>Just $0.07 a day. $24.99 every year, this price stays for as long as you keep Cherry. Cancel anytime.</p>
+              {error && <p className="v5-pay__error" role="alert">{error}</p>}
+              <button className="v4-btn v5-apple" onClick={() => buy('year50', 24.99)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · $24.99</>}</button>
+              <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
+            </motion.div>
+          </motion.div>
+        )}
+        {sheet === 'down' && (
           <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(null)}>
             <motion.div className="v5-sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
               <p className="v4-eyebrow">Still not sure?</p>
