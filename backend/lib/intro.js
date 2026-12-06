@@ -71,11 +71,14 @@ async function checkoutUrl(uid, plan, { extra = {}, embedded = false } = {}) {
       ? { ui_mode: embedded, return_url: `${keys.web.appUrl}/app/welcome?session={CHECKOUT_SESSION_ID}` }
       : { success_url: `${keys.web.appUrl}/app/welcome?session={CHECKOUT_SESSION_ID}`, cancel_url: `${keys.web.appUrl}/app/join?canceled=1` }),
   };
-  const recurring = { quantity: 1, price_data: { currency: CURRENCY, product, unit_amount: p.fullCents, recurring: p.recurring } };
+  // Tasse incluse (deciso da Jacopo il 6 dic 2026): il cliente paga esattamente la cifra del paywall, ovunque sia.
+  // Prima Stripe (Managed Payments) aggiungeva l'imposta sopra e con Apple Pay il totale saliva davanti ai suoi occhi
+  // (dall'Italia $49.99 → $60.99). L'imposta ora esce dall'incasso.
+  const recurring = { quantity: 1, price_data: { currency: CURRENCY, product, unit_amount: p.fullCents, recurring: p.recurring, tax_behavior: 'inclusive' } };
   const session = p.firstDays
     ? await stripe().checkout.sessions.create({
       ...base,
-      line_items: [recurring, { quantity: 1, price_data: { currency: CURRENCY, unit_amount: p.introCents, product } }],
+      line_items: [recurring, { quantity: 1, price_data: { currency: CURRENCY, unit_amount: p.introCents, product, tax_behavior: 'inclusive' } }],
       payment_method_collection: 'always',
       subscription_data: { trial_period_days: p.firstDays, metadata: { ...extra, ...meta } },
     })
