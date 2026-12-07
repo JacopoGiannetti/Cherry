@@ -627,11 +627,14 @@ function Pay({ a }: { a: Answers }) {
       <AnimatePresence>
         {half === 'b' && sheet && (
           <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(null)}>
-            <motion.div className="v5-sheet v5-sheet--deal" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
+            <motion.div className="v5-sheet v5-sheet--deal v5-sheet--big" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
+              <img className="v5-big__mascot" src="/assets/mascot-v2.png" alt="" width={84} height={84} />
               <p className="v4-eyebrow">Wait! A special offer</p>
-              <h2>A full year of cooking what you save, for <span className="v4-magic">$20 less</span></h2>
-              <p className="v5-deal"><s>$59.99</s> <b>$39.99</b><span>/year</span><em>33% off</em></p>
-              <p>$0.99 for your first week, then $39.99 every year. This price stays for as long as you keep Cherry. Cancel anytime.</p>
+              <h2>A full year for <span className="v4-magic">$20 less</span></h2>
+              <p className="v5-deal"><s>$59.99</s> <b>$39.99</b><span>/year</span></p>
+              <p className="v5-big__pill"><em>33% off, forever</em></p>
+              <p className="v5-big__line">First week $0.99 · cancel anytime</p>
+              <div className="v5-big__space" />
               {error && <p className="v5-pay__error" role="alert">{error}</p>}
               <button className="v4-btn v5-apple" onClick={() => buy('year40', 0.99)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · $0.99</>}</button>
               <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
