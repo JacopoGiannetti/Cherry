@@ -16,6 +16,7 @@ const axios = require('axios');
 const metaCapi = require('../lib/meta-capi');
 const journeyLog = require('../lib/journey');
 const { runWith, recordEvent, PREVIEW_UID, APP_OPEN_EVENT } = require('../lib/usage');
+const portal = require('../lib/portal');
 
 const router = express.Router();
 const stripe = () => {
@@ -575,11 +576,16 @@ router.post('/portal', async (req, res) => {
   try {
     const user = (await db().doc(`users/${req.uid}`).get()).data() || {};
     if (!user.stripe?.customerId) return res.status(404).json({ error: 'no_customer' });
-    const session = await stripe().billingPortal.sessions.create({
+    // change: alla scelta del piano · plan: dritto alla conferma di quel piano (es. 'year'). Vedi lib/portal.js.
+    const live = user.stripe.subscriptionId && ['active', 'trialing', 'past_due'].includes(user.stripe.status);
+    const url = await portal.sessionUrl({
       customer: user.stripe.customerId,
-      return_url: `${keys.web.appUrl}/app/settings`,
+      subscription: live ? user.stripe.subscriptionId : null,
+      returnUrl: `${keys.web.appUrl}/app/settings`,
+      change: !!req.body?.change,
+      plan: typeof req.body?.plan === 'string' ? req.body.plan : null,
     });
-    res.json({ url: session.url });
+    res.json({ url });
   } catch (e) {
     console.error('[stripe] portal:', e.message);
     res.status(500).json({ error: 'portal_failed' });
@@ -752,6 +758,14 @@ async function stripeWebhook(req, res) {
     const obj = event.data.object;
     if (event.type.startsWith('customer.subscription.')) {
       const uid = obj.metadata?.uid;
+      // Cambio piano dal portale: il piano nuovo sta sul Price (metadata.plan). Lo si scrive anche sulla subscription,
+      // così rinnovi, dashboard e app vedono "year" e non più "week".
+      const switched = portal.planOfPrice(obj.items?.data?.[0]?.price);
+      if (switched && obj.metadata?.plan !== switched && obj.status !== 'canceled') {
+        await stripe().subscriptions.update(obj.id, { metadata: { plan: switched, switchedFrom: obj.metadata?.plan || '', switchedAt: String(Date.now()) } })
+          .then(() => { obj.metadata = { ...obj.metadata, plan: switched }; })
+          .catch((e) => console.warn('[portal] piano sulla subscription:', e.message));
+      }
       if (uid) await writeSubscription(uid, obj);
       // Da "trialing" ad "active": il primo addebito vero dopo la prova (Purchase a Meta, pagamento in dashboard).
       if (event.type === 'customer.subscription.updated') {
@@ -797,6 +811,18 @@ async function stripeWebhook(req, res) {
       await recordPayment(obj.id, {
         uid, plan: md.plan ? String(md.plan).slice(0, 20) : null, kind, amount: (obj.amount_paid || 0) / 100, currency: obj.currency, live: !!obj.livemode, ts: (obj.created || 0) * 1000 || Date.now(),
         ...(kind === 'first' ? { fid: md.fid || null, source: md.meta_fbc ? 'meta_click' : null } : {}),
+      }, obj.livemode ? { invoiceId: obj.id } : null);
+    } else if (event.type === 'invoice.paid' && obj.billing_reason === 'subscription_update' && (obj.amount_paid || 0) > 0) {
+      // Il cambio piano pagato subito (es. da settimanale ad annuale, meno i giorni non usati): soldi di un cliente
+      // che c'era già, quindi in dashboard sta coi rinnovi, segnato come cambio.
+      const md = obj.subscription_details?.metadata || obj.parent?.subscription_details?.metadata || {};
+      const prices = await portal.switchPrices().catch(() => ({}));
+      const ids = Object.fromEntries(Object.entries(prices).map(([k, v]) => [v.id, k]));
+      const line = (obj.lines?.data || []).find((l) => (l.amount || 0) > 0 && ids[l.price?.id || l.pricing?.price_details?.price]);
+      const plan = line ? ids[line.price?.id || line.pricing?.price_details?.price] : (md.plan || null);
+      await recordPayment(obj.id, {
+        uid: md.uid || null, plan: plan ? String(plan).slice(0, 20) : null, kind: 'renewal', change: true, from: md.plan || null,
+        amount: (obj.amount_paid || 0) / 100, currency: obj.currency, live: !!obj.livemode, ts: (obj.created || 0) * 1000 || Date.now(),
       }, obj.livemode ? { invoiceId: obj.id } : null);
     } else if (event.type === 'charge.refunded') {
       const pi = typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id;

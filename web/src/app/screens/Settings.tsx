@@ -29,15 +29,18 @@ export function Settings() {
   const fromApple = !stripe?.status && doc?.subscription?.status === 'active';
   const life = doc?.lifetime?.active === true;
   const date = stripe?.currentPeriodEnd ? new Date(stripe.currentPeriodEnd).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : null;
-  const plan = life ? 'Lifetime' : stripe?.interval === 'month' ? 'Monthly' : stripe?.interval === 'year' ? 'Yearly' : 'Member';
+  const plan = life ? 'Lifetime' : stripe?.interval === 'week' ? 'Weekly' : stripe?.interval === 'month' ? 'Monthly' : stripe?.interval === 'year' ? 'Yearly' : 'Member';
+  // Cambio piano dal portale di Stripe (settimanale, mensile, annuale): solo con un abbonamento attivo pagato qui.
+  const canChange = !fromApple && !life && !!stripe?.subscriptionId && ['active', 'trialing', 'past_due'].includes(stripe?.status || '');
   const status = life ? 'Paid once, yours forever' : fromApple ? 'Billed through the App Store'
     : stripe?.cancelAtPeriodEnd ? `Ends ${date}`
     : stripe?.status === 'trialing' ? `Free trial · renews ${date}`
     : date ? `Renews ${date}` : 'Active';
 
-  const manage = async () => {
-    setBusy(true);
-    try { location.href = (await openPortal()).url; } catch (e: any) { toast(e.message, 'close'); setBusy(false); }
+  const [busyOn, setBusyOn] = useState<'manage' | 'change' | null>(null);
+  const manage = async (change = false) => {
+    setBusy(true); setBusyOn(change ? 'change' : 'manage');
+    try { location.href = (await openPortal(change ? { change: true } : {})).url; } catch (e: any) { toast(e.message, 'close'); setBusy(false); setBusyOn(null); }
   };
 
   return (
@@ -63,8 +66,13 @@ export function Settings() {
       <p className="group-label">Membership</p>
       <div className="group">
         <div className="group__row"><span>Cherry {plan}</span><em>{status}</em></div>
+        {canChange && (
+          <button className={`group__row group__row--btn ${busyOn === 'change' ? 'is-busy' : ''}`} disabled={busy} onClick={() => manage(true)}>
+            <span>Change plan</span><em>Weekly, monthly or yearly</em><Icon name="next" size={18} />
+          </button>
+        )}
         {!fromApple && !life && stripe?.customerId && (
-          <button className={`group__row group__row--btn ${busy ? 'is-busy' : ''}`} onClick={manage}>
+          <button className={`group__row group__row--btn ${busyOn === 'manage' ? 'is-busy' : ''}`} disabled={busy} onClick={() => manage()}>
             <span>Manage or cancel</span><Icon name="next" size={18} />
           </button>
         )}
