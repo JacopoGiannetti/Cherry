@@ -620,14 +620,6 @@ function Pay({ a }: { a: Answers }) {
       <ul className="v5-pay__lines">{lines.map((l) => <li key={l}><span><Icon name="check" size={12} stroke={3.4} /></span>{l}</li>)}</ul>
       </div>
       <div className="v5-pay__plans">
-      {/* Con l'annuale di A (prima settimana a $2.99) il prezzo d'ingresso scritto grande; cambiando piano sparisce (Jacopo, 7 dic). */}
-      <AnimatePresence initial={false}>
-        {sel.lead && (
-          <motion.p key="lead" className="v5-pay__try" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25, ease: EASE }}>
-            Try Cherry for just <span className="v4-magic">{sel.lead}</span>
-          </motion.p>
-        )}
-      </AnimatePresence>
       {plans.map((p) => (
         <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''} ${p.tag ? 'v5-planrow--tag' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
           {p.tag && <span className="v5-planrow__tag">{p.tag}</span>}
@@ -639,7 +631,8 @@ function Pay({ a }: { a: Answers }) {
       </div>
       <div className="v5-pay__foot">
       {/* Un pulsante solo (Jacopo, 7 dic sera): apre il modulo di Stripe con tutti i metodi attivi (Apple Pay, Google Pay, carta). */}
-      <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay</>}</button>
+      {/* Con l'annuale di A il pulsante dice "Try for $2.99"; con gli altri piani "Pay" (Jacopo, 7 dic). */}
+      <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> {sel.lead ? `Try for ${sel.lead}` : 'Pay'}</>}</button>
       <p className="v5-pay__billed">{sel.billed || sel.terms || sel.sub}</p>
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       </div>
