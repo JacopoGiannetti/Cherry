@@ -476,19 +476,34 @@ function Turn({ onNext }: { onNext: () => void }) {
 // Dal 4 dic 2026 sera (Jacopo, sul modello del paywall di Calm): settimanale "Try it out" con la prima settimana
 // scontata, mensile e annuale a prezzo fisso, annuale già scelto. Il prezzo al giorno è quello definitivo
 // ($7.99/7, $13.99/30, $49.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
-type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40';
+type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d';
 type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string };
 const PLANS: Plan[] = [
   { id: 'week', name: 'Weekly', tag: 'Try it out', sub: '$2.99 first week, then $7.99/week', day: '$1.14', today: 2.99 },
   { id: 'month', name: 'Monthly', sub: '$13.99/month', day: '$0.47', today: 13.99 },
   { id: 'year', name: 'Annual', tag: 'Save 70%', strike: '$167.88', sub: '$49.99/year', day: '$0.14', today: 49.99 },
 ];
-// Paywall B (test A/B dal 7 dic 2026, Jacopo): solo mensile e annuale, l'annuale con la prima settimana a $0.99.
-// Il barrato dell'annuale è 12 mesi di mensile (12 × $14.99 = $179.88): $59.99 è il 67% in meno. Il prezzo al giorno è sul prezzo pieno.
+// Paywall B (test A/B dal 7 dic 2026, Jacopo; seconda versione la sera): solo mensile $14.99 e annuale $59.99 pieno.
+// Il barrato dell'annuale è 12 mesi di mensile (12 × $14.99 = $179.88): $59.99 è il 67% in meno.
 const PLANS_B: Plan[] = [
   { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99 },
-  { id: 'year60', name: 'Annual', tag: '67% off', strike: '$179.88', sub: '$59.99/year · first week $0.99', day: '$0.16', today: 0.99, terms: '$0.99 for your first week, then $59.99/year' },
+  { id: 'year60f', name: 'Annual', tag: '67% off', strike: '$179.88', sub: '$59.99/year', day: '$0.16', today: 59.99 },
 ];
+// Le offerte (decise da Jacopo il 7 dic 2026 sera), una per metà e per momento:
+//   down    = chi chiude il paywall con la X: la prima settimana a $0.99, poi l'annuale (A $49.99, B $59.99)
+//   abandon = chi apre il pagamento e lo chiude: l'annuale scontato per sempre (A $24.99, B $39.99)
+type Offer = { plan: PlanId; today: number; eyebrow: string; title: [string, string]; strike?: string; price: string; per: string; pill: string; line: string };
+const OFFERS: Record<'a' | 'b', Record<'down' | 'abandon', Offer>> = {
+  a: {
+    down: { plan: 'year49d', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Full access for 7 days', line: 'Then $49.99/year · cancel anytime' },
+    abandon: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'half price'], strike: '$49.99', price: '$24.99', per: '/year', pill: '50% off, forever', line: 'Just $0.07 a day · cancel anytime' },
+  },
+  b: {
+    down: { plan: 'year60', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Full access for 7 days', line: 'Then $59.99/year · cancel anytime' },
+    abandon: { plan: 'year40f', today: 39.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', '$20 less'], strike: '$59.99', price: '$39.99', per: '/year', pill: '33% off, forever', line: 'Just $0.11 a day · cancel anytime' },
+  },
+};
+const ABANDON_PLANS: PlanId[] = ['year50', 'year40f', 'year40'];
 // Il pagamento dentro la pagina: il modulo di Stripe (con Apple Pay) montato in un foglio sopra il paywall.
 // Si accende solo se il sito ha la chiave pubblica di Stripe (VITE_STRIPE_PK); senza, si va su Stripe Checkout.
 // IN_PAGE_ONLY_TEST: finché è true il foglio si apre solo in prova (?test, anteprima, sviluppo); gli altri vanno su Stripe Checkout.
@@ -532,7 +547,7 @@ function EmbeddedCheckout({ secret, onFail }: { secret: () => Promise<string>; o
 function Pay({ a }: { a: Answers }) {
   const half = useMemo(paywallHalf, []);
   const plans = half === 'b' ? PLANS_B : PLANS;
-  const [plan, setPlan] = useState<PlanId>(half === 'b' ? 'year60' : 'year');
+  const [plan, setPlan] = useState<PlanId>(half === 'b' ? 'year60f' : 'year');
   // sheet: 'down' = il downsell da $0.99 (chi preme la X del paywall); 'abandon' = il paywall abandon, l'annuale a
   // $24.99 per sempre (chi apre il modulo di pagamento e lo chiude, ogni volta). Due offerte diverse, decise da Jacopo il 6 dic 2026.
   const [sheet, setSheet] = useState<'down' | 'abandon' | null>(() => (new URLSearchParams(location.search).has('canceled') ? 'abandon' : null));
@@ -573,7 +588,7 @@ function Pay({ a }: { a: Answers }) {
   const closePay = () => {
     const was = paying;
     setPaying(null);
-    if (was && was !== 'year50' && was !== 'year40') { void journey('abandon', { from: was, v: 6, pw: half }); setSheet('abandon'); }
+    if (was && !ABANDON_PLANS.includes(was)) { void journey('abandon', { from: was, v: 6, pw: half }); setSheet('abandon'); }
   };
   useEffect(() => { if (sheet === 'abandon' && !paying && new URLSearchParams(location.search).has('canceled')) void journey('abandon', { from: 'other', v: 6 }); }, []);
   const buy = async (id: PlanId, value: number) => {
@@ -583,10 +598,10 @@ function Pay({ a }: { a: Answers }) {
     try {
       await ensureGuest();
       const ev = eventId('ic');
-      // year40 (paywall B) è la stessa offerta per la X e per il pagamento chiuso: conta da quale foglio arriva.
-      const fromSheet = id === 'year40' ? (sheet === 'abandon' ? 'abandon_checkout' : 'offer_checkout') : null;
-      void journey(fromSheet || (id === 'week99' ? 'offer_checkout' : id === 'year50' ? 'abandon_checkout' : 'checkout'), { plan: id, v: 6, pw: half });
-      if (id === 'week99' || id === 'year50' || id === 'year40') void journey('checkout', { plan: id, v: 6, pw: half });
+      // Dai fogli: il downsell (X) conta come offer_checkout, l'abandon (pagamento chiuso) come abandon_checkout.
+      const fromSheet = sheet === 'down' ? 'offer_checkout' : sheet === 'abandon' ? 'abandon_checkout' : null;
+      void journey(fromSheet || 'checkout', { plan: id, v: 6, pw: half });
+      if (fromSheet) void journey('checkout', { plan: id, v: 6, pw: half });
       void track('InitiateCheckout', { value, currency: 'USD', content_name: `Cherry ${id}`, num_items: 1 }, ev);
       if (STRIPE_PK) { evRef.current = ev; setSheet(null); setPaying(id); setBusy(false); return; }
       const { url } = await startIntroCheckout(id, await metaForServer(ev), journeyId());
@@ -597,10 +612,13 @@ function Pay({ a }: { a: Answers }) {
   return (
     <div className="v5-pay">
       <button className="v5-pay__x" onClick={openDown} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
+      <div className="v5-pay__head">
       <motion.img className="v5-pay__mascot" src="/assets/mascot-v2.png" alt="" width={68} height={68} initial={{ y: 18, rotate: -8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} />
       <h1 className="v4-h2 v5-h2">Cook every recipe <span className="v4-magic">you saved</span></h1>
       <p className="v4-rating v5-pay__rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span></p>
       <ul className="v5-pay__lines">{lines.map((l) => <li key={l}><span><Icon name="check" size={12} stroke={3.4} /></span>{l}</li>)}</ul>
+      </div>
+      <div className="v5-pay__plans">
       {plans.map((p) => (
         <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''} ${p.tag ? 'v5-planrow--tag' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
           {p.tag && <span className="v5-planrow__tag">{p.tag}</span>}
@@ -609,9 +627,12 @@ function Pay({ a }: { a: Answers }) {
       ))}
       <p className="v5-pay__terms">{sel.terms || sel.sub}. Renews automatically until you cancel. Cancel anytime.</p>
       {error && <p className="v5-pay__error" role="alert">{error}</p>}
+      </div>
+      <div className="v5-pay__foot">
       <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay</>}</button>
       <button className="v5-skip" onClick={() => buy(plan, sel.today)} disabled={busy}>Other ways to pay</button>
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
+      </div>
       <AnimatePresence>
         {paying && (
           <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closePay}>
@@ -625,48 +646,26 @@ function Pay({ a }: { a: Answers }) {
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {half === 'b' && sheet && (
-          <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(null)}>
-            <motion.div className="v5-sheet v5-sheet--deal v5-sheet--big" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
-              <div className="v5-big__body">
-                <img className="v5-big__mascot" src="/assets/mascot-v2.png" alt="" width={96} height={96} />
-                <p className="v4-eyebrow">Wait! A special offer</p>
-                <h2>A full year for <span className="v4-magic">$20 less</span></h2>
-                <p className="v5-deal"><s>$59.99</s> <b>$39.99</b><span>/year</span></p>
-                <p className="v5-big__pill"><em>33% off, forever</em></p>
-                <p className="v5-big__line">First week $0.99 · cancel anytime</p>
-              </div>
-              {error && <p className="v5-pay__error" role="alert">{error}</p>}
-              <button className="v4-btn v5-apple" onClick={() => buy('year40', 0.99)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · $0.99</>}</button>
-              <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
+        {sheet && (() => {
+          const o = OFFERS[half][sheet];
+          return (
+            <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(null)}>
+              <motion.div className="v5-sheet v5-sheet--deal v5-sheet--big" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
+                <div className="v5-big__body">
+                  <img className="v5-big__mascot" src="/assets/mascot-v2.png" alt="" width={96} height={96} />
+                  <p className="v4-eyebrow">{o.eyebrow}</p>
+                  <h2>{o.title[0]}<span className="v4-magic">{o.title[1]}</span></h2>
+                  <p className="v5-deal">{o.strike && <s>{o.strike}</s>} <b>{o.price}</b><span>{o.per}</span></p>
+                  <p className="v5-big__pill"><em>{o.pill}</em></p>
+                  <p className="v5-big__line">{o.line}</p>
+                </div>
+                {error && <p className="v5-pay__error" role="alert">{error}</p>}
+                <button className="v4-btn v5-apple" onClick={() => buy(o.plan, o.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · {o.price}</>}</button>
+                <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-        {half === 'a' && sheet === 'abandon' && (
-          <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(null)}>
-            <motion.div className="v5-sheet v5-sheet--deal" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
-              <p className="v4-eyebrow">Wait! A special offer</p>
-              <h2>A full year of cooking what you save, for <span className="v4-magic">half price</span></h2>
-              <p className="v5-deal"><s>$49.99</s> <b>$24.99</b><span>/year</span><em>50% off</em></p>
-              <p>Just $0.07 a day. $24.99 every year, this price stays for as long as you keep Cherry. Cancel anytime.</p>
-              {error && <p className="v5-pay__error" role="alert">{error}</p>}
-              <button className="v4-btn v5-apple" onClick={() => buy('year50', 24.99)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · $24.99</>}</button>
-              <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
-            </motion.div>
-          </motion.div>
-        )}
-        {half === 'a' && sheet === 'down' && (
-          <motion.div className="v5-sheetwrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(null)}>
-            <motion.div className="v5-sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: EASE }} onClick={(e) => e.stopPropagation()}>
-              <p className="v4-eyebrow">Still not sure?</p>
-              <h2>Try your first week for $0.99</h2>
-              <p>One week, full access. Then $7.99/week until you cancel. Cancel anytime.</p>
-              {error && <p className="v5-pay__error" role="alert">{error}</p>}
-              <button className="v4-btn v5-apple" onClick={() => buy('week99', 0.99)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · $0.99</>}</button>
-              <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
-            </motion.div>
-          </motion.div>
-        )}
+          );
+        })()}
       </AnimatePresence>
     </div>
   );

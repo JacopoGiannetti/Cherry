@@ -375,3 +375,9 @@
 .v5-big__pill em { display: inline-block; font: 800 13px/1 var(--sans); font-style: normal; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: #e0245e; padding: 8px 12px; border-radius: 999px; }
 .v5-sheet--big p.v5-big__line { margin: 0; font-size: 16px; }
 .v5-sheet--big .v5-apple { margin-bottom: 10px; }
+
+/* Paywall distribuito su tutta l'altezza (Jacopo, 7 dic 2026 sera: "ammassato in alto"): in alto titolo e punti,
+   i piani al centro dello spazio che resta, il pulsante in fondo. */
+.v5-pay__head, .v5-pay__foot { flex: none; display: flex; flex-direction: column; }
+.v5-pay__plans { flex: none; margin: auto 0; padding: 18px 0; }
+.v5-pay__foot { padding-bottom: 6px; }
