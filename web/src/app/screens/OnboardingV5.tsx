@@ -623,7 +623,7 @@ function Pay({ a }: { a: Answers }) {
       {plans.map((p) => (
         <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''} ${p.tag ? 'v5-planrow--tag' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
           {p.tag && <span className="v5-planrow__tag">{p.tag}</span>}
-          <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.lead && <><b className="v5-planrow__lead">{p.lead} first week</b>, then </>}{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
+          <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.lead && <b className="v5-planrow__lead">{p.lead} first week</b>}{p.lead && <br />}{p.lead && 'then '}{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
         </button>
       ))}
       <p className="v5-pay__terms v5-pay__promise">Cancel anytime. No hidden fees.</p>
