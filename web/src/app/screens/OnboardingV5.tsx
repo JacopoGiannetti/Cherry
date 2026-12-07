@@ -629,8 +629,8 @@ function Pay({ a }: { a: Answers }) {
       {error && <p className="v5-pay__error" role="alert">{error}</p>}
       </div>
       <div className="v5-pay__foot">
-      {/* Un pulsante solo (Jacopo, 7 dic sera): i metodi (Apple Pay, Google Pay, PayPal, carta) li mostra il modulo di Stripe. */}
-      <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : 'Start Today'}</button>
+      {/* Un pulsante solo (Jacopo, 7 dic sera): apre il modulo di Stripe con tutti i metodi attivi (Apple Pay, Google Pay, carta). */}
+      <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay</>}</button>
       <p className="v5-pay__billed">{sel.billed || sel.terms || sel.sub}</p>
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       </div>
@@ -661,7 +661,7 @@ function Pay({ a }: { a: Answers }) {
                   <p className="v5-big__line">{o.line}</p>
                 </div>
                 {error && <p className="v5-pay__error" role="alert">{error}</p>}
-                <button className="v4-btn v5-apple" onClick={() => buy(o.plan, o.today)} disabled={busy}>{busy ? 'Opening checkout…' : 'Start Today'}</button>
+                <button className="v4-btn v5-apple" onClick={() => buy(o.plan, o.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · {o.price}</>}</button>
                 <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
               </motion.div>
             </motion.div>
