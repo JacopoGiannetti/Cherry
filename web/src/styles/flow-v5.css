@@ -381,3 +381,7 @@
 .v5-pay__head, .v5-pay__foot { flex: none; display: flex; flex-direction: column; }
 .v5-pay__plans { flex: none; margin: auto 0; padding: 18px 0; }
 .v5-pay__foot { padding-bottom: 6px; }
+
+/* Sotto i piani la promessa più marcata; il "Billed as" del piano scelto sotto "Other ways to pay" (Jacopo, 7 dic sera). */
+.v5-pay__terms.v5-pay__promise { font: 700 14px/1.4 var(--sans); color: var(--ink-2); }
+.v5-pay__billed { margin: 4px 4px 0; text-align: center; font: 500 12px/1.45 var(--sans); color: var(--mute); }

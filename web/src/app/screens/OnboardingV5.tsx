@@ -625,12 +625,13 @@ function Pay({ a }: { a: Answers }) {
           <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
         </button>
       ))}
-      <p className="v5-pay__terms">Cancel anytime. No hidden fees.<br />{sel.billed || sel.terms || sel.sub}</p>
+      <p className="v5-pay__terms v5-pay__promise">Cancel anytime. No hidden fees.</p>
       {error && <p className="v5-pay__error" role="alert">{error}</p>}
       </div>
       <div className="v5-pay__foot">
       <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay</>}</button>
       <button className="v5-skip" onClick={() => buy(plan, sel.today)} disabled={busy}>Other ways to pay</button>
+      <p className="v5-pay__billed">{sel.billed || sel.terms || sel.sub}</p>
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       </div>
       <AnimatePresence>
