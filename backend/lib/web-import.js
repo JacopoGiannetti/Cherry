@@ -285,9 +285,12 @@ async function importInto(uid, url) {
     origin: 'imported',
     ingredients: [],
     steps: [],
-    createdAt: FieldValue.serverTimestamp(),
+    // Se la ricetta c'era già (fallita, o ripresa dopo un riavvio) resta al suo posto nel ricettario.
+    createdAt: existing.exists && existing.get('createdAt') ? existing.get('createdAt') : FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   }, { merge: false });
+  const flight = db().doc(`importsInFlight/${uid}_${id}`);
+  await flight.set({ uid, recipeId: id, url, at: Date.now() }, { merge: true }).catch(() => {});
 
   // Dentro runWith: Gemini e RapidAPI scrivono il loro costo su questo account (feature web.import)
   // e su questa run (una riga in usageRuns, con il costo diviso tra ricetta, foto e video).
@@ -338,7 +341,7 @@ async function importInto(uid, url) {
       error: e.userMessage || 'Something went wrong reading that video. Try again.',
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true }).catch(() => {});
-  });
+  }).finally(() => flight.delete().catch(() => {}));
 
   return { id, existing: false };
 }
@@ -357,12 +360,12 @@ async function regenerateFrames(uid, id) {
   if (r.stepFramesStatus === 'working' && Date.now() - (r.stepFramesSince || 0) < 6 * 60e3) return { started: false };
   await ref.set({ stepFramesStatus: 'working', stepFramesSince: Date.now() }, { merge: true });
   const run = newRun({ uid, feature: 'web.frames', platform, url: r.sourceUrl, recipeId: id });
-  runWith(uid, 'web.frames', async () => {
+  inQueue(uid, () => runWith(uid, 'web.frames', async () => {
     const post = await resolve(r.sourceUrl);
     const videoUrl = (post.videoUrls || [])[0];
     if (!videoUrl) throw new Error('nessun video dal link');
     return buildStepFrames({ videoUrl, recipe: r, key: `u${uid.slice(0, 10)}-${id}` });
-  }, { run }).catch((e) => { console.warn(`[frames] rifai ${id}: ${e.message}`); return {}; })
+  }, { run })).catch((e) => { console.warn(`[frames] rifai ${id}: ${e.message}`); return {}; })
     .then(({ frames, segments } = {}) => {
       finishRun(run, { ok: !!frames, photos: (frames || []).reduce((n, f) => n + f.frames.length, 0), steps: (r.steps || []).length });
       return ref.set({
@@ -377,5 +380,38 @@ async function regenerateFrames(uid, id) {
   return { started: true };
 }
 
-module.exports = { inQueue, queueState,
+// ---------- Ripartenza: gli import rimasti a metà ----------
+// La fila vive in memoria: con un riavvio (deploy o crash) le ricette in fila o in lettura
+// restavano per sempre su "In queue"/"Reading". Ogni import è segnato in importsInFlight finché
+// non finisce; quando il server riparte li rimette in fila. Al massimo 2 volte: se un video
+// fa cadere il server ogni volta, al terzo giro la ricetta diventa "failed" invece di ricominciare.
+async function recoverImports() {
+  const snap = await db().collection('importsInFlight').get();
+  if (!snap.size) return;
+  console.log(`[recover] ${snap.size} import rimasti a metà`);
+  for (const doc of snap.docs) {
+    const f = doc.data();
+    const ref = db().doc(`users/${f.uid}/savedRecipes/${f.recipeId}`);
+    const r = (await ref.get()).data();
+    if (!r) { await doc.ref.delete(); continue; }
+    if ((f.recoveries || 0) >= 2) {
+      await ref.set({ status: r.status === 'ready' ? 'ready' : 'failed', ...(r.status === 'ready' ? { stepFramesStatus: 'none' } : { error: 'Something went wrong reading that video. Try again.' }), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      await doc.ref.delete();
+      continue;
+    }
+    await doc.ref.set({ recoveries: (f.recoveries || 0) + 1 }, { merge: true });
+    if (r.status === 'importing') {
+      await importInto(f.uid, f.url).catch((e) => console.error('[recover]', e.message));
+    } else if (r.status === 'ready' && r.stepFramesStatus === 'working') {
+      // La ricetta era pronta, mancavano le foto degli step.
+      await ref.set({ stepFramesSince: 0 }, { merge: true });
+      await regenerateFrames(f.uid, f.recipeId).catch((e) => console.error('[recover]', e.message));
+      await doc.ref.delete();
+    } else {
+      await doc.ref.delete();
+    }
+  }
+}
+
+module.exports = { recoverImports, inQueue, queueState,
   profileFor, importInto, readRecipe, recipeDoc, recipeIdFor, findEmbed, addStepFrames, regenerateFrames, WEB_SECTIONS };

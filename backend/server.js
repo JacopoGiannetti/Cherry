@@ -87,6 +87,8 @@ const missing = missingKeys();
 const optional = optionalMissingKeys();
 app.listen(keys.server.port, () => {
   console.log(`Cherry backend in ascolto sulla porta ${keys.server.port}`);
+  // Gli import rimasti a metà per un riavvio tornano in fila (lib/web-import.js).
+  require('./lib/web-import').recoverImports().catch((e) => console.error('[recover]', e.message));
   if (missing.length) {
     console.warn('ATTENZIONE — chiavi mancanti nel .env:', missing.join(', '));
     console.warn('Il server risponde, ma gli endpoint che le richiedono falliranno in modo esplicito.');
