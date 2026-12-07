@@ -384,4 +384,4 @@
 
 /* Sotto i piani la promessa più marcata; il "Billed as" del piano scelto sotto "Other ways to pay" (Jacopo, 7 dic sera). */
 .v5-pay__terms.v5-pay__promise { font: 700 14px/1.4 var(--sans); color: var(--ink-2); }
-.v5-pay__billed { margin: 4px 4px 0; text-align: center; font: 500 12px/1.45 var(--sans); color: var(--mute); }
+.v5-pay__billed { margin: 14px 4px 0; text-align: center; font: 500 12px/1.45 var(--sans); color: var(--mute); }
