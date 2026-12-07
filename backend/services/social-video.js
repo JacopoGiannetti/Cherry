@@ -106,17 +106,74 @@ function resolve(url) {
 
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
-/**
- * I link di condivisione nuovi di Instagram (instagram.com/share/…) non portano il codice del reel,
- * e con quelli il servizio che scarica il video risponde senza video. Si segue il rimando di
- * Instagram e si passa il link classico /reel/<codice>/. Gli altri link restano come sono.
- */
-async function canonicalInstagram(url) {
-  if (detectPlatform(url) !== 'instagram' || !/\/share\//i.test(url)) return url;
+// ---------- Link di condivisione Instagram (instagram.com/share/…) ----------
+// Non portano il codice del reel: bisogna chiedere a Instagram dove rimandano. Dal 7 dic 2026
+// Instagram a volte rimanda il server di Render alla pagina di login (blocco per troppe
+// richieste, `is_from_rle`), e l'import falliva con "no_embed". Quindi:
+//  1. ogni link già risolto resta salvato (memoria + Firestore igShares/{id}): mai chiesto due volte;
+//  2. se Instagram ci blocca, si prova con RapidAPI (il servizio che scarica già i video):
+//     se nella sua risposta c'è il link /reel/<codice>/ si usa quello;
+//  3. se niente funziona: { blocked: true }, e chi chiama dice all'utente che si riprova da soli.
+const IG_CODE = /\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]{5,})/;
+const shareMemo = new Map();
+const shareIdOf = (url) => (String(url || '').match(/\/share\/(?:reel\/|p\/)?([A-Za-z0-9_-]+)/i) || [])[1] || null;
+let igDb = null;
+function shares() {
+  if (!igDb) { try { igDb = require('../lib/firebase').db(); } catch { igDb = false; } }
+  return igDb ? igDb.collection('igShares') : null;
+}
+
+async function rapidRaw(url) {
+  if (!keys.rapidApi.apiKey) return null;
+  const response = await axios.post(
+    `https://${keys.rapidApi.socialHost}${keys.rapidApi.socialPath}`,
+    { url },
+    { headers: { 'x-rapidapi-key': keys.rapidApi.apiKey, 'x-rapidapi-host': keys.rapidApi.socialHost, 'content-type': 'application/json' }, timeout: RESOLVE_TIMEOUT_MS },
+  );
+  recordRapid(1);
+  return response.data || {};
+}
+
+/** Link Instagram → { code } (codice del reel), { blocked: true } o { code: null }. */
+async function instagramShortcode(url) {
+  const direct = (String(url || '').match(IG_CODE) || [])[1];
+  if (!/\/share\//i.test(url)) return { code: direct || null };
+  const id = shareIdOf(url);
+  if (id && shareMemo.has(id)) return { code: shareMemo.get(id) };
+  const col = shares();
+  if (id && col) {
+    const hit = await col.doc(id).get().catch(() => null);
+    if (hit && hit.exists && hit.get('code')) { shareMemo.set(id, hit.get('code')); return { code: hit.get('code') }; }
+  }
+  const save = (code, via) => {
+    if (id) shareMemo.set(id, code);
+    if (id && col) col.doc(id).set({ code, via, url, at: Date.now() }).catch(() => {});
+    return { code };
+  };
   const r = await axios.get(url, { maxRedirects: 5, timeout: 10000, headers: { 'User-Agent': UA }, validateStatus: () => true }).catch(() => null);
   const final = r?.request?.res?.responseUrl || '';
-  const m = final.match(/\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
-  return m ? `https://www.instagram.com/reel/${m[1]}/` : url;
+  const found = (final.match(IG_CODE) || decodeURIComponent(final).match(IG_CODE) || [])[1];
+  if (found && !/\/accounts\/login/.test(final)) return save(found, 'instagram');
+  const blocked = /\/accounts\/login/.test(final) || !r;
+  console.log(`[social] instagram ${blocked ? 'ci blocca' : 'senza reel'}: ${url} → ${final || 'niente'}; provo RapidAPI`);
+  try {
+    const data = await rapidRaw(url);
+    const text = JSON.stringify(data || {});
+    const viaRapid = (text.match(/instagram\.com\\?\/(?:reel|reels|p|tv)\\?\/([A-Za-z0-9_-]{5,})/) || [])[1]
+      || (typeof data?.shortcode === 'string' && data.shortcode) || (typeof data?.code === 'string' && /^[A-Za-z0-9_-]{8,}$/.test(data.code) && data.code) || null;
+    console.log(`[social] RapidAPI per ${url}: ${viaRapid ? `reel ${viaRapid}` : 'nessun codice'} (chiavi: ${Object.keys(data || {}).join(',')}; url: ${String(data?.url || '').slice(0, 120)})`);
+    if (viaRapid) return save(viaRapid, 'rapidapi');
+  } catch (e) {
+    console.log(`[social] RapidAPI per ${url} fallito: ${e.response?.status || e.message}`);
+  }
+  return blocked ? { blocked: true } : { code: null };
+}
+
+/** Link classico /reel/<codice>/ al posto di quello di condivisione (il servizio dei video non li capisce). */
+async function canonicalInstagram(url) {
+  if (detectPlatform(url) !== 'instagram' || !/\/share\//i.test(url)) return url;
+  const { code } = await instagramShortcode(url);
+  return code ? `https://www.instagram.com/reel/${code}/` : url;
 }
 
 async function resolveFresh(url) {
@@ -226,4 +283,4 @@ function mb(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 }
 
-module.exports = { downloadVideo, resolve, detectPlatform, SocialVideoError };
+module.exports = { downloadVideo, resolve, detectPlatform, instagramShortcode, SocialVideoError };

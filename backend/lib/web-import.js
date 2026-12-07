@@ -11,7 +11,7 @@ const { cleanSegments, withoutSegments } = require('./recipe-segments');
 const { keepThumbnail } = require('./inbox-preview');
 const { generateJSON, videoPart } = require('../services/gemini');
 const { stageRemoteVideo } = require('../services/storage');
-const { resolve, downloadVideo, detectPlatform } = require('../services/social-video');
+const { resolve, downloadVideo, detectPlatform, instagramShortcode } = require('../services/social-video');
 const { buildExtractionPrompt, videoExtractionSchema } = require('../prompts/swap');
 const { runWith, recordJob, recordJobError, newRun, finishRun } = require('./usage');
 const { buildStepFrames, buildCover } = require('./step-frames');
@@ -43,6 +43,10 @@ function profileFor(prefs = {}) {
   const units = prefs.units === 'metric' || prefs.units === 'us' ? prefs.units : (language === 'en' ? 'us' : 'metric');
   return { ...PROFILE, language, units, currency: language === 'en' ? 'USD' : 'EUR' };
 }
+
+// Quando Instagram blocca il server: niente "Try again" a vuoto, ci riprova il server da solo (importRetries).
+const IG_BUSY = "Instagram is busy right now. We'll try this recipe again by ourselves in a few minutes, no need to do anything.";
+const RETRY_AFTER_MIN = [10, 30, 120, 360];
 
 function userError(code, message) {
   return Object.assign(new Error(message), { code, userMessage: message });
@@ -80,17 +84,11 @@ function tiktokId(link) {
 
 async function findEmbed(url, platform) {
   if (platform === 'instagram') {
-    // I link di condivisione nuovi (instagram.com/share/…) non hanno il codice del reel:
-    // come per i link corti TikTok, si segue il rimando fino al link completo /reel/<codice>/.
-    const code = (u) => (String(u || '').match(/\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/) || [])[1] || null;
-    if (!/\/share\//i.test(url) && code(url)) return { type: 'instagram', shortcode: code(url) };
-    const r = await axios.get(url, {
-      maxRedirects: 5, timeout: 10000, headers: { 'User-Agent': UA }, validateStatus: () => true,
-    }).catch(() => null);
-    const final = r?.request?.res?.responseUrl || '';
-    const found = code(final) || code(decodeURIComponent(final)) || (/\/share\//i.test(url) ? null : code(url));
-    if (!found) console.log(`[web] instagram: nessun reel in ${url} (rimanda a ${final || 'niente'})`);
-    return found ? { type: 'instagram', shortcode: found } : null;
+    // I link di condivisione (instagram.com/share/…) non hanno il codice del reel: lo trova
+    // instagramShortcode (cache, rimando di Instagram, RapidAPI se Instagram ci blocca).
+    const { code, blocked } = await instagramShortcode(url);
+    if (blocked) throw userError('ig_busy', IG_BUSY);
+    return code ? { type: 'instagram', shortcode: code } : null;
   }
   let id = tiktokId(url);
   if (!id) {
@@ -292,6 +290,7 @@ async function importInto(uid, url) {
       error: e.userMessage || 'Something went wrong reading that video. Try again.',
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true }).catch(() => {});
+    if (e.code === 'ig_busy') await scheduleRetry(uid, id, url).catch((err) => console.error('[retry]', err.message));
   });
 
   return { id, existing: false };
@@ -331,5 +330,33 @@ async function regenerateFrames(uid, id) {
   return { started: true };
 }
 
-module.exports = {
+// ---------- Nuovi tentativi quando Instagram ci blocca ----------
+// importRetries/{uid}_{recipeId}: { uid, recipeId, url, attempts, nextAt }. Ogni 5 minuti il server
+// riprova quelli scaduti (10 min, 30 min, 2 h, 6 h); dopo il quarto tentativo resta "failed".
+async function scheduleRetry(uid, recipeId, url) {
+  const ref = db().doc(`importRetries/${uid}_${recipeId}`);
+  const cur = (await ref.get()).data() || {};
+  const attempts = cur.attempts || 0;
+  if (attempts >= RETRY_AFTER_MIN.length) { await ref.delete().catch(() => {}); return; }
+  await ref.set({ uid, recipeId, url, attempts, nextAt: Date.now() + RETRY_AFTER_MIN[attempts] * 60e3 });
+}
+
+async function runRetries() {
+  const due = await db().collection('importRetries').where('nextAt', '<=', Date.now()).limit(10).get();
+  for (const doc of due.docs) {
+    const r = doc.data();
+    await doc.ref.set({ attempts: (r.attempts || 0) + 1, nextAt: Date.now() + 60 * 60e3 }, { merge: true });
+    const rec = await db().doc(`users/${r.uid}/savedRecipes/${r.recipeId}`).get();
+    if (!rec.exists || rec.get('status') !== 'failed') { await doc.ref.delete(); continue; }
+    console.log(`[retry] ${r.url} per ${r.uid} (tentativo ${(r.attempts || 0) + 1})`);
+    await importInto(r.uid, r.url).catch((e) => console.error('[retry]', e.message));
+    // Se riesce, la ricetta passa a "ready" e al giro dopo il documento si cancella;
+    // se Instagram blocca ancora, importInto rimette il prossimo tentativo.
+  }
+}
+function startRetries() {
+  setInterval(() => runRetries().catch((e) => console.error('[retry]', e.message)), 5 * 60e3).unref();
+}
+
+module.exports = { startRetries,
   profileFor, importInto, readRecipe, recipeDoc, recipeIdFor, findEmbed, addStepFrames, regenerateFrames, WEB_SECTIONS };
