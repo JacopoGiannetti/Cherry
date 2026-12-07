@@ -476,12 +476,13 @@ function Turn({ onNext }: { onNext: () => void }) {
 // Dal 4 dic 2026 sera (Jacopo, sul modello del paywall di Calm): settimanale "Try it out" con la prima settimana
 // scontata, mensile e annuale a prezzo fisso, annuale già scelto. Il prezzo al giorno è quello definitivo
 // ($7.99/7, $13.99/30, $49.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
-type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d';
+type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d' | 'weekf' | 'year49t';
 type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string; billed?: string };
 const PLANS: Plan[] = [
-  { id: 'week', name: 'Weekly', tag: 'Try it out', sub: '$2.99 first week, then $7.99/week', day: '$1.14', today: 2.99, billed: 'Then billed as $7.99 per week (just $1.14/day)' },
+  // Dal 7 dic sera tardi (Jacopo): il settimanale è a prezzo pieno, la prima settimana a $2.99 ce l'ha l'annuale.
+  { id: 'weekf', name: 'Weekly', sub: '$7.99/week', day: '$1.14', today: 7.99, billed: 'Billed as $7.99 per week (just $1.14/day)' },
   { id: 'month', name: 'Monthly', sub: '$13.99/month', day: '$0.47', today: 13.99, billed: 'Billed as $13.99 per month (just $0.47/day)' },
-  { id: 'year', name: 'Annual', tag: 'Save 70%', strike: '$167.88', sub: '$49.99/year', day: '$0.14', today: 49.99, billed: 'Billed as $49.99 per year (just $4.17/month)' },
+  { id: 'year49t', name: 'Annual', tag: 'Save 70%', strike: '$167.88', sub: '$49.99/year · first week $2.99', day: '$0.14', today: 2.99, billed: 'Then billed as $49.99 per year (just $4.17/month)' },
 ];
 // Paywall B (test A/B dal 7 dic 2026, Jacopo; seconda versione la sera): solo mensile $14.99 e annuale $59.99 pieno.
 // Il barrato dell'annuale è 12 mesi di mensile (12 × $14.99 = $179.88): $59.99 è il 67% in meno.
@@ -547,7 +548,7 @@ function EmbeddedCheckout({ secret, onFail }: { secret: () => Promise<string>; o
 function Pay({ a }: { a: Answers }) {
   const half = useMemo(paywallHalf, []);
   const plans = half === 'b' ? PLANS_B : PLANS;
-  const [plan, setPlan] = useState<PlanId>(half === 'b' ? 'year60f' : 'year');
+  const [plan, setPlan] = useState<PlanId>(half === 'b' ? 'year60f' : 'year49t');
   // sheet: 'down' = il downsell da $0.99 (chi preme la X del paywall); 'abandon' = il paywall abandon, l'annuale a
   // $24.99 per sempre (chi apre il modulo di pagamento e lo chiude, ogni volta). Due offerte diverse, decise da Jacopo il 6 dic 2026.
   const [sheet, setSheet] = useState<'down' | 'abandon' | null>(() => (new URLSearchParams(location.search).has('canceled') ? 'abandon' : null));

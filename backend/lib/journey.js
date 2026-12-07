@@ -99,12 +99,12 @@ async function record({ fid, event, data, ctx, test, uid, country, ab }) {
     if (Object.keys(steps).length) patch.steps = steps;
     const answers = cleanAnswers(data.answers);
     if (answers && Object.keys(answers).length) patch.answers = answers;
-    if (event === 'checkout' && ['yearly', 'monthly', 'lifetime', 'yearly-trial', 'week', 'month', 'year', 'quarter', 'week99', 'year50', 'month15', 'year60', 'year40', 'year60f', 'year40f', 'year49d'].includes(data.plan)) {
+    if (event === 'checkout' && ['yearly', 'monthly', 'lifetime', 'yearly-trial', 'week', 'month', 'year', 'quarter', 'week99', 'year50', 'month15', 'year60', 'year40', 'year60f', 'year40f', 'year49d', 'weekf', 'year49t'].includes(data.plan)) {
       patch.plan = data.plan;
       // Tutti i piani aperti, non solo l'ultimo (dal 7 dic 2026): la dashboard conta quali pagamenti si aprono.
       if (!cur.opened?.[data.plan]) patch.opened = { [data.plan]: now };
     }
-    if (event === 'abandon' && !cur.abandon) patch.abandon = { from: ['week', 'month', 'year', 'week99', 'month15', 'year60', 'year60f', 'year49d'].includes(data.from) ? data.from : 'other', at: now };
+    if (event === 'abandon' && !cur.abandon) patch.abandon = { from: ['week', 'month', 'year', 'week99', 'month15', 'year60', 'year60f', 'year49d', 'weekf', 'year49t'].includes(data.from) ? data.from : 'other', at: now };
     // Test A/B del paywall (dal 7 dic 2026): a = quello di prima, b = mensile $14.99 + annuale $59.99 (vedi lib/intro.js). Resta la prima metà vista.
     if ((data.pw === 'a' || data.pw === 'b') && !cur.pw) patch.pw = data.pw;
     if (event === 'offer' && !cur.offer) patch.offer = { why: OFFER_WHY.has(data.why) ? data.why : 'other', at: now };

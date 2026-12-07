@@ -14,6 +14,9 @@
 //   year40f  $39.99 all'anno, pieno da subito, per sempre      (offerta: chi apre il pagamento e lo chiude)
 //   year40   $0.99 la prima settimana, poi $39.99 (la prima versione dell'offerta, poche ore: resta per le pagine aperte)
 //   Paywall A, downsell dal 7 dic sera (Jacopo): year49d = $0.99 la prima settimana, poi $49.99 all'anno (prima era week99).
+//   Paywall A dal 7 dic sera tardi (Jacopo): il settimanale non ha più la prima settimana scontata e la prima settimana
+//   a $2.99 passa all'annuale. weekf = $7.99 a settimana da subito · year49t = $2.99 la prima settimana, poi $49.99 all'anno.
+//   week e year restano per le pagine aperte prima.
 //   La prima settimana: $0.99 una tantum oggi e l'annuale che parte dopo 7 giorni (firstDays: prova di Stripe + riga da $0.99).
 //   quarter  non è più sul paywall (c'è stato il 4 dic, poche ore): resta qui solo per chi avesse una pagina vecchia aperta
 //
@@ -43,6 +46,8 @@ const PLANS = {
   year60f: { label: 'Cherry annual', fullCents: 5999, introCents: 5999, recurring: { interval: 'year' } },
   year40f: { label: 'Cherry annual', fullCents: 3999, introCents: 3999, recurring: { interval: 'year' } },
   year49d: { label: 'Cherry annual', fullCents: 4999, introCents: 99, firstDays: 7, recurring: { interval: 'year' } },
+  weekf: { label: 'Cherry weekly', fullCents: 799, introCents: 799, recurring: { interval: 'week' } },
+  year49t: { label: 'Cherry annual', fullCents: 4999, introCents: 299, firstDays: 7, recurring: { interval: 'year' } },
 };
 const stripe = () => new Stripe(keys.stripe.secretKey);
 
