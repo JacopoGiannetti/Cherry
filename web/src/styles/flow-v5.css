@@ -361,17 +361,17 @@
 .v5-planrow.on .v5-planrow__tag { background: var(--c); color: #fff; }
 .v5-planrow__t s { color: var(--mute-2); }
 
-/* L'offerta del paywall B: più alta, poco testo, molto spazio (Jacopo, 7 dic 2026). */
-.v5-sheet--big { min-height: min(78vh, 640px); display: flex; flex-direction: column; gap: 0; padding-top: 34px; }
-.v5-sheet--big .v5-big__mascot { align-self: center; width: 84px; height: 84px; margin-bottom: 22px; }
-.v5-sheet--big .v4-eyebrow { margin-bottom: 14px; }
-.v5-sheet--big h2 { font-size: 32px; margin-bottom: 30px; }
-.v5-sheet--big p.v5-deal { margin: 0 0 16px; }
+/* L'offerta del paywall B: più alta, poco testo, il contenuto centrato nello spazio e il pulsante in fondo (Jacopo, 7 dic 2026). */
+.v5-sheet--big { min-height: min(74vh, 620px); display: flex; flex-direction: column; gap: 0; padding-top: 28px; }
+.v5-big__body { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; padding: 4px 0 18px; }
+.v5-sheet--big .v5-big__mascot { width: 96px; height: 96px; }
+.v5-sheet--big .v4-eyebrow { margin: 0; }
+.v5-sheet--big h2 { font-size: 32px; margin: 0; }
+.v5-sheet--big p.v5-deal { margin: 0; }
 .v5-sheet--big .v5-deal s { font-size: 22px; }
-.v5-sheet--big .v5-deal b { font-size: 56px; }
+.v5-sheet--big .v5-deal b { font-size: 58px; }
 .v5-sheet--big .v5-deal span { font-size: 18px; }
-.v5-sheet--big p.v5-big__pill { margin: 0 0 22px; }
+.v5-sheet--big p.v5-big__pill { margin: 0; }
 .v5-big__pill em { display: inline-block; font: 800 13px/1 var(--sans); font-style: normal; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: #e0245e; padding: 8px 12px; border-radius: 999px; }
 .v5-sheet--big p.v5-big__line { margin: 0; font-size: 16px; }
-.v5-big__space { min-height: 36px; flex: 1; }
 .v5-sheet--big .v5-apple { margin-bottom: 10px; }
