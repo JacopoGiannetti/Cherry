@@ -480,7 +480,7 @@ type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'yea
 type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string; billed?: string; lead?: string };
 const PLANS: Plan[] = [
   // Dal 7 dic sera tardi (Jacopo): il settimanale è a prezzo pieno, la prima settimana a $2.99 ce l'ha l'annuale.
-  { id: 'weekf', name: 'Weekly', sub: '$7.99/week', day: '$1.14', today: 7.99, billed: 'Billed as $7.99 per week (just $1.14/day)' },
+  // Il settimanale tolto dal paywall A (Jacopo, 7 dic notte): restano mensile e annuale.
   { id: 'month', name: 'Monthly', sub: '$13.99/month', day: '$0.47', today: 13.99, billed: 'Billed as $13.99 per month (just $0.47/day)' },
   { id: 'year49t', name: 'Annual', tag: 'Save 70%', strike: '$167.88', lead: '$2.99', sub: '$49.99/year', day: '$0.14', today: 2.99, billed: 'Then billed as $49.99 per year (just $4.17/month)' },
 ];

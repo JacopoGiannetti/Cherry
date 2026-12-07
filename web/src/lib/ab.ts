@@ -42,7 +42,7 @@ export function assignDest(): Dest | undefined {
 }
 
 // ---------- Test A/B del paywall (dal 7 dic 2026, deciso da Jacopo) ----------
-// a = il paywall di prima: settimanale $7.99, mensile $13.99, annuale ($2.99 la prima settimana, poi $49.99; fino al
+// a = il paywall di prima: mensile $13.99 (il settimanale c'è stato fino al 7 dic notte), annuale ($2.99 la prima settimana, poi $49.99; fino al
 //     7 dic sera la prima settimana a $2.99 era del settimanale); X → $0.99 la prima settimana poi annuale $49.99;
 //     pagamento chiuso → annuale $24.99.
 // b = mensile $14.99 e annuale $59.99; X → $0.99 la prima settimana poi annuale $59.99; pagamento chiuso → annuale $39.99.
