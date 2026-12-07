@@ -477,17 +477,17 @@ function Turn({ onNext }: { onNext: () => void }) {
 // scontata, mensile e annuale a prezzo fisso, annuale già scelto. Il prezzo al giorno è quello definitivo
 // ($7.99/7, $13.99/30, $49.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
 type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d';
-type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string };
+type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string; billed?: string };
 const PLANS: Plan[] = [
-  { id: 'week', name: 'Weekly', tag: 'Try it out', sub: '$2.99 first week, then $7.99/week', day: '$1.14', today: 2.99 },
-  { id: 'month', name: 'Monthly', sub: '$13.99/month', day: '$0.47', today: 13.99 },
-  { id: 'year', name: 'Annual', tag: 'Save 70%', strike: '$167.88', sub: '$49.99/year', day: '$0.14', today: 49.99 },
+  { id: 'week', name: 'Weekly', tag: 'Try it out', sub: '$2.99 first week, then $7.99/week', day: '$1.14', today: 2.99, billed: 'Then billed as $7.99 per week (just $1.14/day)' },
+  { id: 'month', name: 'Monthly', sub: '$13.99/month', day: '$0.47', today: 13.99, billed: 'Billed as $13.99 per month (just $0.47/day)' },
+  { id: 'year', name: 'Annual', tag: 'Save 70%', strike: '$167.88', sub: '$49.99/year', day: '$0.14', today: 49.99, billed: 'Billed as $49.99 per year (just $4.17/month)' },
 ];
 // Paywall B (test A/B dal 7 dic 2026, Jacopo; seconda versione la sera): solo mensile $14.99 e annuale $59.99 pieno.
 // Il barrato dell'annuale è 12 mesi di mensile (12 × $14.99 = $179.88): $59.99 è il 67% in meno.
 const PLANS_B: Plan[] = [
-  { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99 },
-  { id: 'year60f', name: 'Annual', tag: '67% off', strike: '$179.88', sub: '$59.99/year', day: '$0.16', today: 59.99 },
+  { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99, billed: 'Billed as $14.99 per month (just $0.50/day)' },
+  { id: 'year60f', name: 'Annual', tag: '67% off', strike: '$179.88', sub: '$59.99/year', day: '$0.16', today: 59.99, billed: 'Billed as $59.99 per year (just $5.00/month)' },
 ];
 // Le offerte (decise da Jacopo il 7 dic 2026 sera), una per metà e per momento:
 //   down    = chi chiude il paywall con la X: la prima settimana a $0.99, poi l'annuale (A $49.99, B $59.99)
@@ -625,7 +625,7 @@ function Pay({ a }: { a: Answers }) {
           <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
         </button>
       ))}
-      <p className="v5-pay__terms">{sel.terms || sel.sub}. Renews automatically until you cancel. Cancel anytime.</p>
+      <p className="v5-pay__terms">Cancel anytime. No hidden fees.<br />{sel.billed || sel.terms || sel.sub}</p>
       {error && <p className="v5-pay__error" role="alert">{error}</p>}
       </div>
       <div className="v5-pay__foot">
