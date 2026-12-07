@@ -483,7 +483,7 @@ type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: stri
 // A: annuale $2.99 la prima settimana, poi $59.99 (67% off) · pulsante "Try for $2.99".
 const PLANS: Plan[] = [
   { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99, billed: 'Billed as $14.99 per month (just $0.50/day)' },
-  { id: 'year60t', name: 'Annual', tag: '67% off', strike: '$179.88', lead: '$2.99', sub: '$59.99/year', day: '$0.16', today: 2.99, billed: 'Then billed as $59.99 per year (just $5.00/month)' },
+  { id: 'year60t', name: 'Annual', tag: 'Save 67%', strike: '$179.88', lead: '$2.99', sub: '$59.99/year', day: '$0.16', today: 2.99, billed: 'Then billed as $59.99 per year (just $5.00/month)' },
 ];
 // B: annuale $49.99 pagato subito (72% off) · pulsante "Pay".
 const PLANS_B: Plan[] = [
