@@ -610,13 +610,15 @@ function Pay({ a }: { a: Answers }) {
       location.href = url;
     } catch (e: any) { setError(e.message || 'Checkout is not available right now.'); setBusy(false); }
   };
-  const lines = useMemo(() => ['Every step looping on the video', a.oneTrip ? 'One grocery list for your whole week' : 'One grocery list, sorted by aisle', a.others ? 'A list you share with who you cook for' : 'Every recipe in your cookbook'], [a.oneTrip, a.others]);
+  const lines = useMemo(() => ['Any recipe, broken into steps', a.oneTrip ? 'One grocery list for your whole week' : 'One grocery list, sorted by aisle', a.others ? 'A list you share with who you cook for' : 'Every recipe in your cookbook'], [a.oneTrip, a.others]);
   return (
     <div className="v5-pay">
       <button className="v5-pay__x" onClick={openDown} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
       <div className="v5-pay__head">
       <motion.img className="v5-pay__mascot" src="/assets/mascot-v2.png" alt="" width={68} height={68} initial={{ y: 18, rotate: -8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} />
-      <h1 className="v4-h2 v5-h2">Cook every recipe <span className="v4-magic">you saved</span></h1>
+      {/* Titolo e sottotitolo del paywall (Jacopo, 7 dic notte): "make" per non ripetere cook sotto; il sottotitolo vende la sensazione. */}
+      <h1 className="v4-h2 v5-h2">Make every recipe <span className="v4-magic">you save</span></h1>
+      <p className="v5-pay__sub">Being good at cooking just got unfairly easy</p>
       <p className="v4-rating v5-pay__rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span></p>
       <ul className="v5-pay__lines">{lines.map((l) => <li key={l}><span><Icon name="check" size={12} stroke={3.4} /></span>{l}</li>)}</ul>
       </div>
