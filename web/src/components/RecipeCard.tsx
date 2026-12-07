@@ -6,7 +6,7 @@ import { minutes } from '../lib/kitchen';
 import { Icon } from './Icon';
 import { fadeIn, seen as seenPhoto } from '../lib/img';
 
-const STAGE: Record<string, string> = { reading: 'Opening the post', watching: 'Watching the video' };
+const STAGE: Record<string, string> = { queued: 'In queue', reading: 'Opening the post', watching: 'Watching the video' };
 
 // Le card già viste non rientrano con l'animazione: tornando al ricettario è tutto fermo, come lo avevi lasciato.
 const seen = new Set<string>();

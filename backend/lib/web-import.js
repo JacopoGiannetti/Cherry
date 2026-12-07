@@ -218,6 +218,42 @@ function recipeDoc(entry) {
  * Il lavoro completo, scritto man mano sul documento della ricetta:
  * la pagina lo ascolta in tempo reale (status importing → ready/failed).
  */
+
+// ---------- Coda degli import (7 dic 2026) ----------
+// Ogni import tiene in memoria il video e fa girare ffmpeg: 150–300 MB a testa (grafico di Render).
+// Senza limite, 2 import insieme bastavano a far cadere il server da 512 MB. Ora al massimo
+// IMPORT_SLOTS import insieme sul server e PER_USER per persona; gli altri aspettano in fila
+// (la ricetta mostra "In queue"). La fila vive in memoria: con un riavvio si perde (vedi sotto).
+const IMPORT_SLOTS = Math.max(1, parseInt(process.env.IMPORT_SLOTS, 10) || 4);
+const PER_USER = Math.max(1, parseInt(process.env.IMPORT_PER_USER, 10) || 2);
+let running = 0;
+const runningBy = new Map();
+const waiting = [];
+function pump() {
+  for (let i = 0; i < waiting.length && running < IMPORT_SLOTS;) {
+    const w = waiting[i];
+    if ((runningBy.get(w.uid) || 0) >= PER_USER) { i += 1; continue; }
+    waiting.splice(i, 1);
+    running += 1;
+    runningBy.set(w.uid, (runningBy.get(w.uid) || 0) + 1);
+    Promise.resolve().then(w.task).then(w.resolve, w.reject).finally(() => {
+      running -= 1;
+      const n = (runningBy.get(w.uid) || 1) - 1;
+      if (n) runningBy.set(w.uid, n); else runningBy.delete(w.uid);
+      pump();
+    });
+  }
+}
+/** Mette in fila un lavoro pesante: parte subito se c'è posto, sennò quando si libera. */
+function inQueue(uid, task, onWait) {
+  return new Promise((resolve, reject) => {
+    waiting.push({ uid, task, resolve, reject });
+    pump();
+    if (onWait && waiting.some((w) => w.task === task)) onWait();
+  });
+}
+const queueState = () => ({ running, waiting: waiting.length, slots: IMPORT_SLOTS, perUser: PER_USER });
+
 async function importInto(uid, url) {
   const platform = detectPlatform(url);
   const id = recipeIdFor(url);
@@ -257,7 +293,8 @@ async function importInto(uid, url) {
   // e su questa run (una riga in usageRuns, con il costo diviso tra ricetta, foto e video).
   const run = newRun({ uid, feature: 'web.import', platform, url, recipeId: id });
   let photos = 0;
-  runWith(uid, 'web.import', async () => {
+  inQueue(uid, () => runWith(uid, 'web.import', async () => {
+    await ref.update({ importStage: 'reading', updatedAt: FieldValue.serverTimestamp() }).catch(() => {});
     const user = await db().doc(`users/${uid}`).get();
     const profile = profileFor(user.get('recipePrefs') || {});
     const { entry } = await readRecipe(url, (stage, embed) =>
@@ -292,7 +329,7 @@ async function importInto(uid, url) {
       if (cover) await ref.set({ imageUrl: cover, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     }
     finishRun(run, { ok: true, photos, steps: (entry.recipe.steps || []).length });
-  }, { run }).catch(async (e) => {
+  }, { run }), () => ref.update({ importStage: 'queued', updatedAt: FieldValue.serverTimestamp() }).catch(() => {})).catch(async (e) => {
     finishRun(run, { ok: false, error: e.code || 'error' });
     recordJobError(uid, 'web.import');
     console.error(`[web] import ${url}: ${e.message}`);
@@ -340,5 +377,5 @@ async function regenerateFrames(uid, id) {
   return { started: true };
 }
 
-module.exports = {
+module.exports = { inQueue, queueState,
   profileFor, importInto, readRecipe, recipeDoc, recipeIdFor, findEmbed, addStepFrames, regenerateFrames, WEB_SECTIONS };

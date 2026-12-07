@@ -18,7 +18,7 @@ export type Recipe = {
   id: string;
   title: string;
   status?: 'importing' | 'ready' | 'failed';
-  importStage?: 'reading' | 'watching' | 'done';
+  importStage?: 'queued' | 'reading' | 'watching' | 'done';
   error?: string;
   sourceUrl?: string;
   platform?: 'tiktok' | 'instagram' | string;

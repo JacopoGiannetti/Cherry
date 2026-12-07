@@ -42,6 +42,7 @@ function Importing({ recipe, onBack }: { recipe: Recipe; onBack: () => void }) {
   const [t, setT] = useState(0);
   useEffect(() => { const i = setInterval(() => setT((n) => n + 1), 1000); return () => clearInterval(i); }, []);
   const stages = ['Opening the post', 'Watching the whole video', 'Writing every step'];
+  const queued = recipe.importStage === 'queued';
   const at = recipe.importStage === 'watching' ? (t > 14 ? 2 : 1) : 0;
   return (
     <main className="page">
@@ -52,8 +53,8 @@ function Importing({ recipe, onBack }: { recipe: Recipe; onBack: () => void }) {
             style={{ strokeDasharray: 100, strokeDashoffset: 100 - Math.min(92, (t / 45) * 100) }} /></svg>
           <span>{t}s</span>
         </div>
-        <h1>Reading your recipe</h1>
-        <p>You can leave this screen. It will be in your cookbook when it’s ready.</p>
+        <h1>{queued ? 'In queue' : 'Reading your recipe'}</h1>
+        <p>{queued ? 'Your other recipes are being read first. This one starts in a moment, you can leave this screen.' : 'You can leave this screen. It will be in your cookbook when it’s ready.'}</p>
         <ol className="steps-list">
           {stages.map((s, i) => (
             <li key={s} className={i < at ? 'is-done' : i === at ? 'is-now' : ''}>
