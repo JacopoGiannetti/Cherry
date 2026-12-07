@@ -44,9 +44,8 @@ function profileFor(prefs = {}) {
   return { ...PROFILE, language, units, currency: language === 'en' ? 'USD' : 'EUR' };
 }
 
-// Quando Instagram blocca il server: niente "Try again" a vuoto, ci riprova il server da solo (importRetries).
-const IG_BUSY = "Instagram is busy right now. We'll try this recipe again by ourselves in a few minutes, no need to do anything.";
-const RETRY_AFTER_MIN = [10, 30, 120, 360];
+// Quando Instagram blocca il server (e neanche RapidAPI trova il reel): si riprova più tardi.
+const IG_BUSY = 'Instagram is busy right now. Try again in a few minutes.';
 
 function userError(code, message) {
   return Object.assign(new Error(message), { code, userMessage: message });
@@ -228,6 +227,17 @@ async function importInto(uid, url) {
   if (existing.exists && existing.get('status') !== 'failed' && existing.get('status') !== 'importing') {
     return { id, existing: true };
   }
+  // Lo stesso reel con un link diverso: Instagram crea un link /share/… nuovo a ogni condivisione,
+  // e i link TikTok cambiano con i parametri. Si riconosce dal codice del video (embed) e si apre
+  // la ricetta che c'è già invece di rileggerla.
+  const embed = await findEmbed(url, platform).catch(() => null);
+  const field = embed?.type === 'instagram' ? 'embed.shortcode' : embed?.type === 'tiktok' ? 'embed.postId' : null;
+  const value = embed?.shortcode || embed?.postId || null;
+  if (field && value) {
+    const same = await db().collection(`users/${uid}/savedRecipes`).where(field, '==', value).limit(5).get().catch(() => null);
+    const keep = same?.docs.find((d) => d.id !== id && d.get('status') !== 'failed');
+    if (keep) return { id: keep.id, existing: true };
+  }
 
   await ref.set({
     title: 'Reading the video…',
@@ -235,6 +245,7 @@ async function importInto(uid, url) {
     importStage: 'reading',
     sourceUrl: url,
     platform,
+    ...(embed ? { embed } : {}),
     origin: 'imported',
     ingredients: [],
     steps: [],
@@ -290,7 +301,6 @@ async function importInto(uid, url) {
       error: e.userMessage || 'Something went wrong reading that video. Try again.',
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true }).catch(() => {});
-    if (e.code === 'ig_busy') await scheduleRetry(uid, id, url).catch((err) => console.error('[retry]', err.message));
   });
 
   return { id, existing: false };
@@ -330,33 +340,5 @@ async function regenerateFrames(uid, id) {
   return { started: true };
 }
 
-// ---------- Nuovi tentativi quando Instagram ci blocca ----------
-// importRetries/{uid}_{recipeId}: { uid, recipeId, url, attempts, nextAt }. Ogni 5 minuti il server
-// riprova quelli scaduti (10 min, 30 min, 2 h, 6 h); dopo il quarto tentativo resta "failed".
-async function scheduleRetry(uid, recipeId, url) {
-  const ref = db().doc(`importRetries/${uid}_${recipeId}`);
-  const cur = (await ref.get()).data() || {};
-  const attempts = cur.attempts || 0;
-  if (attempts >= RETRY_AFTER_MIN.length) { await ref.delete().catch(() => {}); return; }
-  await ref.set({ uid, recipeId, url, attempts, nextAt: Date.now() + RETRY_AFTER_MIN[attempts] * 60e3 });
-}
-
-async function runRetries() {
-  const due = await db().collection('importRetries').where('nextAt', '<=', Date.now()).limit(10).get();
-  for (const doc of due.docs) {
-    const r = doc.data();
-    await doc.ref.set({ attempts: (r.attempts || 0) + 1, nextAt: Date.now() + 60 * 60e3 }, { merge: true });
-    const rec = await db().doc(`users/${r.uid}/savedRecipes/${r.recipeId}`).get();
-    if (!rec.exists || rec.get('status') !== 'failed') { await doc.ref.delete(); continue; }
-    console.log(`[retry] ${r.url} per ${r.uid} (tentativo ${(r.attempts || 0) + 1})`);
-    await importInto(r.uid, r.url).catch((e) => console.error('[retry]', e.message));
-    // Se riesce, la ricetta passa a "ready" e al giro dopo il documento si cancella;
-    // se Instagram blocca ancora, importInto rimette il prossimo tentativo.
-  }
-}
-function startRetries() {
-  setInterval(() => runRetries().catch((e) => console.error('[retry]', e.message)), 5 * 60e3).unref();
-}
-
-module.exports = { startRetries,
+module.exports = {
   profileFor, importInto, readRecipe, recipeDoc, recipeIdFor, findEmbed, addStepFrames, regenerateFrames, WEB_SECTIONS };

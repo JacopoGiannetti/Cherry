@@ -87,8 +87,6 @@ const missing = missingKeys();
 const optional = optionalMissingKeys();
 app.listen(keys.server.port, () => {
   console.log(`Cherry backend in ascolto sulla porta ${keys.server.port}`);
-  // Gli import che Instagram ha bloccato: il server li riprova da solo (lib/web-import.js).
-  require('./lib/web-import').startRetries();
   if (missing.length) {
     console.warn('ATTENZIONE — chiavi mancanti nel .env:', missing.join(', '));
     console.warn('Il server risponde, ma gli endpoint che le richiedono falliranno in modo esplicito.');
