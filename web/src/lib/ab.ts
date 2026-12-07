@@ -42,11 +42,10 @@ export function assignDest(): Dest | undefined {
 }
 
 // ---------- Test A/B del paywall (dal 7 dic 2026, deciso da Jacopo) ----------
-// a = il paywall di prima: mensile $13.99 (il settimanale c'è stato fino al 7 dic notte), annuale ($2.99 la prima settimana, poi $49.99; fino al
-//     7 dic sera la prima settimana a $2.99 era del settimanale); X → $0.99 la prima settimana poi annuale $49.99;
-//     pagamento chiuso → annuale $24.99.
-// b = mensile $14.99 e annuale $59.99; X → $0.99 la prima settimana poi annuale $59.99; pagamento chiuso → annuale $39.99.
-//     (I prezzi veri stanno in backend/lib/intro.js.)
+// Dal 7 dic notte (Jacopo) A e B si sono invertiti: la prova sta nel paywall con l'annuale più caro.
+// a = mensile $14.99 · annuale $2.99 la prima settimana poi $59.99 · X → $0.99 poi annuale $59.99 · pagamento chiuso → annuale $39.99
+// b = mensile $14.99 · annuale $49.99 subito · X → $0.99 poi annuale $49.99 · pagamento chiuso → annuale $24.99
+// (I prezzi veri stanno in backend/lib/intro.js.)
 // Chiunque arrivi al paywall viene assegnato una volta sola, a caso, e resta in quella metà in questo browser.
 // La metà viaggia sul percorso (journeys/{fid}.pw), così la dashboard confronta incassi e conversioni.
 export type PaywallHalf = 'a' | 'b';

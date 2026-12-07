@@ -476,32 +476,33 @@ function Turn({ onNext }: { onNext: () => void }) {
 // Dal 4 dic 2026 sera (Jacopo, sul modello del paywall di Calm): settimanale "Try it out" con la prima settimana
 // scontata, mensile e annuale a prezzo fisso, annuale già scelto. Il prezzo al giorno è quello definitivo
 // ($7.99/7, $13.99/30, $49.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
-type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d' | 'weekf' | 'year49t';
+type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d' | 'weekf' | 'year49t' | 'year60t';
 type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string; billed?: string; lead?: string };
+// Dal 7 dic notte (Jacopo) A e B si invertono: la prima settimana di prova sta nel paywall con l'annuale più caro.
+// Mensile $14.99 in tutti e due. Il barrato dell'annuale è 12 mesi di mensile (12 × $14.99 = $179.88).
+// A: annuale $2.99 la prima settimana, poi $59.99 (67% off) · pulsante "Try for $2.99".
 const PLANS: Plan[] = [
-  // Dal 7 dic sera tardi (Jacopo): il settimanale è a prezzo pieno, la prima settimana a $2.99 ce l'ha l'annuale.
-  // Il settimanale tolto dal paywall A (Jacopo, 7 dic notte): restano mensile e annuale.
-  { id: 'month', name: 'Monthly', sub: '$13.99/month', day: '$0.47', today: 13.99, billed: 'Billed as $13.99 per month (just $0.47/day)' },
-  { id: 'year49t', name: 'Annual', tag: 'Save 70%', strike: '$167.88', lead: '$2.99', sub: '$49.99/year', day: '$0.14', today: 2.99, billed: 'Then billed as $49.99 per year (just $4.17/month)' },
+  { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99, billed: 'Billed as $14.99 per month (just $0.50/day)' },
+  { id: 'year60t', name: 'Annual', tag: '67% off', strike: '$179.88', lead: '$2.99', sub: '$59.99/year', day: '$0.16', today: 2.99, billed: 'Then billed as $59.99 per year (just $5.00/month)' },
 ];
-// Paywall B (test A/B dal 7 dic 2026, Jacopo; seconda versione la sera): solo mensile $14.99 e annuale $59.99 pieno.
-// Il barrato dell'annuale è 12 mesi di mensile (12 × $14.99 = $179.88): $59.99 è il 67% in meno.
+// B: annuale $49.99 pagato subito (72% off) · pulsante "Pay".
 const PLANS_B: Plan[] = [
   { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99, billed: 'Billed as $14.99 per month (just $0.50/day)' },
-  { id: 'year60f', name: 'Annual', tag: '67% off', strike: '$179.88', sub: '$59.99/year', day: '$0.16', today: 59.99, billed: 'Billed as $59.99 per year (just $5.00/month)' },
+  { id: 'year', name: 'Annual', tag: 'Save 72%', strike: '$179.88', sub: '$49.99/year', day: '$0.14', today: 49.99, billed: 'Billed as $49.99 per year (just $4.17/month)' },
 ];
-// Le offerte (decise da Jacopo il 7 dic 2026 sera), una per metà e per momento:
-//   down    = chi chiude il paywall con la X: la prima settimana a $0.99, poi l'annuale (A $49.99, B $59.99)
-//   abandon = chi apre il pagamento e lo chiude: l'annuale scontato per sempre (A $24.99, B $39.99)
+// Le offerte, una per metà e per momento (Jacopo, 7 dic notte):
+//   down    = chi chiude il paywall con la X: $0.99 la prima settimana, poi l'annuale del suo paywall (A $59.99, B $49.99)
+//   abandon = chi apre il pagamento e lo chiude: l'annuale scontato per sempre, pagato subito (A $39.99, B $24.99).
+//             In A chi chiude non ha paura dei $2.99 ma dei $59.99 dopo: l'offerta abbassa quelli.
 type Offer = { plan: PlanId; today: number; eyebrow: string; title: [string, string]; strike?: string; price: string; per: string; pill: string; line: string };
 const OFFERS: Record<'a' | 'b', Record<'down' | 'abandon', Offer>> = {
   a: {
-    down: { plan: 'year49d', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Full access for 7 days', line: 'Then $49.99/year · cancel anytime' },
-    abandon: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'half price'], strike: '$49.99', price: '$24.99', per: '/year', pill: '50% off, forever', line: 'Just $0.07 a day · cancel anytime' },
-  },
-  b: {
     down: { plan: 'year60', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Full access for 7 days', line: 'Then $59.99/year · cancel anytime' },
     abandon: { plan: 'year40f', today: 39.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', '$20 less'], strike: '$59.99', price: '$39.99', per: '/year', pill: '33% off, forever', line: 'Just $0.11 a day · cancel anytime' },
+  },
+  b: {
+    down: { plan: 'year49d', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Full access for 7 days', line: 'Then $49.99/year · cancel anytime' },
+    abandon: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'half price'], strike: '$49.99', price: '$24.99', per: '/year', pill: '50% off, forever', line: 'Just $0.07 a day · cancel anytime' },
   },
 };
 const ABANDON_PLANS: PlanId[] = ['year50', 'year40f', 'year40'];
@@ -548,7 +549,7 @@ function EmbeddedCheckout({ secret, onFail }: { secret: () => Promise<string>; o
 function Pay({ a }: { a: Answers }) {
   const half = useMemo(paywallHalf, []);
   const plans = half === 'b' ? PLANS_B : PLANS;
-  const [plan, setPlan] = useState<PlanId>(half === 'b' ? 'year60f' : 'year49t');
+  const [plan, setPlan] = useState<PlanId>(half === 'b' ? 'year' : 'year60t');
   // sheet: 'down' = il downsell da $0.99 (chi preme la X del paywall); 'abandon' = il paywall abandon, l'annuale a
   // $24.99 per sempre (chi apre il modulo di pagamento e lo chiude, ogni volta). Due offerte diverse, decise da Jacopo il 6 dic 2026.
   const [sheet, setSheet] = useState<'down' | 'abandon' | null>(() => (new URLSearchParams(location.search).has('canceled') ? 'abandon' : null));
