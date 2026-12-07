@@ -620,6 +620,14 @@ function Pay({ a }: { a: Answers }) {
       <ul className="v5-pay__lines">{lines.map((l) => <li key={l}><span><Icon name="check" size={12} stroke={3.4} /></span>{l}</li>)}</ul>
       </div>
       <div className="v5-pay__plans">
+      {/* Con l'annuale di A (prima settimana a $2.99) il prezzo d'ingresso scritto grande; cambiando piano sparisce (Jacopo, 7 dic). */}
+      <AnimatePresence initial={false}>
+        {sel.lead && (
+          <motion.p key="lead" className="v5-pay__try" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25, ease: EASE }}>
+            Try Cherry for just <span className="v4-magic">{sel.lead}</span>
+          </motion.p>
+        )}
+      </AnimatePresence>
       {plans.map((p) => (
         <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''} ${p.tag ? 'v5-planrow--tag' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
           {p.tag && <span className="v5-planrow__tag">{p.tag}</span>}
