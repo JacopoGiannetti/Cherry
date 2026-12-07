@@ -6,6 +6,11 @@
 //   year     $49.99 all'anno                                 (quello già scelto sul paywall)
 //   week99   $0.99 la prima settimana, poi $7.99 a settimana (downsell: è il settimanale con la prima settimana a $0.99)
 //   year50   $24.99 all'anno, per sempre (paywall abandon: chi apre il pagamento e lo chiude; deciso da Jacopo il 6 dic 2026)
+//   Paywall B (test A/B deciso da Jacopo il 7 dic 2026: troppi entrano col settimanale a prezzo stracciato e restano settimanali):
+//   month15  $14.99 al mese
+//   year60   $0.99 la prima settimana, poi $59.99 all'anno     (già scelto)
+//   year40   $0.99 la prima settimana, poi $39.99 all'anno     (l'unica offerta: chi chiude il paywall o chiude il pagamento)
+//   La prima settimana: $0.99 una tantum oggi e l'annuale che parte dopo 7 giorni (firstDays: prova di Stripe + riga da $0.99).
 //   quarter  non è più sul paywall (c'è stato il 4 dic, poche ore): resta qui solo per chi avesse una pagina vecchia aperta
 //
 // Su Stripe: il prezzo pieno ricorrente (price_data, sullo stesso prodotto di Cherry) con un coupon
@@ -28,6 +33,9 @@ const PLANS = {
   quarter: { label: 'Cherry 3 months', fullCents: 2999, introCents: 1999, recurring: { interval: 'month', interval_count: 3 } },
   week99: { label: 'Cherry weekly', fullCents: 799, introCents: 99, recurring: { interval: 'week' } },
   year50: { label: 'Cherry annual', fullCents: 2499, introCents: 2499, recurring: { interval: 'year' } },
+  month15: { label: 'Cherry monthly', fullCents: 1499, introCents: 1499, recurring: { interval: 'month' } },
+  year60: { label: 'Cherry annual', fullCents: 5999, introCents: 99, firstDays: 7, recurring: { interval: 'year' } },
+  year40: { label: 'Cherry annual', fullCents: 3999, introCents: 99, firstDays: 7, recurring: { interval: 'year' } },
 };
 const stripe = () => new Stripe(keys.stripe.secretKey);
 

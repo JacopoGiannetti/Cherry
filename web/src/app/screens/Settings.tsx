@@ -34,6 +34,8 @@ export function Settings() {
   const canChange = !fromApple && !life && !!stripe?.subscriptionId && ['active', 'trialing', 'past_due'].includes(stripe?.status || '');
   const status = life ? 'Paid once, yours forever' : fromApple ? 'Billed through the App Store'
     : stripe?.cancelAtPeriodEnd ? `Ends ${date}`
+    // year60/year40 (paywall B): la prima settimana è pagata $0.99, non è una prova gratis.
+    : stripe?.status === 'trialing' && /^year(60|40)$/.test(String((stripe as any)?.plan || '')) ? `First week · yearly from ${date}`
     : stripe?.status === 'trialing' ? `Free trial · renews ${date}`
     : date ? `Renews ${date}` : 'Active';
 

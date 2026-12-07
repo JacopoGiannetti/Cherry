@@ -40,3 +40,31 @@ export function assignDest(): Dest | undefined {
   // resta solo come etichetta sul percorso (currentDest).
   return undefined;
 }
+
+// ---------- Test A/B del paywall (dal 7 dic 2026, deciso da Jacopo) ----------
+// a = il paywall di prima: settimanale $2.99 poi $7.99, mensile $13.99, annuale $49.99; X → downsell settimanale $0.99,
+//     pagamento chiuso → annuale $24.99.
+// b = solo mensile $14.99 e annuale ($0.99 la prima settimana, poi $59.99); X o pagamento chiuso → un'offerta sola,
+//     l'annuale a $39.99 (sempre con la prima settimana a $0.99). Nessuna strada porta al settimanale.
+// Chiunque arrivi al paywall viene assegnato una volta sola, a caso, e resta in quella metà in questo browser.
+// La metà viaggia sul percorso (journeys/{fid}.pw), così la dashboard confronta incassi e conversioni.
+export type PaywallHalf = 'a' | 'b';
+const PW_KEY = 'cherry.ab.pw';
+export function paywallHalf(): PaywallHalf {
+  const q = new URLSearchParams(location.search);
+  // Per provare: ?pw=a o ?pw=b, solo in sviluppo o con ?test.
+  const forced = q.get('pw');
+  if ((import.meta.env.DEV || q.has('test')) && (forced === 'a' || forced === 'b')) {
+    try { localStorage.setItem(PW_KEY, forced); } catch { /* privato */ }
+    return forced;
+  }
+  try {
+    const v = localStorage.getItem(PW_KEY);
+    if (v === 'a' || v === 'b') return v;
+    const pick: PaywallHalf = Math.random() < 0.5 ? 'a' : 'b';
+    localStorage.setItem(PW_KEY, pick);
+    return pick;
+  } catch {
+    return 'a';
+  }
+}

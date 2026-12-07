@@ -41,9 +41,9 @@ export type TrialStatus = { available: boolean; days?: number; cents?: number; c
 export const getTrial = () => api<TrialStatus>('/trial');
 export const startTrialCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/trial', { meta, fid });
 // Paywall v6: tre piani col primo periodo scontato + downsell (backend lib/intro.js).
-export const startIntroCheckout = (plan: 'week' | 'month' | 'year' | 'quarter' | 'week99' | 'year50', meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/intro', { plan, meta, fid });
+export const startIntroCheckout = (plan: 'week' | 'month' | 'year' | 'quarter' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40', meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/intro', { plan, meta, fid });
 /** Lo stesso checkout, ma da montare dentro la pagina (modulo di Stripe nel paywall). */
-export const startIntroEmbedded = (plan: 'week' | 'month' | 'year' | 'quarter' | 'week99' | 'year50', meta?: Record<string, unknown>, fid?: string) => api<{ clientSecret: string }>('/checkout/intro', { plan, meta, fid, embedded: 'embedded_page' });
+export const startIntroEmbedded = (plan: 'week' | 'month' | 'year' | 'quarter' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40', meta?: Record<string, unknown>, fid?: string) => api<{ clientSecret: string }>('/checkout/intro', { plan, meta, fid, embedded: 'embedded_page' });
 export const startLifetimeCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/lifetime', { meta, fid });
 export const startOfferCheckout = (meta?: Record<string, unknown>, fid?: string) => api<{ url: string }>('/checkout/offer', { meta, fid });
 export const sendRegistrationEvent = (meta: Record<string, unknown>, eventId: string) => api<{ sent: boolean }>('/meta/registration', { meta, eventId, url: location.href }).catch(() => null);
