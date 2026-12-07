@@ -385,3 +385,6 @@
 /* Sotto i piani la promessa più marcata; il "Billed as" del piano scelto sotto "Other ways to pay" (Jacopo, 7 dic sera). */
 .v5-pay__terms.v5-pay__promise { font: 700 14px/1.4 var(--sans); color: var(--ink-2); }
 .v5-pay__billed { margin: 14px 4px 0; text-align: center; font: 500 12px/1.45 var(--sans); color: var(--mute); }
+
+/* L'annuale con la prima settimana a $2.99: il prezzo d'ingresso in evidenza nella riga (Jacopo, 7 dic sera tardi). */
+.v5-planrow__t small b.v5-planrow__lead { display: inline; font: 700 12.5px/1.3 var(--sans); color: var(--c); letter-spacing: 0; margin: 0; }

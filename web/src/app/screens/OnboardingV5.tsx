@@ -477,12 +477,12 @@ function Turn({ onNext }: { onNext: () => void }) {
 // scontata, mensile e annuale a prezzo fisso, annuale già scelto. Il prezzo al giorno è quello definitivo
 // ($7.99/7, $13.99/30, $49.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
 type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d' | 'weekf' | 'year49t';
-type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string; billed?: string };
+type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string; billed?: string; lead?: string };
 const PLANS: Plan[] = [
   // Dal 7 dic sera tardi (Jacopo): il settimanale è a prezzo pieno, la prima settimana a $2.99 ce l'ha l'annuale.
   { id: 'weekf', name: 'Weekly', sub: '$7.99/week', day: '$1.14', today: 7.99, billed: 'Billed as $7.99 per week (just $1.14/day)' },
   { id: 'month', name: 'Monthly', sub: '$13.99/month', day: '$0.47', today: 13.99, billed: 'Billed as $13.99 per month (just $0.47/day)' },
-  { id: 'year49t', name: 'Annual', tag: 'Save 70%', strike: '$167.88', sub: '$49.99/year · first week $2.99', day: '$0.14', today: 2.99, billed: 'Then billed as $49.99 per year (just $4.17/month)' },
+  { id: 'year49t', name: 'Annual', tag: 'Save 70%', strike: '$167.88', lead: '$2.99', sub: '$49.99/year', day: '$0.14', today: 2.99, billed: 'Then billed as $49.99 per year (just $4.17/month)' },
 ];
 // Paywall B (test A/B dal 7 dic 2026, Jacopo; seconda versione la sera): solo mensile $14.99 e annuale $59.99 pieno.
 // Il barrato dell'annuale è 12 mesi di mensile (12 × $14.99 = $179.88): $59.99 è il 67% in meno.
@@ -623,7 +623,7 @@ function Pay({ a }: { a: Answers }) {
       {plans.map((p) => (
         <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''} ${p.tag ? 'v5-planrow--tag' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
           {p.tag && <span className="v5-planrow__tag">{p.tag}</span>}
-          <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
+          <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.lead && <><b className="v5-planrow__lead">{p.lead} first week</b>, then </>}{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d">{p.lead ? <><b>{p.lead}</b><small>first week</small></> : <><b>{p.day}</b><small>per day</small></>}</span>
         </button>
       ))}
       <p className="v5-pay__terms v5-pay__promise">Cancel anytime. No hidden fees.</p>
