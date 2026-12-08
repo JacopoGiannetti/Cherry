@@ -58,13 +58,8 @@ export function paywallHalf(): PaywallHalf {
     try { localStorage.setItem(PW_KEY, forced); } catch { /* privato */ }
     return forced;
   }
-  try {
-    const v = localStorage.getItem(PW_KEY);
-    if (v === 'a' || v === 'b') return v;
-    const pick: PaywallHalf = Math.random() < 0.5 ? 'a' : 'b';
-    localStorage.setItem(PW_KEY, pick);
-    return pick;
-  } catch {
-    return 'a';
-  }
+  // Dall'8 dic 2026 il test è chiuso (Jacopo: "spegni A, voglio B come main"): tutti vedono B,
+  // anche chi prima era finito in A. A resta solo per le prove con ?test&pw=a.
+  try { localStorage.setItem(PW_KEY, 'b'); } catch { /* privato */ }
+  return 'b';
 }
