@@ -123,15 +123,53 @@ function shares() {
   return igDb ? igDb.collection('igShares') : null;
 }
 
+
+// ---------- Chiamate a RapidAPI: coda + nuovi tentativi (8 dic 2026) ----------
+// Il servizio rifiuta (429) le richieste oltre il limite al secondo del piano. Prima bastava un import
+// con anteprima e copertina nello stesso istante per mostrare "Too many imports" all'utente.
+// Ora: 1. le chiamate partono al massimo MAX_PER_SEC al secondo, le altre aspettano il loro turno;
+//      2. se arriva comunque un 429 si riprova da soli (fino a 4 volte, con attesa crescente);
+//      3. l'errore arriva all'utente solo se il servizio rifiuta per più di ~6 secondi di fila.
+const MAX_PER_SEC = Number(process.env.RAPIDAPI_MAX_PER_SEC) || 2;
+const RETRIES_429 = 4;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let starts = [];
+async function slot() {
+  for (;;) {
+    const now = Date.now();
+    starts = starts.filter((t) => now - t < 1000);
+    if (starts.length < MAX_PER_SEC) { starts.push(now); return; }
+    await sleep(1000 - (now - starts[0]) + 20);
+  }
+}
+async function rapidPost(url) {
+  let last;
+  for (let i = 0; i <= RETRIES_429; i++) {
+    await slot();
+    try {
+      const response = await axios.post(
+        `https://${keys.rapidApi.socialHost}${keys.rapidApi.socialPath}`,
+        { url },
+        { headers: { 'x-rapidapi-key': keys.rapidApi.apiKey, 'x-rapidapi-host': keys.rapidApi.socialHost, 'content-type': 'application/json' }, timeout: RESOLVE_TIMEOUT_MS },
+      );
+      recordRapid(1);
+      return response.data || {};
+    } catch (e) {
+      last = e;
+      if (!e.response || e.response.status !== 429) throw e;
+      // Il motivo scritto dal servizio: limite al secondo (passa da solo) o quota del mese finita (non passa).
+      const why = typeof e.response.data === 'string' ? e.response.data : JSON.stringify(e.response.data || {});
+      console.warn(`[social] RapidAPI 429 (tentativo ${i + 1}/${RETRIES_429 + 1}): ${why.slice(0, 200)}`);
+      if (/quota|monthly|exceeded the (monthly|daily)/i.test(why)) break;
+      if (i < RETRIES_429) await sleep(600 * (i + 1) + Math.floor(Math.random() * 300));
+    }
+  }
+  throw last;
+}
+
 async function rapidRaw(url) {
   if (!keys.rapidApi.apiKey) return null;
-  const response = await axios.post(
-    `https://${keys.rapidApi.socialHost}${keys.rapidApi.socialPath}`,
-    { url },
-    { headers: { 'x-rapidapi-key': keys.rapidApi.apiKey, 'x-rapidapi-host': keys.rapidApi.socialHost, 'content-type': 'application/json' }, timeout: RESOLVE_TIMEOUT_MS },
-  );
-  recordRapid(1);
-  return response.data || {};
+  return rapidPost(url);
 }
 
 /** Link Instagram → { code } (codice del reel), { blocked: true } o { code: null }. */
@@ -182,20 +220,7 @@ async function resolveFresh(url) {
   }
   url = await canonicalInstagram(url);
   try {
-    const response = await axios.post(
-      `https://${keys.rapidApi.socialHost}${keys.rapidApi.socialPath}`,
-      { url },
-      {
-        headers: {
-          'x-rapidapi-key': keys.rapidApi.apiKey,
-          'x-rapidapi-host': keys.rapidApi.socialHost,
-          'content-type': 'application/json',
-        },
-        timeout: RESOLVE_TIMEOUT_MS,
-      }
-    );
-    recordRapid(1);
-    const data = response.data || {};
+    const data = await rapidPost(url);
     const medias = [...(data.medias || []), ...(data.links || []), ...(data.formats || [])];
     console.log(`[social] ${url} → ${medias.length} media: ${medias
       .map((m) => `${m.type || '?'}/${m.quality || '?'}/${m.extension || '?'}`)
