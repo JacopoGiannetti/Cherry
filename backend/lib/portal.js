@@ -1,8 +1,10 @@
 // Il portale clienti di Stripe con il cambio piano (deciso da Jacopo il 7 dic 2026: "qualsiasi servizio ha questa opzione").
 // È la funzione standard di Stripe (Customer Portal → subscription_update): niente di fatto in casa.
 //
-// - I piani tra cui scegliere: settimanale $7.99, mensile $13.99, annuale $49.99, tasse incluse come al checkout.
+// - I piani tra cui scegliere sono quelli del paywall: mensile $14.99 e annuale $49.99, tasse incluse come al checkout
+//   (dal 9 dic 2026, switch-v2; prima c'erano settimanale $7.99 e mensile $13.99, che restano solo a chi li ha già).
 //   Sono Price veri su Stripe (il portale non accetta i price_data del checkout), creati una volta e ritrovati per lookup_key.
+//   Il piano che uno ha già Stripe lo mostra comunque in più: non si può nascondere.
 // - Passare a un piano più caro (settimanale → annuale) si paga subito, meno i giorni non usati del piano vecchio
 //   (proration "always_invoice", come fa Stripe di default con l'upgrade).
 // - Passare a un piano più economico o più corto parte alla fine del periodo già pagato.
@@ -12,13 +14,15 @@ const Stripe = require('stripe');
 const { keys } = require('../config/keys');
 const lifetime = require('./lifetime');
 
-const TAG = 'switch-v1';
+const TAG = 'switch-v2';
+// plan: come lo chiede l'app ('month' | 'year') · id: il nome del piano in Firestore e in dashboard (come al checkout).
 const PLANS = [
-  { plan: 'week', cents: 799, interval: 'week', nickname: 'Cherry weekly' },
-  { plan: 'month', cents: 1399, interval: 'month', nickname: 'Cherry monthly' },
-  { plan: 'year', cents: 4999, interval: 'year', nickname: 'Cherry annual' },
+  { plan: 'month', id: 'month15', cents: 1499, interval: 'month', nickname: 'Cherry monthly' },
+  { plan: 'year', id: 'year', cents: 4999, interval: 'year', nickname: 'Cherry annual' },
 ];
-const lookupKey = (p) => `cherry_${p.plan}_${p.cents}_incl`;
+// I piani dei Price del portale, anche quelli di prima (week, month a $13.99), per tenere giusta la subscription.
+const PORTAL_PLAN_IDS = new Set(['week', 'month', 'month15', 'year']);
+const lookupKey = (p) => `cherry_${p.id}_${p.cents}_incl`;
 const stripe = () => new Stripe(keys.stripe.secretKey);
 
 let pricesCache = null;
@@ -31,7 +35,7 @@ async function switchPrices() {
     const have = found.data.find((x) => x.lookup_key === lookupKey(p));
     out[p.plan] = have || await stripe().prices.create({
       product, currency: 'usd', unit_amount: p.cents, recurring: { interval: p.interval },
-      tax_behavior: 'inclusive', nickname: p.nickname, lookup_key: lookupKey(p), metadata: { plan: p.plan },
+      tax_behavior: 'inclusive', nickname: p.nickname, lookup_key: lookupKey(p), metadata: { plan: p.id },
     });
   }
   pricesCache = out;
@@ -82,7 +86,7 @@ async function configuration() {
 }
 
 /**
- * Il link al portale. Con plan ('year', 'month', 'week') e la subscription porta dritto alla conferma
+ * Il link al portale. Con plan ('year', 'month') e la subscription porta dritto alla conferma
  * del cambio ("Paghi oggi $X"); con change=true alla scelta del piano; senza, alla pagina normale.
  * Se il cambio piano non si può configurare, il portale si apre comunque come prima.
  */
@@ -109,6 +113,6 @@ async function sessionUrl({ customer, subscription, returnUrl, change, plan }) {
 }
 
 /** Il piano di un Price creato qui (metadata.plan), per tenere giusta la subscription dopo un cambio. */
-const planOfPrice = (price) => (price?.metadata?.plan && PLANS.some((p) => p.plan === price.metadata.plan) ? price.metadata.plan : null);
+const planOfPrice = (price) => (PORTAL_PLAN_IDS.has(price?.metadata?.plan) ? price.metadata.plan : null);
 
 module.exports = { configuration, switchPrices, sessionUrl, planOfPrice };

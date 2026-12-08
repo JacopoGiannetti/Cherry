@@ -30,7 +30,9 @@ export function Settings() {
   const life = doc?.lifetime?.active === true;
   const date = stripe?.currentPeriodEnd ? new Date(stripe.currentPeriodEnd).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : null;
   const plan = life ? 'Lifetime' : stripe?.interval === 'week' ? 'Weekly' : stripe?.interval === 'month' ? 'Monthly' : stripe?.interval === 'year' ? 'Yearly' : 'Member';
-  // Cambio piano dal portale di Stripe (settimanale, mensile, annuale): solo con un abbonamento attivo pagato qui.
+  // Cambio piano dal portale di Stripe: dritto alla conferma dell'altro piano del paywall (annuale ↔ mensile $14.99).
+  // Chi ha il settimanale o il mensile passa all'annuale. Solo con un abbonamento attivo pagato qui.
+  const switchTo: 'month' | 'year' = stripe?.interval === 'year' ? 'month' : 'year';
   const canChange = !fromApple && !life && !!stripe?.subscriptionId && ['active', 'trialing', 'past_due'].includes(stripe?.status || '');
   const status = life ? 'Paid once, yours forever' : fromApple ? 'Billed through the App Store'
     : stripe?.cancelAtPeriodEnd ? `Ends ${date}`
@@ -42,7 +44,7 @@ export function Settings() {
   const [busyOn, setBusyOn] = useState<'manage' | 'change' | null>(null);
   const manage = async (change = false) => {
     setBusy(true); setBusyOn(change ? 'change' : 'manage');
-    try { location.href = (await openPortal(change ? { change: true } : {})).url; } catch (e: any) { toast(e.message, 'close'); setBusy(false); setBusyOn(null); }
+    try { location.href = (await openPortal(change ? { plan: switchTo } : {})).url; } catch (e: any) { toast(e.message, 'close'); setBusy(false); setBusyOn(null); }
   };
 
   return (
@@ -70,7 +72,7 @@ export function Settings() {
         <div className="group__row"><span>Cherry {plan}</span><em>{status}</em></div>
         {canChange && (
           <button className={`group__row group__row--btn ${busyOn === 'change' ? 'is-busy' : ''}`} disabled={busy} onClick={() => manage(true)}>
-            <span>Change plan</span><em>Weekly, monthly or yearly</em><Icon name="next" size={18} />
+            <span>{switchTo === 'year' ? 'Switch to yearly' : 'Switch to monthly'}</span><em>{switchTo === 'year' ? '$49.99/year' : '$14.99/month'}</em><Icon name="next" size={18} />
           </button>
         )}
         {!fromApple && !life && stripe?.customerId && (

@@ -817,7 +817,7 @@ async function stripeWebhook(req, res) {
       // che c'era già, quindi in dashboard sta coi rinnovi, segnato come cambio.
       const md = obj.subscription_details?.metadata || obj.parent?.subscription_details?.metadata || {};
       const prices = await portal.switchPrices().catch(() => ({}));
-      const ids = Object.fromEntries(Object.entries(prices).map(([k, v]) => [v.id, k]));
+      const ids = Object.fromEntries(Object.values(prices).map((v) => [v.id, v.metadata?.plan]));
       const line = (obj.lines?.data || []).find((l) => (l.amount || 0) > 0 && ids[l.price?.id || l.pricing?.price_details?.price]);
       const plan = line ? ids[line.price?.id || line.pricing?.price_details?.price] : (md.plan || null);
       await recordPayment(obj.id, {
