@@ -660,7 +660,8 @@ function Pay({ a }: { a: Answers }) {
   );
   // C (Jacopo, 9 dic sera): la prima schermata è identica a B, cambiano solo i prezzi; le parti del reel stanno sotto, scorrendo,
   // e il pulsante resta in fondo mentre si scorre.
-  const isC = half === 'c';
+  // Dal 9 dic sera (Jacopo: "anche in B") le parti nuove stanno sotto anche in B: il test misura solo il prezzo dell'annuale.
+  const isC = half === 'c' || half === 'b';
   return (
     <div className={`v5-pay ${isC ? 'v6c' : ''}`}>
       <button className="v5-pay__x" onClick={openDown} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
@@ -684,7 +685,7 @@ function Pay({ a }: { a: Answers }) {
       {error && <p className="v5-pay__error" role="alert">{error}</p>}
       </div>
       </div>
-      {isC && <CMore a={a} />}
+      {isC && <CMore a={a} trial={half === 'c'} />}
       <div className={`v5-pay__foot ${isC ? 'v6c-foot' : ''}`}>
       {/* Un pulsante solo (Jacopo, 7 dic sera): apre il modulo di Stripe con tutti i metodi attivi (Apple Pay, Google Pay, carta). */}
       {/* Con l'annuale di A il pulsante dice "Try for $2.99"; con gli altri piani "Pay" (Jacopo, 7 dic). */}
@@ -725,7 +726,7 @@ const day = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); r
 const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-US', o);
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
-function CMore({ a }: { a: Answers }) {
+function CMore({ a, trial }: { a: Answers; trial: boolean }) {
   const ends = useMemo(() => fmt(day(7), { month: 'short', day: 'numeric' }), []);
   const [open, setOpen] = useState<number | null>(null);
   const [people, forWho] = C_PEOPLE[a.cookFor || 'me'] || C_PEOPLE.me;
@@ -734,7 +735,9 @@ function CMore({ a }: { a: Answers }) {
   const wins = a.goal && order.includes(a.goal) ? [a.goal, ...order.filter((g) => g !== a.goal)] : order;
   const faq: [string, string][] = [
     ['What do I get?', 'Every recipe you’ve saved, ready to cook: steps that wait for you, the exact amounts written out, and one grocery list for the week. Your saves finally turn into dinners.'],
-    ['What if I forget to cancel?', `You’re only paying $0.99 to try it. Cancel before ${ends} in two taps and the $49.99 is never charged. And if you keep it, it’s $0.14 a day, less than one delivery fee.`],
+    trial
+      ? ['What if I forget to cancel?', `You’re only paying $0.99 to try it. Cancel before ${ends} in two taps and the $49.99 is never charged. And if you keep it, it’s $0.14 a day, less than one delivery fee.`]
+      : ['What if I change my mind?', 'Cancel any time in two taps from Account. You keep Cherry until the end of the period you paid for. At $0.14 a day, it costs less than one delivery fee.'],
     ['How do I cancel?', 'In the app: Account, then Manage or cancel. Two taps. No emails, no calls, no questions.'],
     ['Is it for beginners?', 'It’s made for them. One step at a time, every amount written out, and the exact moment of the video for each step, on repeat.'],
     ['Does it work with my videos?', 'Yes. Paste a link from TikTok or Instagram and the recipe is ready in seconds.'],
