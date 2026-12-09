@@ -545,7 +545,7 @@ struct V4Eyebrow: View {
 
 // MARK: - Benvenuto
 
-private struct V4Welcome: View {
+struct V4Welcome: View {
     let phoneWidth: CGFloat
     let onNext: () -> Void
     @EnvironmentObject private var appState: AppState

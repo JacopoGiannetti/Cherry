@@ -8,7 +8,9 @@ import SwiftUI
 // stesse immagini. I pezzi comuni (pulsanti, domande, titoli) sono quelli della v4 (OnboardingV4.swift).
 // Alla fine si va al paywall di Superwall (placement onboarding_paywall): su iOS si paga solo lì.
 //
-//  welcome   titolo + la prima domanda (il goal) a un tocco
+//  welcome   solo iOS: la prima slide della v4, col telefono e il video dell'app, "Get started"
+//            (sul sito la prima slide è già la domanda; nell'app no: Jacopo, 9 dic 2026)
+//  goal      la prima domanda, a un tocco
 //  saved     quante ne hai salvate
 //  platform  Instagram / TikTok
 //  cooked    quante ne hai cucinate
@@ -24,7 +26,7 @@ import SwiftUI
 
 struct OnboardingV6: View {
     enum Step: String, CaseIterable {
-        case welcome, saved, platform, cooked, identity, level, track, a1, a2, obA, b1, b2, obB, c1, c2, obC, loop, list, book, build, plan, reviews, turn
+        case welcome, goal, saved, platform, cooked, identity, level, track, a1, a2, obA, b1, b2, obB, c1, c2, obC, loop, list, book, build, plan, reviews, turn
     }
 
     struct Answers {
@@ -173,8 +175,18 @@ struct OnboardingV6: View {
         let saved = V6Demo.saved[a.count ?? "lot"] ?? V6Demo.saved["lot"]!
         switch step {
         case .welcome:
-            V6Welcome(value: a.goal) { a.goal = $0; after(0.26, next) }
+            let screen = UIScreen.main.bounds
+            V4Welcome(phoneWidth: min(212, screen.width * 0.56, max(120, (screen.height - 535) * 0.46)), onNext: next)
                 .padding(.horizontal, 22)
+        case .goal:
+            V4Question(title: "What's your goal?", value: a.goal, options: [
+                .init(id: "saved", emoji: "🍳", label: "Cook the recipes I save"),
+                .init(id: "faster", emoji: "⏱️", label: "Get dinner done faster"),
+                .init(id: "takeout", emoji: "💸", label: "Spend less on takeout"),
+                .init(id: "calm", emoji: "😌", label: "Make cooking less stressful"),
+                .init(id: "unsure", emoji: "🤔", label: "Not sure yet"),
+            ]) { a.goal = $0; after(0.26, next) }
+            .padding(.horizontal, 22)
         case .saved:
             V4Question(title: "How many\nrecipe videos\nhave you saved?", value: a.count, options: [
                 .init(id: "few", emoji: "📌", label: "A few", note: "Under 20"),
@@ -529,83 +541,6 @@ private struct V6Bottom: View {
     let action: () -> Void
     var body: some View {
         V4Cta(title: title, disabled: disabled, action: action).padding(.bottom, 18)
-    }
-}
-
-// MARK: - Benvenuto = la prima domanda
-
-private struct V6Welcome: View {
-    let value: String?
-    let onPick: (String) -> Void
-    @EnvironmentObject private var appState: AppState
-    @State private var signIn = false
-
-    private let goals: [V4Option] = [
-        .init(id: "saved", emoji: "🍳", label: "Cook the recipes I save"),
-        .init(id: "faster", emoji: "⏱️", label: "Get dinner done faster"),
-        .init(id: "takeout", emoji: "💸", label: "Spend less on takeout"),
-        .init(id: "calm", emoji: "😌", label: "Make cooking less stressful"),
-        .init(id: "unsure", emoji: "🤔", label: "Not sure yet"),
-    ]
-
-    var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(uiImage: UIImage(named: "cherry-icon") ?? UIImage()).resizable().frame(width: 30, height: 30)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .shadow(color: V4.c.opacity(0.35), radius: 4, y: 5)
-                    Text("Cherry").v4(V4.sans(18, 700), size: 18, em: -0.02).foregroundStyle(V4.ink)
-                }
-                .padding(.top, 10)
-                .v4Fade()
-
-                V6Lines(lines: [[seg("Cook every")], [seg("recipe "), seg("you save", true)]], font: V4.sans(33, 700), size: 33, lh: 1.08, em: -0.04)
-                    .padding(.top, 16)
-                    .v4Fade(0.05)
-
-                Text("1-minute quiz")
-                    .v4(V4.sans(11, 700), size: 11, em: 0.14).textCase(.uppercase)
-                    .foregroundStyle(V4.c600)
-                    .padding(.horizontal, 13).padding(.vertical, 7)
-                    .background(Capsule().fill(V4.tint))
-                    .padding(.top, 14)
-                    .v4Fade(0.1)
-
-                Text("What's your goal?")
-                    .v4(V4.sans(19, 700), size: 19, lh: 1.2, em: -0.025)
-                    .foregroundStyle(V4.ink)
-                    .padding(.top, 22)
-                    .v4Fade(0.16)
-
-                VStack(spacing: 12) {
-                    ForEach(Array(goals.enumerated()), id: \.element.id) { i, o in
-                        V4Question.OptionRow(o: o, on: value == o.id) { V4.buzz(); onPick(o.id) }
-                            .modifier(V4Question.Stagger(delay: 0.05 * Double(i)))
-                    }
-                }
-                .padding(.top, 18)
-
-                // Solo su iOS: chi ha già un account (pagato sul sito o su un altro iPhone) entra senza rifare tutto.
-                Button { signIn = true } label: {
-                    Text("I already have an account").v4(V4.sans(14, 600), size: 14).foregroundStyle(V4.mute)
-                        .padding(.vertical, 8).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(Press())
-                .padding(.top, 14)
-                .padding(.bottom, 16)
-            }
-            .padding(.horizontal, 2)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollClipDisabled()
-        .fullScreenCover(isPresented: $signIn) {
-            WebSignIn(onSignedIn: {
-                signIn = false
-                Task { await appState.completeReturningUser() }
-            }, onBack: { signIn = false })
-            .environmentObject(appState)
-        }
     }
 }
 
