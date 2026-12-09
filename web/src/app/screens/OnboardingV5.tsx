@@ -508,13 +508,16 @@ const OFFERS: Record<'a' | 'b' | 'c', Record<'down' | 'abandon', Offer>> = {
   b: {
     down: { plan: 'year49d', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Full access for 7 days', line: 'Then $49.99/year · cancel anytime' },
     abandon: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'half price'], strike: '$49.99', price: '$24.99', per: '/year', pill: '50% off, forever', line: 'Just $0.07 a day · cancel anytime' },
-  },  // C: la settimana da $0.99 è già sul paywall, quindi la X e il pagamento chiuso mostrano tutti e due l'annuale a metà prezzo di B.
+  },  // C (Jacopo, 9 dic sera): la X porta a $0.99 la prima settimana poi $39.99 all'anno (year40, l'offerta scelta da Jacopo per A il 7 dic),
+  // diversa dal piano principale ($0.99 poi $49.99); il pagamento chiuso porta all'annuale a $24.99 come in B. Niente prova gratis:
+  // il primo incasso arriverebbe all'ottavo giorno, fuori dalla finestra di 7 giorni di Meta.
   c: {
-    down: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'half price'], strike: '$49.99', price: '$24.99', per: '/year', pill: '50% off, forever', line: 'Just $0.07 a day · cancel anytime' },
+    down: { plan: 'year40', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Then $39.99/year instead of $49.99', line: 'Full access for 7 days · cancel anytime' },
     abandon: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'half price'], strike: '$49.99', price: '$24.99', per: '/year', pill: '50% off, forever', line: 'Just $0.07 a day · cancel anytime' },
   },
 };
-const ABANDON_PLANS: PlanId[] = ['year50', 'year40f', 'year40'];
+// year40 non è più un'offerta abandon (lo era il 7 dic, poche ore): dal 9 dic è il downsell di C, quindi chi ne chiude il pagamento vede l'abandon.
+const ABANDON_PLANS: PlanId[] = ['year50', 'year40f'];
 // Il pagamento dentro la pagina: il modulo di Stripe (con Apple Pay) montato in un foglio sopra il paywall.
 // Si accende solo se il sito ha la chiave pubblica di Stripe (VITE_STRIPE_PK); senza, si va su Stripe Checkout.
 // IN_PAGE_ONLY_TEST: finché è true il foglio si apre solo in prova (?test, anteprima, sviluppo); gli altri vanno su Stripe Checkout.
