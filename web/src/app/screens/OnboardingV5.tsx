@@ -697,23 +697,24 @@ function Pay({ a }: { a: Answers }) {
 }
 
 // ---------- paywall C (9 dic 2026, Jacopo) ----------
-// Rifatto seguendo il reel "What would you rate your paywall out of 10?" (Instagram, charles.unemployed), passo per passo:
-//   0→2  in alto il traguardo con una data, calcolata dalle risposte ("More muscle by April" + "Finish your path by")
-//   2→4  risultati al posto delle funzioni ("Muscle growth you can see", "You walk into the gym knowing what to do")
-//        e il mensile accanto all'annuale
-//   4→6  recensioni ("What people say") e il confronto di costo ("What it costs": app / caffè / personal trainer)
-//   6→8  domande ("Questions", con "What if I forget to cancel?") e sopra il pulsante "Cancel before … and pay nothing"
-//   8→10 il pulsante nel colore del marchio e sempre in vista mentre si scorre
-// Prezzi di Jacopo: mensile $14.99 · annuale $0.99 la prima settimana, poi $49.99 (year49c). Le recensioni sono quelle del sito.
-const GOAL_TITLE: Record<string, string> = {
-  saved: 'Your saved recipes, made', faster: 'Dinner done faster', takeout: 'Less takeout', calm: 'Stress-free dinners',
+// Rifatto seguendo il reel "What would you rate your paywall out of 10?" (Instagram, charles.unemployed), poi corretto da Jacopo (9 dic sera):
+//   in alto il titolo di B ("Make every recipe you save", gli piaceva di più) e al posto della data il conto, vero, di quanto
+//   si risparmia cucinando a casa invece di ordinare; i risultati sono i quattro obiettivi della slide 1 (i problemi che risolviamo),
+//   con quello scelto per primo; recensioni che non si fermano sotto il dito; risposte che convincono; prima schermata pulita
+//   (titolo, risparmio, piani e pulsante: il resto parte sotto, scorrendo).
+// Dal reel restano: mensile accanto all'annuale, "What people say", "What it costs", "Questions", "Cancel before … and pay
+// nothing more" sopra il pulsante, pulsante nel colore del marchio sempre in vista.
+// Il conto: un pasto a domicilio ~$21 (LendingTree; Forbes/Wellio: $20–30), uno fatto in casa ~$6 a porzione (USDA: $4–7),
+// quindi ~$15 a persona per ogni cena cucinata invece che ordinata. Si contano 2 cene a settimana, per le persone per cui cucina.
+const C_SAVE_PER_MEAL = 15;
+const C_NIGHTS = 2;
+const C_PEOPLE: Record<string, [number, string]> = { me: [1, ''], partner: [2, 'for the two of you'], family: [3, 'for your family'], friends: [2, 'for you and a friend'] };
+const C_WINS: Record<string, [string, string]> = {
+  saved: ['Cook the recipes you save', 'Your saved videos finally turn into dinners'],
+  faster: ['Dinner done faster', 'Open it, follow along, eat. No pausing, no guessing'],
+  takeout: ['Spend less on takeout', 'Cooking at home costs a fraction of delivery'],
+  calm: ['Cooking without the stress', 'Every step waits for you, at your pace'],
 };
-const C_WINS = [
-  'The videos you save, on your table',
-  'You walk into the kitchen knowing what to do',
-  'One trip to the store, nothing forgotten',
-  'Less takeout, more money left over',
-];
 const C_COST: [string, boolean, boolean, boolean][] = [
   ['Your saved videos, as recipes', true, false, false],
   ['Step by step, at your pace', true, false, false],
@@ -721,45 +722,59 @@ const C_COST: [string, boolean, boolean, boolean][] = [
 ];
 const day = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); return x; };
 const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-US', o);
+const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 function PayC({ a, plans, plan, onPlan, onClose, onBuy, busy, error, children }: {
   a: Answers; plans: Plan[]; plan: PlanId; onPlan: (id: PlanId) => void; onClose: () => void; onBuy: () => void;
   busy: boolean; error: string | null; children: React.ReactNode;
 }) {
-  const goal = useMemo(() => day(30), []);
   const ends = useMemo(() => day(7), []);
   const [open, setOpen] = useState<number | null>(null);
   const sel = plans.find((p) => p.id === plan)!;
   const trial = Boolean(sel.lead);
   const endsShort = fmt(ends, { month: 'short', day: 'numeric' });
+  const [people, forWho] = C_PEOPLE[a.cookFor || 'me'] || C_PEOPLE.me;
+  const perYear = C_SAVE_PER_MEAL * C_NIGHTS * 52 * people;
+  const order = ['saved', 'faster', 'takeout', 'calm'];
+  const wins = a.goal && order.includes(a.goal) ? [a.goal, ...order.filter((g) => g !== a.goal)] : order;
   const faq: [string, string][] = [
-    ['What do I get?', 'Every recipe video you save turned into a full recipe with steps, one grocery list sorted by aisle, and your own cookbook.'],
-    ['Can I get a refund?', 'If something went wrong, write to support@hellocherry.app and we’ll look at it fairly. Refunds are given where the law requires it.'],
-    ['What if I forget to cancel?', `Your first week is $0.99. Cancel before ${endsShort} and you won’t pay the $49.99.`],
-    ['How do I cancel?', 'In Cherry, open Account and tap Manage or cancel. Two taps, no emails, no calls.'],
-    ['Is it for beginners?', 'Yes. Every step waits for you, so you go at your own pace.'],
-    ['When will I see results?', 'Tonight. Pick a video you saved and make it.'],
-    ['What if I miss a day?', 'Nothing happens. Your recipes and your list stay right where you left them.'],
+    ['What do I get?', 'Every recipe you’ve saved, ready to cook: steps that wait for you, the exact amounts written out, and one grocery list for the week. Your saves finally turn into dinners.'],
+    ['What if I forget to cancel?', `You’re only paying $0.99 to try it. Cancel before ${endsShort} in two taps and the $49.99 is never charged. And if you keep it, it’s $0.14 a day, less than one delivery fee.`],
+    ['How do I cancel?', 'In the app: Account, then Manage or cancel. Two taps. No emails, no calls, no questions.'],
+    ['Is it for beginners?', 'It’s made for them. One step at a time, every amount written out, and the exact moment of the video for each step, on repeat.'],
+    ['Does it work with my videos?', 'Yes. Paste a link from TikTok or Instagram and the recipe is ready in seconds.'],
+    ['When will I see results?', 'Tonight. Pick one video you saved and you’ll be cooking it in minutes.'],
+    ['What if I miss a day?', 'Nothing is lost. Your recipes and your list wait for you. No streaks, no guilt.'],
+    ['Can I get a refund?', 'If something isn’t right, write to support@hellocherry.app. A real person reads every message and we’ll look at it fairly.'],
   ];
   return (
     <div className="v5-pay v6c">
       <button className="v5-pay__x" onClick={onClose} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
-      <section className="v6c-hero">
-        <motion.img className="v5-pay__mascot" src="/assets/mascot-v2.png" alt="" width={68} height={68} initial={{ y: 18, rotate: -8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} />
-        <h1 className="v4-h2 v5-h2">{GOAL_TITLE[a.goal || ''] || GOAL_TITLE.saved} <span className="v4-magic">by {fmt(goal, { month: 'long' })}</span></h1>
-        <p className="v5-pay__sub">Being good at cooking just got unfairly easy</p>
-        <p className="v6c-by">You’ll get there by</p>
-        <p className="v6c-date">{fmt(goal, { month: 'short', day: 'numeric', year: 'numeric' })}</p>
-      </section>
-      <div className="v6c-plans">
-        {[...plans].reverse().map((p) => (
-          <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''} ${p.tag ? 'v5-planrow--tag' : ''}`} onClick={() => onPlan(p.id)}>
-            {p.tag && <span className="v5-planrow__tag">{p.tag}</span>}
-            <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.lead && <b className="v5-planrow__lead">{p.lead} first week</b>}{p.lead && <br />}{p.lead && 'then '}{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
-          </button>
-        ))}
+      <div className="v6c-fold">
+        <section className="v6c-hero">
+          <motion.img className="v5-pay__mascot" src="/assets/mascot-v2.png" alt="" width={68} height={68} initial={{ y: 18, rotate: -8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} />
+          <h1 className="v4-h2 v5-h2">Make every recipe <span className="v4-magic">you save</span></h1>
+          <p className="v5-pay__sub">Being good at cooking just got unfairly easy</p>
+          <div className="v6c-save">
+            <p className="v6c-save__k">Cook {C_NIGHTS} takeout nights at home each week</p>
+            <p className="v6c-save__v"><b>{money(perYear)}</b> a year</p>
+            <p className="v6c-save__s">{forWho ? `That’s ${money(perYear / 12)} a month, ${forWho}` : `That’s ${money(perYear / 12)} a month back in your pocket`}</p>
+          </div>
+        </section>
+        <div className="v6c-plans">
+          {[...plans].reverse().map((p) => (
+            <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''} ${p.tag ? 'v5-planrow--tag' : ''}`} onClick={() => onPlan(p.id)}>
+              {p.tag && <span className="v5-planrow__tag">{p.tag}</span>}
+              <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.lead && <b className="v5-planrow__lead">{p.lead} first week</b>}{p.lead && <br />}{p.lead && 'then '}{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
+            </button>
+          ))}
+        </div>
       </div>
-      <ul className="v6c-wins">{C_WINS.map((l) => <li key={l}><span><Icon name="check" size={12} stroke={3.4} /></span>{l}</li>)}</ul>
+
+      <section className="v6c-sec v6c-sec--first">
+        <h2 className="v6c-h">What changes</h2>
+        <ul className="v6c-wins">{wins.map((g) => <li key={g}><span><Icon name="check" size={12} stroke={3.4} /></span><p><b>{C_WINS[g][0]}</b>{C_WINS[g][1]}</p></li>)}</ul>
+      </section>
 
       <section className="v6c-sec">
         <h2 className="v6c-h">What people say</h2>
@@ -771,13 +786,14 @@ function PayC({ a, plans, plan, onPlan, onClose, onBuy, busy, error, children }:
         <h2 className="v6c-h">What it costs</h2>
         <div className="v6c-table" role="table">
           <div className="v6c-tr v6c-tr--head" role="row"><span role="columnheader" /><b className="v6c-us" role="columnheader">Cherry</b><b role="columnheader">Coffee</b><b role="columnheader">Takeout</b></div>
-          <div className="v6c-tr" role="row"><span role="rowheader">Cost</span><b className="v6c-us">$0.14<small>a day</small></b><b>$5<small>a day</small></b><b>$15+<small>a meal</small></b></div>
+          <div className="v6c-tr" role="row"><span role="rowheader">Cost</span><b className="v6c-us">$0.14<small>a day</small></b><b>$5<small>a day</small></b><b>$21<small>a meal</small></b></div>
           {C_COST.map(([label, ...cols]) => (
             <div className="v6c-tr" role="row" key={label}><span role="rowheader">{label}</span>
               {cols.map((on, i) => <b key={i} className={i === 0 ? 'v6c-us' : ''}>{on ? <i className="v6c-yes"><Icon name="check" size={13} stroke={3.4} /></i> : <i className="v6c-no">–</i>}</b>)}
             </div>
           ))}
         </div>
+        <p className="v6c-note">Delivery averages about $21 a meal; the same dinner cooked at home is about $6 a serving.</p>
       </section>
 
       <section className="v6c-sec">
