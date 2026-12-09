@@ -476,8 +476,9 @@ function Turn({ onNext }: { onNext: () => void }) {
 // Dal 4 dic 2026 sera (Jacopo, sul modello del paywall di Calm): settimanale "Try it out" con la prima settimana
 // scontata, mensile e annuale a prezzo fisso, annuale già scelto. Il prezzo al giorno è quello definitivo
 // ($7.99/7, $13.99/30, $49.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
-type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d' | 'weekf' | 'year49t' | 'year60t' | 'year49c';
-type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string; billed?: string; lead?: string };
+type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d' | 'weekf' | 'year49t' | 'year60t' | 'year49c' | 'year49z' | 'year40z' | 'year49zd';
+// free = giorni di prova gratis (test del 10 dic 2026): oggi non si paga niente.
+type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string; billed?: string; lead?: string; free?: number };
 // Dal 7 dic notte (Jacopo) A e B si invertono: la prima settimana di prova sta nel paywall con l'annuale più caro.
 // Mensile $14.99 in tutti e due. Il barrato dell'annuale è 12 mesi di mensile (12 × $14.99 = $179.88).
 // A: annuale $2.99 la prima settimana, poi $59.99 (67% off) · pulsante "Try for $2.99".
@@ -495,24 +496,35 @@ const PLANS_C: Plan[] = [
   { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99, billed: 'Billed as $14.99 per month (just $0.50/day)' },
   { id: 'year49c', name: 'Annual', tag: 'Save 72%', strike: '$179.88', lead: '$0.99', sub: '$49.99/year', day: '$0.14', today: 0.99, billed: 'Then billed as $49.99 per year (just $4.17/month)' },
 ];
+// D (10 dic 2026, Jacopo; per lui è "B"): uguale a B, ma l'annuale ha 3 giorni gratis con la carta, poi $49.99.
+const PLANS_D: Plan[] = [
+  { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99, billed: 'Billed as $14.99 per month (just $0.50/day)' },
+  { id: 'year49z', name: 'Annual', tag: 'Save 72%', strike: '$179.88', free: 3, sub: '$49.99/year', day: '$0.14', today: 0, billed: '$0 today. Then $49.99 per year after 3 days (just $4.17/month)' },
+];
 // Le offerte, una per metà e per momento (Jacopo, 7 dic notte):
 //   down    = chi chiude il paywall con la X: $0.99 la prima settimana, poi l'annuale del suo paywall (A $59.99, B $49.99)
 //   abandon = chi apre il pagamento e lo chiude: l'annuale scontato per sempre, pagato subito (A $39.99, B $24.99).
 //             In A chi chiude non ha paura dei $2.99 ma dei $59.99 dopo: l'offerta abbassa quelli.
 type Offer = { plan: PlanId; today: number; eyebrow: string; title: [string, string]; strike?: string; price: string; per: string; pill: string; line: string };
-const OFFERS: Record<'a' | 'b' | 'c', Record<'down' | 'abandon', Offer>> = {
+const OFFERS: Record<'a' | 'b' | 'c' | 'd', Record<'down' | 'abandon', Offer>> = {
   a: {
     down: { plan: 'year60', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Full access for 7 days', line: 'Then $59.99/year · cancel anytime' },
     abandon: { plan: 'year40f', today: 39.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', '$20 less'], strike: '$59.99', price: '$39.99', per: '/year', pill: '33% off, forever', line: 'Just $0.11 a day · cancel anytime' },
   },
   b: {
-    down: { plan: 'year49d', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Full access for 7 days', line: 'Then $49.99/year · cancel anytime' },
+    // Dal 10 dic 2026 (Jacopo: "metti il downsell di A gratis"): la X porta a 3 giorni gratis, poi $49.99 (prima $0.99 la prima settimana).
+    down: { plan: 'year49zd', today: 0, eyebrow: 'Still not sure?', title: ['Try it ', 'free first'], price: '$0', per: '/3 days', pill: 'Full access for 3 days', line: 'Then $49.99/year · cancel anytime' },
     abandon: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'half price'], strike: '$49.99', price: '$24.99', per: '/year', pill: '50% off, forever', line: 'Just $0.07 a day · cancel anytime' },
   },  // C (Jacopo, 9 dic sera): la X porta a $0.99 la prima settimana poi $39.99 all'anno (year40, l'offerta scelta da Jacopo per A il 7 dic),
   // diversa dal piano principale ($0.99 poi $49.99); il pagamento chiuso porta all'annuale a $24.99 come in B. Niente prova gratis:
   // il primo incasso arriverebbe all'ottavo giorno, fuori dalla finestra di 7 giorni di Meta.
   c: {
     down: { plan: 'year40', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Then $39.99/year instead of $49.99', line: 'Full access for 7 days · cancel anytime' },
+    abandon: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'half price'], strike: '$49.99', price: '$24.99', per: '/year', pill: '50% off, forever', line: 'Just $0.07 a day · cancel anytime' },
+  },
+  // D (10 dic 2026, Jacopo): la X porta a 3 giorni gratis poi $39.99 invece di $49.99; il pagamento chiuso all'annuale a $24.99 come in B.
+  d: {
+    down: { plan: 'year40z', today: 0, eyebrow: 'Still not sure?', title: ['Try it free, ', 'then pay less'], price: '$0', per: '/3 days', pill: 'Then $39.99/year instead of $49.99', line: 'Full access for 3 days · cancel anytime' },
     abandon: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'half price'], strike: '$49.99', price: '$24.99', per: '/year', pill: '50% off, forever', line: 'Just $0.07 a day · cancel anytime' },
   },
 };
@@ -560,8 +572,8 @@ function EmbeddedCheckout({ secret, onFail }: { secret: () => Promise<string>; o
 
 function Pay({ a }: { a: Answers }) {
   const half = useMemo(paywallHalf, []);
-  const plans = half === 'c' ? PLANS_C : half === 'b' ? PLANS_B : PLANS;
-  const [plan, setPlan] = useState<PlanId>(half === 'c' ? 'year49c' : half === 'b' ? 'year' : 'year60t');
+  const plans = half === 'd' ? PLANS_D : half === 'c' ? PLANS_C : half === 'b' ? PLANS_B : PLANS;
+  const [plan, setPlan] = useState<PlanId>(half === 'd' ? 'year49z' : half === 'c' ? 'year49c' : half === 'b' ? 'year' : 'year60t');
   // sheet: 'down' = il downsell da $0.99 (chi preme la X del paywall); 'abandon' = il paywall abandon, l'annuale a
   // $24.99 per sempre (chi apre il modulo di pagamento e lo chiude, ogni volta). Due offerte diverse, decise da Jacopo il 6 dic 2026.
   const [sheet, setSheet] = useState<'down' | 'abandon' | null>(() => (new URLSearchParams(location.search).has('canceled') ? 'abandon' : null));
@@ -652,7 +664,7 @@ function Pay({ a }: { a: Answers }) {
                   <p className="v5-big__line">{o.line}</p>
                 </div>
                 {error && <p className="v5-pay__error" role="alert">{error}</p>}
-                <button className="v4-btn v5-apple" onClick={() => buy(o.plan, o.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> Pay · {o.price}</>}</button>
+                <button className="v4-btn v5-apple" onClick={() => buy(o.plan, o.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> {o.today === 0 ? 'Start my free trial' : `Pay · ${o.price}`}</>}</button>
                 <button className="v5-skip" onClick={() => setSheet(null)}>No thanks</button>
               </motion.div>
             </motion.div>
@@ -664,7 +676,7 @@ function Pay({ a }: { a: Answers }) {
   // C (Jacopo, 9 dic sera): la prima schermata è identica a B, cambiano solo i prezzi; le parti del reel stanno sotto, scorrendo,
   // e il pulsante resta in fondo mentre si scorre.
   // Dal 9 dic sera (Jacopo: "anche in B") le parti nuove stanno sotto anche in B: il test misura solo il prezzo dell'annuale.
-  const isC = half === 'c' || half === 'b';
+  const isC = half === 'c' || half === 'b' || half === 'd';
   return (
     <div className={`v5-pay ${isC ? 'v6c' : ''}`}>
       <button className="v5-pay__x" onClick={openDown} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
@@ -681,18 +693,18 @@ function Pay({ a }: { a: Answers }) {
       {plans.map((p) => (
         <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''} ${p.tag ? 'v5-planrow--tag' : ''}`} onClick={() => { buzz(); setPlan(p.id); }}>
           {p.tag && <span className="v5-planrow__tag">{p.tag}</span>}
-          <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.lead && <b className="v5-planrow__lead">{p.lead} first week</b>}{p.lead && <br />}{p.lead && 'then '}{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
+          <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.free ? <b className="v5-planrow__lead">{p.free} days free</b> : p.lead && <b className="v5-planrow__lead">{p.lead} first week</b>}{(p.lead || p.free) && <br />}{(p.lead || p.free) && 'then '}{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
         </button>
       ))}
       <p className="v5-pay__terms v5-pay__promise">Cancel anytime. No hidden fees.</p>
       {error && <p className="v5-pay__error" role="alert">{error}</p>}
       </div>
       </div>
-      {isC && <CMore a={a} trial={half === 'c'} />}
+      {isC && <CMore a={a} trial={half === 'c' ? 'paid' : half === 'd' ? 'free' : null} />}
       <div className={`v5-pay__foot ${isC ? 'v6c-foot' : ''}`}>
       {/* Un pulsante solo (Jacopo, 7 dic sera): apre il modulo di Stripe con tutti i metodi attivi (Apple Pay, Google Pay, carta). */}
       {/* Con l'annuale di A il pulsante dice "Try for $2.99"; con gli altri piani "Pay" (Jacopo, 7 dic). */}
-      <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> {sel.lead ? `Try for ${sel.lead}` : 'Pay'}</>}</button>
+      <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> {sel.free ? 'Start my free trial' : sel.lead ? `Try for ${sel.lead}` : 'Pay'}</>}</button>
       <p className="v5-pay__billed">{sel.billed || sel.terms || sel.sub}</p>
       <p className="v4pw__links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       </div>
@@ -729,8 +741,8 @@ const day = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); r
 const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-US', o);
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
-function CMore({ a, trial }: { a: Answers; trial: boolean }) {
-  const ends = useMemo(() => fmt(day(7), { month: 'short', day: 'numeric' }), []);
+function CMore({ a, trial }: { a: Answers; trial: 'paid' | 'free' | null }) {
+  const ends = useMemo(() => fmt(day(trial === 'free' ? 3 : 7), { month: 'short', day: 'numeric' }), [trial]);
   const [open, setOpen] = useState<number | null>(null);
   const [people, forWho] = C_PEOPLE[a.cookFor || 'me'] || C_PEOPLE.me;
   const perYear = C_SAVE_PER_MEAL * C_NIGHTS * 52 * people;
@@ -738,7 +750,9 @@ function CMore({ a, trial }: { a: Answers; trial: boolean }) {
   const wins = a.goal && order.includes(a.goal) ? [a.goal, ...order.filter((g) => g !== a.goal)] : order;
   const faq: [string, string][] = [
     ['What do I get?', 'Every recipe you’ve saved, ready to cook: steps that wait for you, the exact amounts written out, and one grocery list for the week. Your saves finally turn into dinners.'],
-    trial
+    trial === 'free'
+      ? ['What if I forget to cancel?', `Your first 3 days are free. Cancel before ${ends} in two taps and you pay nothing. If you keep it, it’s $49.99 a year, $0.14 a day, less than one delivery fee.`]
+      : trial === 'paid'
       ? ['What if I forget to cancel?', `You’re only paying $0.99 to try it. Cancel before ${ends} in two taps and the $49.99 is never charged. And if you keep it, it’s $0.14 a day, less than one delivery fee.`]
       : ['What if I change my mind?', 'Cancel any time in two taps from Account. You keep Cherry until the end of the period you paid for. At $0.14 a day, it costs less than one delivery fee.'],
     ['How do I cancel?', 'In the app: Account, then Manage or cancel. Two taps. No emails, no calls, no questions.'],

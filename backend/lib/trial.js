@@ -77,7 +77,15 @@ async function checkoutUrl(uid, { extra = {} } = {}) {
   return { url: session.url, cents: p.cents, currency: p.currency };
 }
 
-const isTrialSession = (s) => s?.mode === 'subscription' && s?.metadata?.plan === PLAN;
+// Prove gratis: la vecchia 'yearly-trial' e i piani di lib/intro.js con freeDays (test del 10 dic 2026).
+const introPlans = () => require('./intro').PLANS;
+const isFreePlan = (plan) => plan === PLAN || !!(plan && introPlans()[plan]?.freeDays);
+const isTrialSession = (s) => s?.mode === 'subscription' && isFreePlan(s?.metadata?.plan);
+/** Il prezzo dopo la prova, per il valore atteso di StartTrial. */
+async function priceOf(plan) {
+  const p = plan && introPlans()[plan];
+  return p?.freeDays ? { cents: p.fullCents, currency: CURRENCY } : price();
+}
 
 /** L'impronta della carta usata per la prova (uguale per la stessa carta su account diversi). */
 async function cardFingerprint(sub) {
@@ -116,7 +124,7 @@ async function onStarted(session) {
     await cardRef.set({ uid, at: Date.now() }, { merge: true });
   }
   await ref.set({ trial: { startedAt: Date.now(), endsAt: (sub.trial_end || 0) * 1000 || null, subscription: subId } }, { merge: true });
-  const pp = await price();
+  const pp = await priceOf(session.metadata?.plan);
   metaCapi.sendStartTrial(session, { uid, value: pp.cents / 100, currency: pp.currency, appUrl: keys.web.appUrl }).catch(() => {});
   if (session.metadata?.fid) Promise.resolve(journeyLog.markTrial(session.metadata.fid, { uid, live: !!session.livemode })).catch(() => {});
   return true;
@@ -129,7 +137,7 @@ async function onStarted(session) {
 async function onUpdated(event) {
   const sub = event.data.object;
   const before = event.data.previous_attributes || {};
-  if (sub.metadata?.plan !== PLAN || before.status !== 'trialing' || sub.status !== 'active') return null;
+  if (!isFreePlan(sub.metadata?.plan) || before.status !== 'trialing' || sub.status !== 'active') return null;
   const uid = sub.metadata?.uid;
   if (!uid) return null;
   const ref = db().doc(`users/${uid}`);
@@ -150,9 +158,11 @@ async function onUpdated(event) {
     metadata: sub.metadata || {}, amount_total: amount, currency,
     customer_details: { email: inv?.customer_email || null, address: inv?.customer_address || null },
   };
-  metaCapi.sendPurchase(like, { uid, plan: 'yearly', appUrl: keys.web.appUrl }).catch(() => {});
-  if (sub.metadata?.fid) journeyLog.markPaid(sub.metadata.fid, { plan: 'yearly', value: amount / 100, currency, uid, live: !!sub.livemode, offer: 'trial', offerFrom: 'trial' });
-  return { id: like.id, uid, fid: sub.metadata?.fid || null, amount: amount / 100, currency, live: !!sub.livemode, ts: like.created * 1000, invoiceId: inv?.id || null, source: sub.metadata?.meta_fbc ? 'meta_click' : null };
+  const plan = sub.metadata?.plan === PLAN ? 'yearly' : sub.metadata.plan;
+  // Purchase + Subscribe a Meta con la cifra addebitata: è l'unico momento in cui la prova conta per la campagna.
+  metaCapi.sendPurchase(like, { uid, plan, appUrl: keys.web.appUrl }).catch(() => {});
+  if (sub.metadata?.fid) journeyLog.markPaid(sub.metadata.fid, { plan, value: amount / 100, currency, uid, live: !!sub.livemode, offer: 'trial', offerFrom: 'trial' });
+  return { id: like.id, plan: sub.metadata.plan, uid, fid: sub.metadata?.fid || null, amount: amount / 100, currency, live: !!sub.livemode, ts: like.created * 1000, invoiceId: inv?.id || null, source: sub.metadata?.meta_fbc ? 'meta_click' : null };
 }
 
-module.exports = { status, checkoutUrl, onStarted, onUpdated, isTrialSession, eligible, DAYS, PLAN };
+module.exports = { status, checkoutUrl, onStarted, onUpdated, isTrialSession, isFreePlan, eligible, DAYS, PLAN };

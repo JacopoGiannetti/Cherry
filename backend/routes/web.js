@@ -477,6 +477,7 @@ router.post('/checkout/intro', express.json(), async (req, res) => {
     const extra = { ...(/^[a-z0-9]{10,40}$/.test(String(body.fid || '')) ? { fid: body.fid } : {}), ...metaCapi.checkoutMetadata(body.meta, req) };
     const embedded = ['embedded', 'embedded_page'].includes(body.embedded) ? body.embedded : false;
     const r = await intro.checkoutUrl(req.uid, plan, { extra, embedded });
+    if (r.reason === 'trial_used') return res.status(409).json({ error: 'trial_used', message: 'You already used your free trial. Pick a plan to keep cooking.' });
     if (!r.url && !r.clientSecret) return res.status(410).json({ error: 'intro_off', message: 'Checkout is not available right now.' });
     res.json(embedded ? { clientSecret: r.clientSecret } : { url: r.url });
     if (body.meta?.eventId && r.cents) {
@@ -771,7 +772,7 @@ async function stripeWebhook(req, res) {
       if (event.type === 'customer.subscription.updated') {
         const paid = await trial.onUpdated(event).catch((e) => { console.warn('[trial] conversione:', e.message); return null; });
         if (paid) {
-          await recordPayment(paid.id, { uid: paid.uid, fid: paid.fid, plan: trial.PLAN, kind: 'first', amount: paid.amount, currency: paid.currency, live: paid.live, ts: paid.ts, source: paid.source },
+          await recordPayment(paid.id, { uid: paid.uid, fid: paid.fid, plan: paid.plan || trial.PLAN, kind: 'first', amount: paid.amount, currency: paid.currency, live: paid.live, ts: paid.ts, source: paid.source },
             paid.live && paid.invoiceId ? { invoiceId: paid.invoiceId } : null);
         }
       }
@@ -804,8 +805,8 @@ async function stripeWebhook(req, res) {
       let kind = 'renewal';
       // Il primo addebito dopo la prova di 3 giorni è una vendita nuova, non un rinnovo. Lo registra anche
       // trial.onUpdated con lo stesso id (la fattura): qui lo si segna uguale, così l'ordine non conta.
-      if (md.plan === trial.PLAN && uid) {
-        const prev = await db().collection('payments').where('uid', '==', uid).where('plan', '==', trial.PLAN).get().catch(() => null);
+      if (trial.isFreePlan(md.plan) && uid) {
+        const prev = await db().collection('payments').where('uid', '==', uid).where('plan', '==', md.plan).get().catch(() => null);
         if (!prev || !prev.docs.some((d) => d.id !== obj.id)) kind = 'first';
       }
       await recordPayment(obj.id, {

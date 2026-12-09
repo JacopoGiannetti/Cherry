@@ -48,27 +48,27 @@ export function assignDest(): Dest | undefined {
 // (I prezzi veri stanno in backend/lib/intro.js.)
 // Chiunque arrivi al paywall viene assegnato una volta sola, a caso, e resta in quella metà in questo browser.
 // La metà viaggia sul percorso (journeys/{fid}.pw), così la dashboard confronta incassi e conversioni.
-export type PaywallHalf = 'a' | 'b' | 'c';
+export type PaywallHalf = 'a' | 'b' | 'c' | 'd';
 const PW_KEY = 'cherry.ab.pw';
-// Dal 9 dic 2026 (Jacopo) nuovo test: B (quello di adesso) contro C, il paywall rifatto seguendo il reel
-// "What would you rate your paywall out of 10?" (charles.unemployed): traguardo con data, risultati al posto delle
-// funzioni, recensioni, confronto di costo, domande, pulsante rosso sempre in vista. C = mensile $14.99 · annuale
-// $0.99 la prima settimana poi $49.99 (year49c).
-// Acceso il 9 dic 2026 sera. Chi era già finito in B prima del test (o in A) resta in B; chi arriva al paywall la prima volta va a caso in B o in C.
-const PW_TEST_C = true; // acceso il 9 dic 2026 (Jacopo: "Accendi il test")
+// 9 dic 2026: test B contro C (C = il paywall dal reel, annuale $0.99 la prima settimana poi $49.99). Spento il 10 dic.
+// Dal 10 dic 2026 (Jacopo) nuovo test, uno solo: B (per Jacopo "A", quello di adesso: annuale $49.99 subito) contro D
+// (per Jacopo "B": uguale, ma l'annuale ha 3 giorni gratis, poi $49.99). La X di B porta anche lei a 3 giorni gratis
+// (poi $49.99), quella di D a 3 giorni gratis poi $39.99; il pagamento chiuso porta in tutte e due all'annuale a $24.99.
+// Chi era già finito in A, B o C resta (o torna) in B; chi arriva al paywall la prima volta va a caso in B o in D.
+const PW_TEST_D = true; // acceso il 10 dic 2026 (Jacopo: "Sì, vai")
 export function paywallHalf(): PaywallHalf {
   const q = new URLSearchParams(location.search);
-  // Per provare: ?pw=a, ?pw=b o ?pw=c, solo in sviluppo o con ?test.
+  // Per provare: ?pw=a, b, c o d, solo in sviluppo o con ?test.
   const forced = q.get('pw');
-  if ((import.meta.env.DEV || q.has('test')) && (forced === 'a' || forced === 'b' || forced === 'c')) {
+  if ((import.meta.env.DEV || q.has('test')) && (forced === 'a' || forced === 'b' || forced === 'c' || forced === 'd')) {
     try { localStorage.setItem(PW_KEY, forced); } catch { /* privato */ }
     return forced;
   }
   let saved: string | null = null;
   try { saved = localStorage.getItem(PW_KEY); } catch { /* privato */ }
-  if (saved === 'c' && PW_TEST_C) return 'c';
-  if (saved === 'a' || saved === 'b' || saved === 'c') { try { localStorage.setItem(PW_KEY, 'b'); } catch { /* privato */ } return 'b'; }
-  const h: PaywallHalf = PW_TEST_C && Math.random() < 0.5 ? 'c' : 'b';
+  if (saved === 'd' && PW_TEST_D) return 'd';
+  if (saved === 'a' || saved === 'b' || saved === 'c' || saved === 'd') { try { localStorage.setItem(PW_KEY, 'b'); } catch { /* privato */ } return 'b'; }
+  const h: PaywallHalf = PW_TEST_D && Math.random() < 0.5 ? 'd' : 'b';
   try { localStorage.setItem(PW_KEY, h); } catch { /* privato: a ogni visita si ritira a sorte */ }
   return h;
 }
