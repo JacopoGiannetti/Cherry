@@ -55,15 +55,6 @@ const PLANS = {
   // Paywall C (9 dic 2026, Jacopo, dal reel "0/10 → 10/10"): l'annuale del paywall è $0.99 la prima settimana, poi $49.99.
   // Uguale a year49d nei prezzi, ma con un nome suo: in C è il piano principale, non il downsell.
   year49c: { label: 'Cherry annual', fullCents: 4999, introCents: 99, firstDays: 7, recurring: { interval: 'year' } },
-  // Test della prova gratis (10 dic 2026, Jacopo): 3 giorni gratis con la carta, poi l'annuale. freeDays = prova di Stripe
-  // senza nessuna riga da pagare oggi. A Meta: StartTrial all'inizio, Purchase e Subscribe solo al primo addebito vero,
-  // al terzo giorno, dentro la finestra di 7 giorni dal clic (lib/trial.js). Una prova a persona e una per carta.
-  //   year49z   paywall con la prova: 3 giorni gratis, poi $49.99 all'anno
-  //   year40z   la sua X: 3 giorni gratis, poi $39.99 all'anno
-  //   year49zd  la X del paywall senza prova (prima $0.99 la prima settimana): 3 giorni gratis, poi $49.99 all'anno
-  year49z: { label: 'Cherry annual', fullCents: 4999, introCents: 0, freeDays: 3, recurring: { interval: 'year' } },
-  year40z: { label: 'Cherry annual', fullCents: 3999, introCents: 0, freeDays: 3, recurring: { interval: 'year' } },
-  year49zd: { label: 'Cherry annual', fullCents: 4999, introCents: 0, freeDays: 3, recurring: { interval: 'year' } },
 };
 const stripe = () => new Stripe(keys.stripe.secretKey);
 
@@ -96,9 +87,7 @@ async function checkoutUrl(uid, plan, { extra = {}, embedded = false } = {}) {
   const user = (await ref.get()).data() || {};
   if (isEntitled(user)) return { url: `${keys.web.appUrl}/app` };
   const product = await lifetime.productId();
-  // La prova gratis una volta sola: non a chi l'ha già fatta (o l'ha avuta bloccata) né a chi ha già avuto un abbonamento.
-  if (p.freeDays && (user.trial?.startedAt || user.trial?.blocked || user.stripe?.subscriptionId)) return { url: null, reason: 'trial_used' };
-  const meta = { uid, plan, intro: '1', ...(p.freeDays ? { trial: `${p.freeDays}d` } : {}) };
+  const meta = { uid, plan, intro: '1' };
   const base = {
     mode: 'subscription',
     customer: await customerOf(uid, ref, user),
@@ -113,14 +102,7 @@ async function checkoutUrl(uid, plan, { extra = {}, embedded = false } = {}) {
   // Prima Stripe (Managed Payments) aggiungeva l'imposta sopra e con Apple Pay il totale saliva davanti ai suoi occhi
   // (dall'Italia $49.99 → $60.99). L'imposta ora esce dall'incasso.
   const recurring = { quantity: 1, price_data: { currency: CURRENCY, product, unit_amount: p.fullCents, recurring: p.recurring, tax_behavior: 'inclusive' } };
-  const session = p.freeDays
-    ? await stripe().checkout.sessions.create({
-      ...base,
-      line_items: [recurring],
-      payment_method_collection: 'always',
-      subscription_data: { trial_period_days: p.freeDays, metadata: { ...extra, ...meta } },
-    })
-    : p.firstDays
+  const session = p.firstDays
     ? await stripe().checkout.sessions.create({
       ...base,
       line_items: [recurring, { quantity: 1, price_data: { currency: CURRENCY, unit_amount: p.introCents, product, tax_behavior: 'inclusive' } }],
