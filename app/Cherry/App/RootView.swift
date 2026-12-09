@@ -12,7 +12,7 @@ struct RootView: View {
                 BreathingWordmark()
                     .transition(.opacity)
             case .onboarding:
-                OnboardingV4()
+                OnboardingV6()
                     .transition(Theme.Motion.entrance)
             case .paywall:
                 PaywallGateView()

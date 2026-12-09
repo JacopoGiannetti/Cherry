@@ -60,6 +60,8 @@ private struct Importing: View {
 
     var body: some View {
         let at = recipe.importStage == "watching" ? (t > 14 ? 2 : 1) : 0
+        // Il server legge al massimo 2 video per persona: gli altri aspettano in fila.
+        let queued = recipe.importStage == "queued"
         VStack(spacing: 0) {
             BackBar()
             VStack(spacing: 10) {
@@ -72,8 +74,8 @@ private struct Importing: View {
                     Text("\(t)s").font(W.display(28, width: 75)).foregroundStyle(W.ink)
                 }
                 .frame(width: 120, height: 120).padding(.bottom, 12)
-                Text("Reading your recipe").display(28)
-                Text("You can leave this screen. It will be in your cookbook when it’s ready.")
+                Text(queued ? "In queue" : "Reading your recipe").display(28)
+                Text(queued ? "Your other recipes are being read first. This one starts in a moment, you can leave this screen." : "You can leave this screen. It will be in your cookbook when it’s ready.")
                     .font(W.body()).foregroundStyle(W.mute).multilineTextAlignment(.center).frame(maxWidth: 300)
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(stages.enumerated()), id: \.offset) { i, s in

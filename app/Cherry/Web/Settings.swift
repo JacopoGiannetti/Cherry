@@ -26,7 +26,7 @@ struct SettingsScreen: View {
     private var life: Bool { (store.doc?["lifetime"] as? [String: Any])?["active"] as? Bool == true }
     private var plan: String {
         if life { return "Lifetime" }
-        return switch stripe?["interval"] as? String { case "month": "Monthly"; case "year": "Yearly"; default: "Member" }
+        return switch stripe?["interval"] as? String { case "week": "Weekly"; case "month": "Monthly"; case "year": "Yearly"; default: "Member" }
     }
     private var status: String {
         if life { return "Paid once, yours forever" }
@@ -37,6 +37,8 @@ struct SettingsScreen: View {
             date = f.string(from: Date(timeIntervalSince1970: ms / 1000))
         }
         if stripe?["cancelAtPeriodEnd"] as? Bool == true { return "Ends \(date ?? "")" }
+        // Gli annuali del sito con la prima settimana pagata ($0.99 o $2.99): non è una prova gratis.
+        if stripeStatus == "trialing", (stripe?["plan"] as? String ?? "").range(of: #"^year(60|40|49d|49t|60t)$"#, options: .regularExpression) != nil { return "First week · yearly from \(date ?? "")" }
         if stripeStatus == "trialing" { return "Free trial · renews \(date ?? "")" }
         return date.map { "Renews \($0)" } ?? "Active"
     }

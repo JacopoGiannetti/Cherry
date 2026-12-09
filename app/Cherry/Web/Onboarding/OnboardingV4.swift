@@ -123,7 +123,7 @@ struct V4Title: UIViewRepresentable {
     }
 }
 
-private struct V4Fade: ViewModifier {
+struct V4Fade: ViewModifier {
     var delay: Double
     var y: CGFloat
     @State private var on = false
@@ -482,7 +482,7 @@ private struct V4Background: View {
 // MARK: - Pezzi comuni
 
 /// `.v4-cta`: il pulsante in fondo.
-private struct V4Cta: View {
+struct V4Cta: View {
     let title: String
     var icon: String?
     var disabled = false
@@ -504,7 +504,7 @@ private struct V4Cta: View {
 }
 
 /// "Tocca ovunque per continuare", come nelle schermate di racconto di ToneAdapt.
-private struct V4TapAnywhere<Content: View>: View {
+struct V4TapAnywhere<Content: View>: View {
     var after: Double
     var dark = false
     let onNext: () -> Void
@@ -535,7 +535,7 @@ private struct V4TapAnywhere<Content: View>: View {
     }
 }
 
-private struct V4Eyebrow: View {
+struct V4Eyebrow: View {
     let text: String
     var color: Color = V4.c
     var body: some View {
@@ -719,7 +719,7 @@ private struct DemoLoop: UIViewRepresentable {
 
 // MARK: - Domande
 
-private struct V4Option: Identifiable {
+struct V4Option: Identifiable {
     enum Logo { case tiktok, instagram, both }
     let id: String
     var emoji: String?
@@ -728,8 +728,9 @@ private struct V4Option: Identifiable {
     var note: String?
 }
 
-private struct V4Question: View {
+struct V4Question: View {
     let title: String
+    var sub: String? = nil
     let value: String?
     let options: [V4Option]
     let onPick: (String) -> Void
@@ -739,6 +740,11 @@ private struct V4Question: View {
             V4Title(text: title, size: 30, lh: 1.08, em: -0.035)
                 .frame(maxWidth: 270)
                 .padding(.top, 34)
+            if let sub {
+                Text(sub).v4(V4.sans(15, 500), size: 15, lh: 1.5)
+                    .multilineTextAlignment(.center).foregroundStyle(V4.mute)
+                    .padding(.top, 10)
+            }
             VStack(spacing: 12) {
                 ForEach(Array(options.enumerated()), id: \.element.id) { i, o in
                     OptionRow(o: o, on: value == o.id) { V4.buzz(); onPick(o.id) }
@@ -750,7 +756,7 @@ private struct V4Question: View {
         }
     }
 
-    private struct Stagger: ViewModifier {
+    struct Stagger: ViewModifier {
         let delay: Double
         @State private var on = false
         func body(content: Content) -> some View {
@@ -759,7 +765,7 @@ private struct V4Question: View {
         }
     }
 
-    private struct OptionRow: View {
+    struct OptionRow: View {
         let o: V4Option
         let on: Bool
         let action: () -> Void
@@ -771,7 +777,7 @@ private struct V4Question: View {
                             switch logo {
                             case .tiktok: TikTokLogo(size: 26)
                             case .instagram: InstagramLogo(size: 26)
-                            case .both: HStack(spacing: -6) { TikTokLogo(size: 22); InstagramLogo(size: 22) }
+                            case .both: HStack(spacing: -6) { InstagramLogo(size: 22); TikTokLogo(size: 22) }
                             }
                         } else if let e = o.emoji {
                             Text(e).font(.system(size: 23))
@@ -800,7 +806,7 @@ private struct V4Question: View {
 }
 
 /// I loghi veri (forme semplificate di TikTok e Instagram), per le risposte sulla piattaforma.
-private struct TikTokLogo: View {
+struct TikTokLogo: View {
     var size: CGFloat = 26
     static let d = "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"
     static let path = SVGPath.parse(d)
@@ -825,7 +831,7 @@ private struct TikTokLogo: View {
     }
 }
 
-private struct InstagramLogo: View {
+struct InstagramLogo: View {
     var size: CGFloat = 26
     var body: some View {
         let s = size / 24
@@ -851,7 +857,7 @@ private struct InstagramLogo: View {
 /// Sopra la cook mode di un video TikTok, in verticale: un telefono che si gira, "Turn your phone".
 /// Sparisce appena il telefono è in orizzontale (video a sinistra, passi a destra) o con "Keep it upright".
 /// Era nell'onboarding del sito (RotateHint); lì è stato tolto perché nel browser di Meta non funzionava.
-private struct V4RotateHint: View {
+struct V4RotateHint: View {
     @Environment(\.verticalSizeClass) private var vClass
     @State private var skip = false
     @State private var turned = false
@@ -905,7 +911,7 @@ private struct V4RotateHint: View {
 /// Come la vecchia TrustView (stesse promesse, stessa mano alzata), nello stile della v4.
 /// Prima del prompt di Apple dice a cosa serve. Guideline 5.1.2: nessun premio, nessun pulsante
 /// "Allow", niente che somigli al prompt di sistema; il prompt parte solo dal tocco su Continue.
-private struct V4Track: View {
+struct V4Track: View {
     let onDone: (ATTrackingManager.AuthorizationStatus) -> Void
     @State private var shown = 0
     @State private var halo = false

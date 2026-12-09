@@ -240,7 +240,7 @@ struct RecipeCard: View {
     @State private var appeared = false
 
     nonisolated(unsafe) static var seen = Set<String>()
-    private static let stage = ["reading": "Opening the post", "watching": "Watching the video"]
+    private static let stage = ["queued": "In queue", "reading": "Opening the post", "watching": "Watching the video"]
 
     var body: some View {
         let first = !Self.seen.contains(recipe.id)

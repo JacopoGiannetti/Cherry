@@ -14,8 +14,12 @@ import SuperwallKit
 // La matrice prezzi e il design vivono nel dashboard Superwall; l'app
 // registra i placement:
 //   - "onboarding_paywall"  → paywall principale (annual pre-selezionato)
-//   - "paywall_abandon"     → offerta di recupero, come schermata
-//                             distinta (un evento, non un mercanteggio)
+//   - "paywall_downsell"    → chi chiude il paywall con la X (sul sito:
+//                             $0.99 la prima settimana, poi l'annuale)
+//   - "paywall_abandon"     → chi apre il pagamento di Apple e lo annulla
+//                             (sul sito: l'annuale a metà prezzo)
+// Come sul sito dal 6 dic 2026 sono due offerte diverse. Se la campagna
+// "paywall_downsell" non c'è, la X apre "paywall_abandon" come prima.
 //
 // Su un hard paywall l'abbandono non è la chiusura della schermata —
 // quella non si può chiudere — ma il foglio di pagamento di Apple
@@ -39,6 +43,8 @@ struct PaywallGateView: View {
     /// così il `.declined` che ne consegue non fa partire un secondo
     /// tentativo in parallelo al nostro.
     @State private var swappingToDiscount = false
+    /// Il downsell della X: una volta per sessione, come l'abandon.
+    @State private var downsellOffered = false
 
     /// Quanti colpi prima di arrendersi: il primo fallisce spesso
     /// perché la transizione non è finita o Superwall non ha ancora
@@ -185,10 +191,14 @@ struct PaywallGateView: View {
                     // §8: offerta di abbandono, presentata come evento distinto.
                     if swappingToDiscount {
                         return
-                    } else if abandonUnavailable || discountOffered {
-                        reopenMainPaywall()
+                    } else if !downsellOffered {
+                        // La X: prima il downsell; se la campagna non c'è si ricade sull'abandon.
+                        downsellOffered = true
+                        presentOffer("paywall_downsell") {
+                            if abandonUnavailable || discountOffered { reopenMainPaywall() } else { discountOffered = true; presentAbandonOffer() }
+                        }
                     } else {
-                        presentAbandonOffer()
+                        reopenMainPaywall()
                     }
                 }
             }
@@ -226,6 +236,11 @@ struct PaywallGateView: View {
     }
 
     private func presentAbandonOffer() {
+        presentOffer("paywall_abandon") { skipAbandonForGood() }
+    }
+
+    /// Un'offerta come schermata a sé. `onMissing`: la campagna non c'è o non prende questo utente.
+    private func presentOffer(_ placement: String, onMissing: @escaping @MainActor () -> Void) {
         // Il `.declined` della chiusura programmatica e questa chiamata
         // arrivano dalla stessa mossa: senza guardia si finirebbe a
         // registrare il placement due volte.
@@ -243,8 +258,8 @@ struct PaywallGateView: View {
         }
         handler.onError { error in
             Task { @MainActor in
-                print("[Paywall] paywall_abandon non caricato: \(error.localizedDescription)")
-                skipAbandonForGood()
+                print("[Paywall] \(placement) non caricato: \(error.localizedDescription)")
+                onMissing()
             }
         }
         // Campagna assente, audience che non combacia, holdout: qualunque
@@ -255,11 +270,11 @@ struct PaywallGateView: View {
         // paywall"; qui il paywall l'ha già visto e rifiutato.
         handler.onSkip { reason in
             Task { @MainActor in
-                print("[Paywall] paywall_abandon saltato (\(reason)); si torna all'offerta principale.")
-                skipAbandonForGood()
+                print("[Paywall] \(placement) saltato (\(reason)).")
+                onMissing()
             }
         }
-        Superwall.shared.register(placement: "paywall_abandon", handler: handler)
+        Superwall.shared.register(placement: placement, handler: handler)
     }
 
     private func skipAbandonForGood() {
