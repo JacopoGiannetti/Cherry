@@ -258,10 +258,10 @@ export function More() {
   );
 }
 
-// I tre piani del paywall (i prezzi veri stanno in backend/lib/intro.js): primo periodo scontato, poi il prezzo pieno.
+// I piani che il paywall vende davvero (prezzi veri in backend/lib/intro.js). Dal 9 dic 2026 niente più settimanale:
+// mensile $14.99 e annuale $49.99, uguali in B e in C (in C l'annuale parte con la prima settimana a $0.99).
 const PRICES = [
-  { name: 'Weekly', first: '$2.99', period: 'first week', then: 'Then $7.99 a week.', best: false },
-  { name: 'Monthly', first: '$13.99', period: 'a month', then: 'Billed every month.', best: false },
+  { name: 'Monthly', first: '$14.99', period: 'a month', then: 'Billed every month.', best: false },
   { name: 'Annual', first: '$49.99', period: 'a year', then: "That's $0.14 a day.", best: true },
 ];
 
@@ -270,7 +270,7 @@ export function Pricing() {
     <section className="pricing" id="pricing">
       <Reveal><p className="eyebrow">Pricing</p></Reveal>
       <Reveal delay={0.05}><h2 className="display section-title">Less than one <em>takeout order.</em></h2></Reveal>
-      <div className="price-cards price-cards--3">
+      <div className="price-cards">
         {PRICES.map((p, i) => (
           <Reveal key={p.name} className={`price ${p.best ? 'price--best' : ''}`} delay={i * 0.06}>
             <b>{p.name}</b>
@@ -291,7 +291,7 @@ const FAQ = [
   ['How long does it take?', 'Usually under a minute. Cherry watches the whole video, so a longer recipe takes a bit longer. You can keep browsing while it works.'],
   ['Do creators get credit?', 'Always. Every recipe shows the creator’s name and links back to the original post, and TikTok videos play in the official TikTok player.'],
   ['What if a recipe has no amounts?', 'Cherry estimates sensible amounts from what it sees in the video and the caption, and you can scale servings up or down.'],
-  ['Is it a subscription?', 'Yes. You pick weekly, monthly or annual. On the weekly plan the first week costs less. Every plan renews at its regular price until you cancel. To cancel, go to You, then Manage or cancel. Two taps, no emails, no calls.'],
+  ['Is it a subscription?', 'Yes. You pick monthly or annual. Every plan renews at its regular price until you cancel. To cancel, go to You, then Manage or cancel. Two taps, no emails, no calls.'],
 ];
 
 export function Faq() {
