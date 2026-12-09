@@ -48,18 +48,27 @@ export function assignDest(): Dest | undefined {
 // (I prezzi veri stanno in backend/lib/intro.js.)
 // Chiunque arrivi al paywall viene assegnato una volta sola, a caso, e resta in quella metà in questo browser.
 // La metà viaggia sul percorso (journeys/{fid}.pw), così la dashboard confronta incassi e conversioni.
-export type PaywallHalf = 'a' | 'b';
+export type PaywallHalf = 'a' | 'b' | 'c';
 const PW_KEY = 'cherry.ab.pw';
+// Dal 9 dic 2026 (Jacopo) nuovo test: B (quello di adesso) contro C, il paywall rifatto seguendo il reel
+// "What would you rate your paywall out of 10?" (charles.unemployed): traguardo con data, risultati al posto delle
+// funzioni, recensioni, confronto di costo, domande, pulsante rosso sempre in vista. C = mensile $14.99 · annuale
+// $0.99 la prima settimana poi $49.99 (year49c).
+// Chi era già finito in B prima del test (o in A) resta in B; chi arriva al paywall la prima volta va a caso in B o in C.
+const PW_TEST_C = false; // spento finché Jacopo non dà il via: C si vede solo con ?test&pw=c
 export function paywallHalf(): PaywallHalf {
   const q = new URLSearchParams(location.search);
-  // Per provare: ?pw=a o ?pw=b, solo in sviluppo o con ?test.
+  // Per provare: ?pw=a, ?pw=b o ?pw=c, solo in sviluppo o con ?test.
   const forced = q.get('pw');
-  if ((import.meta.env.DEV || q.has('test')) && (forced === 'a' || forced === 'b')) {
+  if ((import.meta.env.DEV || q.has('test')) && (forced === 'a' || forced === 'b' || forced === 'c')) {
     try { localStorage.setItem(PW_KEY, forced); } catch { /* privato */ }
     return forced;
   }
-  // Dall'8 dic 2026 il test è chiuso (Jacopo: "spegni A, voglio B come main"): tutti vedono B,
-  // anche chi prima era finito in A. A resta solo per le prove con ?test&pw=a.
-  try { localStorage.setItem(PW_KEY, 'b'); } catch { /* privato */ }
-  return 'b';
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(PW_KEY); } catch { /* privato */ }
+  if (saved === 'c' && PW_TEST_C) return 'c';
+  if (saved === 'a' || saved === 'b' || saved === 'c') { try { localStorage.setItem(PW_KEY, 'b'); } catch { /* privato */ } return 'b'; }
+  const h: PaywallHalf = PW_TEST_C && Math.random() < 0.5 ? 'c' : 'b';
+  try { localStorage.setItem(PW_KEY, h); } catch { /* privato: a ogni visita si ritira a sorte */ }
+  return h;
 }

@@ -52,6 +52,9 @@ const PLANS = {
   weekf: { label: 'Cherry weekly', fullCents: 799, introCents: 799, recurring: { interval: 'week' } },
   year49t: { label: 'Cherry annual', fullCents: 4999, introCents: 299, firstDays: 7, recurring: { interval: 'year' } },
   year60t: { label: 'Cherry annual', fullCents: 5999, introCents: 299, firstDays: 7, recurring: { interval: 'year' } },
+  // Paywall C (9 dic 2026, Jacopo, dal reel "0/10 → 10/10"): l'annuale del paywall è $0.99 la prima settimana, poi $49.99.
+  // Uguale a year49d nei prezzi, ma con un nome suo: in C è il piano principale, non il downsell.
+  year49c: { label: 'Cherry annual', fullCents: 4999, introCents: 99, firstDays: 7, recurring: { interval: 'year' } },
 };
 const stripe = () => new Stripe(keys.stripe.secretKey);
 
