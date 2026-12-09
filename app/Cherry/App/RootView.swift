@@ -2,14 +2,22 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var appState: AppState
+    /// L'apertura con le ciliegie (Web/Splash.swift), a ogni avvio: sta sopra a tutto finché non ha finito.
+    @State private var splash = ProcessInfo.processInfo.environment["CHERRY_NOSPLASH"] == nil
 
     var body: some View {
         ZStack {
             CherryBackground(mood: backgroundMood)
 
+            if splash {
+                CherrySplash(ready: appState.phase != .launching) { splash = false }
+                    .zIndex(10)
+            }
+
             switch appState.phase {
             case .launching:
-                BreathingWordmark()
+                // Sotto l'apertura: lo stesso rosa della schermata di avvio.
+                Color("LaunchPink").ignoresSafeArea()
                     .transition(.opacity)
             case .onboarding:
                 OnboardingV6()
@@ -45,24 +53,5 @@ struct RootView: View {
         case .paywall, .signIn: .warm
         case .main: .fresh
         }
-    }
-}
-
-/// L'avvio dura una frazione di secondo, ma è il primo fotogramma che
-/// l'utente vede: un marchio immobile sembra un'app bloccata, uno che
-/// respira sembra un'app viva. Il respiro è volutamente lento, deve
-/// restare sotto la soglia dell'attenzione.
-private struct BreathingWordmark: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var inhaled = false
-
-    var body: some View {
-        CherryWordmark(height: 56)
-            .scaleEffect(inhaled ? 1.04 : 0.97)
-            .opacity(inhaled ? 1 : 0.9)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(Theme.Motion.ambient) { inhaled = true }
-            }
     }
 }

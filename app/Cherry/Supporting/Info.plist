@@ -273,7 +273,9 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string>LaunchBackground</string>
+		<string>LaunchPink</string>
+		<key>UIImageName</key>
+		<string>launch-logo</string>
 	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

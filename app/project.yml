@@ -112,7 +112,8 @@ targets:
       properties:
         CFBundleDisplayName: Cherry
         UILaunchScreen:
-          UIColorName: LaunchBackground
+          UIColorName: LaunchPink
+          UIImageName: launch-logo
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSSupportsLiveActivities: true
         # La spesa condivisa aggiorna la Live Activity dell'altra persona
