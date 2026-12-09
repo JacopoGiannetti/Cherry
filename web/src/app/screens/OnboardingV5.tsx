@@ -492,8 +492,8 @@ const PLANS_B: Plan[] = [
 ];
 // C (9 dic 2026, Jacopo): mensile $14.99 sempre · annuale $0.99 la prima settimana poi $49.99 · pulsante "Try for $0.99".
 const PLANS_C: Plan[] = [
-  { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99, billed: 'Billed as $14.99 per month. Cancel anytime.' },
-  { id: 'year49c', name: 'Annual', tag: 'Save 72%', strike: '$179.88', lead: '$0.99', sub: '$49.99/year', day: '$0.14', today: 0.99 },
+  { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99, billed: 'Billed as $14.99 per month (just $0.50/day)' },
+  { id: 'year49c', name: 'Annual', tag: 'Save 72%', strike: '$179.88', lead: '$0.99', sub: '$49.99/year', day: '$0.14', today: 0.99, billed: 'Then billed as $49.99 per year (just $4.17/month)' },
 ];
 // Le offerte, una per metà e per momento (Jacopo, 7 dic notte):
 //   down    = chi chiude il paywall con la X: $0.99 la prima settimana, poi l'annuale del suo paywall (A $59.99, B $49.99)
@@ -658,14 +658,13 @@ function Pay({ a }: { a: Answers }) {
       </AnimatePresence>
     </>
   );
-  if (half === 'c') return (
-    <PayC a={a} plans={plans} plan={plan} onPlan={(id) => { buzz(); setPlan(id); }} onClose={openDown} busy={busy} error={error} onBuy={() => buy(plan, sel.today)}>
-      {sheets}
-    </PayC>
-  );
+  // C (Jacopo, 9 dic sera): la prima schermata è identica a B, cambiano solo i prezzi; le parti del reel stanno sotto, scorrendo,
+  // e il pulsante resta in fondo mentre si scorre.
+  const isC = half === 'c';
   return (
-    <div className="v5-pay">
+    <div className={`v5-pay ${isC ? 'v6c' : ''}`}>
       <button className="v5-pay__x" onClick={openDown} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
+      <div className={isC ? 'v6c-fold' : 'v5-pay__fold'}>
       <div className="v5-pay__head">
       <motion.img className="v5-pay__mascot" src="/assets/mascot-v2.png" alt="" width={68} height={68} initial={{ y: 18, rotate: -8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} />
       {/* Titolo e sottotitolo del paywall (Jacopo, 7 dic notte): "make" per non ripetere cook sotto; il sottotitolo vende la sensazione. */}
@@ -684,7 +683,9 @@ function Pay({ a }: { a: Answers }) {
       <p className="v5-pay__terms v5-pay__promise">Cancel anytime. No hidden fees.</p>
       {error && <p className="v5-pay__error" role="alert">{error}</p>}
       </div>
-      <div className="v5-pay__foot">
+      </div>
+      {isC && <CMore a={a} />}
+      <div className={`v5-pay__foot ${isC ? 'v6c-foot' : ''}`}>
       {/* Un pulsante solo (Jacopo, 7 dic sera): apre il modulo di Stripe con tutti i metodi attivi (Apple Pay, Google Pay, carta). */}
       {/* Con l'annuale di A il pulsante dice "Try for $2.99"; con gli altri piani "Pay" (Jacopo, 7 dic). */}
       <button className="v4-btn v5-apple" onClick={() => buy(plan, sel.today)} disabled={busy}>{busy ? 'Opening checkout…' : <><AppleLogo /> {sel.lead ? `Try for ${sel.lead}` : 'Pay'}</>}</button>
@@ -724,22 +725,16 @@ const day = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); r
 const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-US', o);
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
-function PayC({ a, plans, plan, onPlan, onClose, onBuy, busy, error, children }: {
-  a: Answers; plans: Plan[]; plan: PlanId; onPlan: (id: PlanId) => void; onClose: () => void; onBuy: () => void;
-  busy: boolean; error: string | null; children: React.ReactNode;
-}) {
-  const ends = useMemo(() => day(7), []);
+function CMore({ a }: { a: Answers }) {
+  const ends = useMemo(() => fmt(day(7), { month: 'short', day: 'numeric' }), []);
   const [open, setOpen] = useState<number | null>(null);
-  const sel = plans.find((p) => p.id === plan)!;
-  const trial = Boolean(sel.lead);
-  const endsShort = fmt(ends, { month: 'short', day: 'numeric' });
   const [people, forWho] = C_PEOPLE[a.cookFor || 'me'] || C_PEOPLE.me;
   const perYear = C_SAVE_PER_MEAL * C_NIGHTS * 52 * people;
   const order = ['saved', 'faster', 'takeout', 'calm'];
   const wins = a.goal && order.includes(a.goal) ? [a.goal, ...order.filter((g) => g !== a.goal)] : order;
   const faq: [string, string][] = [
     ['What do I get?', 'Every recipe you’ve saved, ready to cook: steps that wait for you, the exact amounts written out, and one grocery list for the week. Your saves finally turn into dinners.'],
-    ['What if I forget to cancel?', `You’re only paying $0.99 to try it. Cancel before ${endsShort} in two taps and the $49.99 is never charged. And if you keep it, it’s $0.14 a day, less than one delivery fee.`],
+    ['What if I forget to cancel?', `You’re only paying $0.99 to try it. Cancel before ${ends} in two taps and the $49.99 is never charged. And if you keep it, it’s $0.14 a day, less than one delivery fee.`],
     ['How do I cancel?', 'In the app: Account, then Manage or cancel. Two taps. No emails, no calls, no questions.'],
     ['Is it for beginners?', 'It’s made for them. One step at a time, every amount written out, and the exact moment of the video for each step, on repeat.'],
     ['Does it work with my videos?', 'Yes. Paste a link from TikTok or Instagram and the recipe is ready in seconds.'],
@@ -748,40 +743,23 @@ function PayC({ a, plans, plan, onPlan, onClose, onBuy, busy, error, children }:
     ['Can I get a refund?', 'If something isn’t right, write to support@hellocherry.app. A real person reads every message and we’ll look at it fairly.'],
   ];
   return (
-    <div className="v5-pay v6c">
-      <button className="v5-pay__x" onClick={onClose} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
-      <div className="v6c-fold">
-        <section className="v6c-hero">
-          <motion.img className="v5-pay__mascot" src="/assets/mascot-v2.png" alt="" width={68} height={68} initial={{ y: 18, rotate: -8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} />
-          <h1 className="v4-h2 v5-h2">Make every recipe <span className="v4-magic">you save</span></h1>
-          <p className="v5-pay__sub">Being good at cooking just got unfairly easy</p>
-          <div className="v6c-save">
-            <p className="v6c-save__k">Cook {C_NIGHTS} takeout nights at home each week</p>
-            <p className="v6c-save__v"><b>{money(perYear)}</b> a year</p>
-            <p className="v6c-save__s">{forWho ? `That’s ${money(perYear / 12)} a month, ${forWho}` : `That’s ${money(perYear / 12)} a month back in your pocket`}</p>
-          </div>
-        </section>
-        <div className="v6c-plans">
-          {[...plans].reverse().map((p) => (
-            <button key={p.id} className={`v5-planrow ${p.id === plan ? 'on' : ''} ${p.tag ? 'v5-planrow--tag' : ''}`} onClick={() => onPlan(p.id)}>
-              {p.tag && <span className="v5-planrow__tag">{p.tag}</span>}
-              <span className="v5-planrow__r" /><span className="v5-planrow__t"><b>{p.name}</b><small>{p.lead && <b className="v5-planrow__lead">{p.lead} first week</b>}{p.lead && <br />}{p.lead && 'then '}{p.strike && <><s>{p.strike}</s> </>}{p.sub}</small></span><span className="v5-planrow__d"><b>{p.day}</b><small>per day</small></span>
-            </button>
-          ))}
-        </div>
-      </div>
-
+    <div className="v6c-more">
       <section className="v6c-sec v6c-sec--first">
+        <div className="v6c-save">
+          <p className="v6c-save__k">Cook {C_NIGHTS} takeout nights at home each week</p>
+          <p className="v6c-save__v"><b>{money(perYear)}</b> a year</p>
+          <p className="v6c-save__s">{forWho ? `That’s ${money(perYear / 12)} a month, ${forWho}` : `That’s ${money(perYear / 12)} a month back in your pocket`}</p>
+        </div>
+      </section>
+      <section className="v6c-sec">
         <h2 className="v6c-h">What changes</h2>
         <ul className="v6c-wins">{wins.map((g) => <li key={g}><span><Icon name="check" size={12} stroke={3.4} /></span><p><b>{C_WINS[g][0]}</b>{C_WINS[g][1]}</p></li>)}</ul>
       </section>
-
       <section className="v6c-sec">
         <h2 className="v6c-h">What people say</h2>
         <p className="v4-rating v6c-rating"><span className="v4-rating__top"><span className="v4-rating__stars" aria-label="4.7 out of 5">★★★★★</span> <b>4.7</b></span></p>
         <Reviews className="v6c-reviews" />
       </section>
-
       <section className="v6c-sec">
         <h2 className="v6c-h">What it costs</h2>
         <div className="v6c-table" role="table">
@@ -795,7 +773,6 @@ function PayC({ a, plans, plan, onPlan, onClose, onBuy, busy, error, children }:
         </div>
         <p className="v6c-note">Delivery averages about $21 a meal; the same dinner cooked at home is about $6 a serving.</p>
       </section>
-
       <section className="v6c-sec">
         <h2 className="v6c-h">Questions</h2>
         <div className="v6c-faq">
@@ -806,16 +783,7 @@ function PayC({ a, plans, plan, onPlan, onClose, onBuy, busy, error, children }:
             </div>
           ))}
         </div>
-        <p className="v4pw__links v6c-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p>
       </section>
-
-      <div className="v6c-foot">
-        <p className="v6c-promise"><span><Icon name="check" size={11} stroke={3.6} /></span>{trial ? `Cancel before ${endsShort} and pay nothing more` : 'Cancel anytime. No hidden fees.'}</p>
-        {error && <p className="v5-pay__error" role="alert">{error}</p>}
-        <button className="v4-btn v6c-cta" onClick={onBuy} disabled={busy}>{busy ? 'Opening checkout…' : trial ? `Try for ${sel.lead}` : 'Continue'}</button>
-        <p className="v5-pay__billed v6c-billed">{trial ? `$0.99 today, then $49.99 per year from ${endsShort}` : sel.billed}</p>
-      </div>
-      {children}
     </div>
   );
 }
