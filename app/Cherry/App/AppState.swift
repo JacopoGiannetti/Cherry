@@ -146,6 +146,15 @@ final class AppState: ObservableObject {
 
     // MARK: - Transizioni di fase
 
+    #if DEBUG
+    /// Settings › Developer › Replay onboarding: rivedere l'onboarding senza reinstallare l'app.
+    /// Alla fine `completeOnboarding` riporta dove si era (chi ha l'abbonamento torna al ricettario).
+    func replayOnboarding() {
+        defaults.set(false, forKey: "phase.onboardingDone")
+        withAnimation(.easeInOut) { phase = .onboarding }
+    }
+    #endif
+
     /// `answers`: le risposte dell'onboarding v4 (goal, level, uses_on, pick) per l'evento di AppsFlyer.
     func completeOnboarding(answers: [String: Any] = [:]) {
         defaults.set(true, forKey: "phase.onboardingDone")

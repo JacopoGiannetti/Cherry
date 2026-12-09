@@ -97,6 +97,13 @@ struct SettingsScreen: View {
                     link("Terms of Service", URL(string: "https://hellocherry.app/terms")!)
                 }
 
+                #if DEBUG
+                // Solo nelle build di sviluppo (da Xcode): mai nella versione dell'App Store.
+                group("Developer") {
+                    button("Replay onboarding") { appState.replayOnboarding() }
+                }
+                #endif
+
                 group(nil) {
                     if !guest {
                         button("Sign out", arrow: false) {
