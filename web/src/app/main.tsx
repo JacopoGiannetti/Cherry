@@ -11,6 +11,7 @@ import '../styles/motion.css';
 import { takePopped, transition } from '../lib/nav';
 import { watchForUpdates } from '../lib/update';
 import { startSession, useSession } from '../lib/store';
+import { SaveGate, useLoginGate } from '../components/SaveGate';
 import { Join } from './screens/Join';
 import { Welcome } from './screens/Welcome';
 import { Library } from './screens/Library';
@@ -76,7 +77,7 @@ function Member({ children }: { children: React.ReactNode; tabs?: boolean }) {
     return <Redirect to={`/start${location === '/' ? '' : `?next=${encodeURIComponent(location)}`}`} />;
   }
   if (!s.entitled) return <Redirect to="/join" />;
-  return <><Opened />{children}</>;
+  return <SaveGate><Opened />{children}</SaveGate>;
 }
 
 /** L'apertura del giorno, per la retention (una al giorno, la filtra used). */
@@ -94,7 +95,8 @@ const TAB_ROUTES = ['/', '/list', '/settings', '/add'];
 function Tabs() {
   const s = useSession();
   const [location] = useLocation();
-  if (!s.ready || !s.user || !s.entitled || !TAB_ROUTES.includes(location)) return null;
+  const gate = useLoginGate();
+  if (!s.ready || !s.user || !s.entitled || gate || !TAB_ROUTES.includes(location)) return null;
   return <TabBar />;
 }
 

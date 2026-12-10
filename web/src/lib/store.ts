@@ -39,6 +39,13 @@ const MOCK = import.meta.env.DEV && (import.meta.env.VITE_MOCK === '1' || (() =>
     return sessionStorage.getItem('cherry.mock') === '1';
   } catch { return false; }
 })());
+const mockGuest = MOCK && (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('mock');
+    if (q !== null) sessionStorage.setItem('cherry.mock.guest', q === 'guest' ? '1' : '0');
+    return sessionStorage.getItem('cherry.mock.guest') === '1';
+  } catch { return false; }
+})();
 const plate = (n: string) => `/assets/food/${n}.jpg`;
 const base = demoRecipe as unknown as Recipe;
 // Per il video dimostrativo: se c'è web/src/lib/dev-mine.json (ricette vere esportate dal database,
@@ -119,8 +126,11 @@ export function startSession() {
   if (MOCK) {
     session = {
       ready: true, entitled: true,
-      user: { uid: 'mock', displayName: 'Jacopo Demo', email: 'demo@example.com', photoURL: null } as unknown as User,
-      doc: { stripe: { status: 'active', interval: 'year', customerId: 'cus_mock', currentPeriodEnd: Date.now() + 200 * 864e5 }, webProfile: { household: '2' } },
+      // ?mock=guest: chi ha pagato da ospite e non ha ancora salvato il login (per vedere quella schermata).
+      user: (mockGuest
+        ? { uid: 'mock', displayName: null, email: null, photoURL: null, isAnonymous: true }
+        : { uid: 'mock', displayName: 'Jacopo Demo', email: 'demo@example.com', photoURL: null }) as unknown as User,
+      doc: { stripe: { status: 'active', interval: 'year', customerId: 'cus_mock', subscriptionId: 'sub_mock', currentPeriodEnd: Date.now() + 200 * 864e5, ...(mockGuest ? { email: 'dana@example.com' } : {}) }, webProfile: { household: '2' } },
     };
     return;
   }

@@ -15,6 +15,7 @@ import { EmailAuth } from '../../components/EmailAuth';
 import { GoogleButton } from '../../components/GoogleButton';
 import { CodeLogin } from '../../components/CodeLogin';
 import { SaveLogin } from '../../components/SaveLogin';
+import { loginHandled } from '../../components/SaveGate';
 
 /** Ritorno da Stripe: si conferma l'abbonamento, festa, poi la guida (Home, comando "Add to Cherry", doppio tocco). */
 export function Welcome() {
@@ -58,7 +59,7 @@ export function Welcome() {
     attempt();
   }, [user, entitled]);
 
-  // La guida parte da sola dopo la festa (chi ha pagato da ospite prima sceglie la password o preme Later).
+  // La guida parte da sola dopo la festa (chi ha pagato da ospite prima salva il login).
   useEffect(() => {
     if (stage !== 'ready' || guest) return;
     const t = setTimeout(() => setStage('install'), 2600);
@@ -111,8 +112,8 @@ export function Welcome() {
               <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
                 Choose a password so you can open Cherry on any device{email ? <> with <b>{email}</b></> : ''}.
               </motion.p>
-              <SaveLogin initialEmail={email} onSaved={() => setSaved(true)} />
-              <button className="flow__link" onClick={() => setSaved(true)}>Later</button>
+              {/* Niente "Later" (10 dic 2026): chi pagava da ospite nel browser di Instagram non rientrava più. */}
+              <SaveLogin initialEmail={email} onSaved={() => { loginHandled(); setSaved(true); }} onStuck={() => { loginHandled(); setSaved(true); }} />
             </>
           ) : (<>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>

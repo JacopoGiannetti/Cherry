@@ -5,11 +5,21 @@ import { saveGuestWithEmail, saveGuestWithGoogle } from '../lib/auth';
  * Per chi ha pagato da ospite: una password per l'email data a Stripe (o Google), così
  * rientra da qualsiasi telefono. Stesso uid, quindi abbonamento e ricette restano.
  */
-export function SaveLogin({ initialEmail = '', onSaved }: { initialEmail?: string; onSaved: () => void }) {
+export function SaveLogin({ initialEmail = '', onSaved, onStuck }: { initialEmail?: string; onSaved: () => void; onStuck?: () => void }) {
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Dove il login è obbligatorio (dopo il pagamento) nessuno deve restare bloccato: se l'email ha già
+  // un account, o dopo due errori che non dipendono da lui, compare "Continue for now".
+  const [stuck, setStuck] = useState(false);
+  const [fails, setFails] = useState(0);
+  const failed = (err: any) => {
+    const code = String(err?.code || '').replace('auth/', '');
+    if (code === 'popup-closed-by-user' || code === 'cancelled-popup-request') return;
+    const n = fails + 1; setFails(n);
+    if (code === 'email-already-in-use' || code === 'credential-already-in-use' || n >= 2) setStuck(true);
+  };
 
   const explain = (err: any) => {
     const code = String(err?.code || '').replace('auth/', '');
@@ -28,12 +38,12 @@ export function SaveLogin({ initialEmail = '', onSaved }: { initialEmail?: strin
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError('Enter a valid email.'); return; }
     if (password.length < 6) { setError('Use at least 6 characters for the password.'); return; }
     setBusy(true); setError(null);
-    try { await saveGuestWithEmail(email, password); onSaved(); } catch (err) { setError(explain(err)); setBusy(false); }
+    try { await saveGuestWithEmail(email, password); onSaved(); } catch (err) { setError(explain(err)); failed(err); setBusy(false); }
   };
 
   const google = async () => {
     setError(null);
-    try { await saveGuestWithGoogle(); onSaved(); } catch (err) { setError(explain(err)); }
+    try { await saveGuestWithGoogle(); onSaved(); } catch (err) { setError(explain(err)); failed(err); }
   };
 
   return (
@@ -54,6 +64,7 @@ export function SaveLogin({ initialEmail = '', onSaved }: { initialEmail?: strin
       </form>
       <div className="nx-or"><span>or</span></div>
       <button type="button" className="btn btn--ghost btn--block" onClick={google}>Use my Google account</button>
+      {stuck && onStuck && <button type="button" className="flow__link" onClick={onStuck}>Continue for now</button>}
     </div>
   );
 }

@@ -41,10 +41,10 @@ export function Settings() {
     : stripe?.status === 'trialing' ? `Free trial · renews ${date}`
     : date ? `Renews ${date}` : 'Active';
 
-  const [busyOn, setBusyOn] = useState<'manage' | 'change' | null>(null);
-  const manage = async (change = false) => {
-    setBusy(true); setBusyOn(change ? 'change' : 'manage');
-    try { location.href = (await openPortal(change ? { plan: switchTo } : {})).url; } catch (e: any) { toast(e.message, 'close'); setBusy(false); setBusyOn(null); }
+  const [busyOn, setBusyOn] = useState<'manage' | 'change' | 'cancel' | null>(null);
+  const manage = async (change = false, cancel = false) => {
+    setBusy(true); setBusyOn(cancel ? 'cancel' : change ? 'change' : 'manage');
+    try { location.href = (await openPortal(cancel ? { cancel: true } : change ? { plan: switchTo } : {})).url; } catch (e: any) { toast(e.message, 'close'); setBusy(false); setBusyOn(null); }
   };
 
   return (
@@ -77,7 +77,13 @@ export function Settings() {
         )}
         {!fromApple && !life && stripe?.customerId && (
           <button className={`group__row group__row--btn ${busyOn === 'manage' ? 'is-busy' : ''}`} disabled={busy} onClick={() => manage()}>
-            <span>Manage or cancel</span><Icon name="next" size={18} />
+            <span>Manage billing</span><Icon name="next" size={18} />
+          </button>
+        )}
+        {/* Disdetta: dritto alla pagina di Stripe, che prima propone di restare a $34.99 (solo annuali a prezzo pieno). */}
+        {canChange && !stripe?.cancelAtPeriodEnd && (
+          <button className={`group__row group__row--btn ${busyOn === 'cancel' ? 'is-busy' : ''}`} disabled={busy} onClick={() => manage(false, true)}>
+            <span>Cancel membership</span><Icon name="next" size={18} />
           </button>
         )}
       </div>

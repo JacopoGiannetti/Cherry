@@ -52,7 +52,7 @@ export const confirmCheckout = (session: string) => api<{ entitled: boolean; tri
 export const sendLoginCode = (email: string) => api<{ found?: boolean; sent?: boolean }>('/auth/code', { email: email.trim() });
 export const verifyLoginCode = (email: string, code: string, opts: { password?: string; skip?: boolean } = {}) =>
   api<{ token?: string; needsPassword?: boolean }>('/auth/verify', { email: email.trim(), code, ...opts });
-export const openPortal = (opts: { change?: boolean; plan?: 'month' | 'year' } = {}) => api<{ url: string }>('/portal', opts);
+export const openPortal = (opts: { change?: boolean; plan?: 'month' | 'year'; cancel?: boolean } = {}) => api<{ url: string }>('/portal', opts);
 export const saveProfile = (profile: Record<string, unknown>) => api('/profile', profile);
 export const deleteAccount = () => api('/account/delete', {});
 

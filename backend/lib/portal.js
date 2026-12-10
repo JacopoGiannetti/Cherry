@@ -112,7 +112,53 @@ async function sessionUrl({ customer, subscription, returnUrl, change, plan }) {
   return (await stripe().billingPortal.sessions.create(base)).url;
 }
 
+// ---------- Offerta a chi preme per disdire (Jacopo, 10 dic 2026: "a 34.99 la disdetta") ----------
+// È la funzione standard del portale Stripe (flow subscription_cancel con retention.coupon_offer): prima di
+// confermare la disdetta Stripe mostra "resta con lo sconto". Vale solo per gli annuali da $49.99 senza altri
+// sconti: $15 in meno sul prossimo addebito, quindi $34.99 il primo anno, poi $49.99.
+const STAY = { id: 'cherry-stay-3499', amountOff: 1500, fullCents: 4999 };
+let stayCache = null;
+async function stayCoupon() {
+  if (stayCache) return stayCache;
+  try { return (stayCache = (await stripe().coupons.retrieve(STAY.id)).id); } catch (e) { if (e?.statusCode !== 404 && e?.code !== 'resource_missing') throw e; }
+  const c = await stripe().coupons.create({ id: STAY.id, name: 'Stay with Cherry', amount_off: STAY.amountOff, currency: 'usd', duration: 'once' });
+  console.log('[portal] coupon per chi disdice creato:', c.id);
+  return (stayCache = c.id);
+}
+const stayEligible = (sub) => {
+  const price = sub?.items?.data?.[0]?.price;
+  const discounted = (sub?.discounts || []).length > 0 || !!sub?.discount;
+  return price?.recurring?.interval === 'year' && price?.unit_amount === STAY.fullCents && !discounted && !sub?.cancel_at && !sub?.cancel_at_period_end;
+};
+
+/**
+ * Il link per disdire: dritto alla pagina di disdetta del portale, con l'offerta dove vale. Se Stripe rifiuta
+ * l'offerta (per esempio non la permette su questo account) resta la disdetta normale, poi il portale di sempre:
+ * disdire deve funzionare comunque.
+ */
+async function cancelUrl({ customer, subscription, returnUrl }) {
+  let config = null;
+  try { config = await configuration(); } catch (e) { console.warn('[portal] configurazione:', e.message); }
+  const base = { customer, return_url: returnUrl, ...(config ? { configuration: config } : {}) };
+  const after = { after_completion: { type: 'redirect', redirect: { return_url: returnUrl } } };
+  if (subscription) {
+    try {
+      const sub = await stripe().subscriptions.retrieve(subscription);
+      if (stayEligible(sub)) {
+        const coupon = await stayCoupon();
+        const s = await stripe().billingPortal.sessions.create({ ...base, flow_data: { type: 'subscription_cancel', subscription_cancel: { subscription, retention: { type: 'coupon_offer', coupon_offer: { coupon } } }, ...after } });
+        return { url: s.url, offer: true };
+      }
+    } catch (e) { console.warn('[portal] offerta alla disdetta:', e.message); }
+    try {
+      const s = await stripe().billingPortal.sessions.create({ ...base, flow_data: { type: 'subscription_cancel', subscription_cancel: { subscription }, ...after } });
+      return { url: s.url, offer: false };
+    } catch (e) { console.warn('[portal] link alla disdetta:', e.message); }
+  }
+  return { url: (await stripe().billingPortal.sessions.create(base)).url, offer: false };
+}
+
 /** Il piano di un Price creato qui (metadata.plan), per tenere giusta la subscription dopo un cambio. */
 const planOfPrice = (price) => (PORTAL_PLAN_IDS.has(price?.metadata?.plan) ? price.metadata.plan : null);
 
-module.exports = { configuration, switchPrices, sessionUrl, planOfPrice };
+module.exports = { configuration, switchPrices, sessionUrl, cancelUrl, stayEligible, planOfPrice };

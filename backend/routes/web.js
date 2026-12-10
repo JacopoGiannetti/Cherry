@@ -578,6 +578,12 @@ router.post('/portal', async (req, res) => {
     if (!user.stripe?.customerId) return res.status(404).json({ error: 'no_customer' });
     // change: alla scelta del piano · plan: dritto alla conferma di quel piano (es. 'year'). Vedi lib/portal.js.
     const live = user.stripe.subscriptionId && ['active', 'trialing', 'past_due'].includes(user.stripe.status);
+    // cancel: dritto alla disdetta, con l'offerta per restare dove vale (lib/portal.js).
+    if (req.body?.cancel) {
+      const r = await portal.cancelUrl({ customer: user.stripe.customerId, subscription: live ? user.stripe.subscriptionId : null, returnUrl: `${keys.web.appUrl}/app/settings` });
+      console.log(`[portal] disdetta aperta uid=${req.uid} offerta=${r.offer}`);
+      return res.json({ url: r.url });
+    }
     const url = await portal.sessionUrl({
       customer: user.stripe.customerId,
       subscription: live ? user.stripe.subscriptionId : null,
@@ -655,6 +661,8 @@ async function writeSubscription(uid, sub) {
       // Dal portale Stripe la disdetta arriva come data di fine (cancel_at), con cancel_at_period_end falso.
       cancelAtPeriodEnd: !!(sub.cancel_at_period_end || sub.cancel_at),
       cancelReason: sub.cancellation_details?.feedback || null,
+      // Ha accettato l'offerta per restare (o ha un altro sconto): il prossimo addebito non è a prezzo pieno.
+      discounted: (sub.discounts || []).length > 0 || !!sub.discount,
       trialEnd: sub.trial_end ? sub.trial_end * 1000 : null,
       updatedAt: Date.now(),
     },
