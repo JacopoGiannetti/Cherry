@@ -652,7 +652,9 @@ async function writeSubscription(uid, sub) {
       intervalCount: item?.price?.recurring?.interval_count || null,
       ...(sub.metadata?.plan ? { plan: String(sub.metadata.plan).slice(0, 20) } : {}),
       currentPeriodEnd: (item?.current_period_end || sub.current_period_end || 0) * 1000 || null,
-      cancelAtPeriodEnd: !!sub.cancel_at_period_end,
+      // Dal portale Stripe la disdetta arriva come data di fine (cancel_at), con cancel_at_period_end falso.
+      cancelAtPeriodEnd: !!(sub.cancel_at_period_end || sub.cancel_at),
+      cancelReason: sub.cancellation_details?.feedback || null,
       trialEnd: sub.trial_end ? sub.trial_end * 1000 : null,
       updatedAt: Date.now(),
     },
