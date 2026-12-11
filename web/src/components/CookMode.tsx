@@ -278,7 +278,7 @@ export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock,
                 <li key={i}>
                   <span className="cook__num">{i + 1}</span>
                   <span className="cook__text">
-                    {recipe.steps[i]}
+                    {marked(recipe.steps[i], recipe)}
                     {showFrames && frames.get(i)?.length ? (
                       <span className="cook__frames">
                         {frames.get(i)!.map((f, k) => (
@@ -316,18 +316,37 @@ export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock,
         <AnimatePresence mode="wait" initial={false}>
           <motion.button
             key={onLock ? 'unlock' : isLast ? 'done' : 'next'}
-            className="btn btn--cherry cook__next"
+            className={`btn btn--cherry cook__next ${onLock ? 'cook__next--wide' : ''}`}
             onClick={() => (onLock ? (onUnlock || onClose)() : isLast ? (onDone || onClose)() : go(index + 1))}
             initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.18 }}
           >
-            {onLock ? 'Save it and keep cooking' : isLast ? 'Done, enjoy!' : 'Next step'}
+            <span className="cook__next-label">{onLock ? 'Save it and keep cooking' : isLast ? 'Done, enjoy!' : 'Next step'}</span>
             <Icon name={onLock ? 'next' : isLast ? 'check' : 'down'} stroke={2.6} />
           </motion.button>
         </AnimatePresence>
       </footer>
     </div>
   );
+}
+
+/** Il testo del passo con gli ingredienti colorati, così risaltano senza un elenco a parte.
+ *  Si cerca il nome intero (anche al singolare o al plurale) e, se non c'è, la sua ultima parola ("feta cheese" → "cheese"). */
+function marked(text: string, recipe: Recipe) {
+  const names = new Set<string>();
+  for (const g of recipe.ingredients) {
+    const n = g.name.toLowerCase().trim();
+    if (n.length < 3) continue;
+    names.add(n);
+    names.add(n.endsWith('s') ? n.slice(0, -1) : n + 's');
+    const last = n.split(' ').pop()!;
+    if (n.includes(' ') && last.length >= 5) names.add(last);
+  }
+  if (!names.size) return text;
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Prima i nomi più lunghi: "feta cheese" vince su "cheese".
+  const re = new RegExp(`\\b(${[...names].sort((a, b) => b.length - a.length).map(esc).join('|')})\\b`, 'gi');
+  return text.split(re).map((part, k) => (k % 2 ? <b key={k} className="cook__mark">{part}</b> : part));
 }
 
 const emojiOf = (g: Recipe['ingredients'][number]) => g.emoji || guessItem(g.name).emoji || section(g.storeSection).emoji;
