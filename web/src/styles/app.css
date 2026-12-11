@@ -142,15 +142,14 @@ body { background: var(--app-bg); overscroll-behavior-y: none; }
 .chip-round.is-on { background: var(--ink); color: var(--white); box-shadow: none; }
 .chip-round { position: relative; }
 .chip-round__n { position: absolute; right: -4px; top: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--cherry); color: var(--white); font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--app-bg); }
-/* Il pannello dei filtri: gruppi di tag che si accendono e si sommano. */
-.tagsheet { display: grid; gap: 20px; }
-.tagsheet__name { margin: 0 2px 9px; font-size: 13.5px; font-weight: 600; color: var(--mute); }
-.tagsheet__tags { display: flex; flex-wrap: wrap; gap: 8px; }
-.tag { height: 40px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px rgba(27, 19, 19, .14); transition: transform var(--press) var(--ease), background var(--quick), color var(--quick); }
-.tag:active { transform: scale(.95); }
+/* I tag dei filtri escono sotto la fila, in cascata corta (35 ms l'uno dall'altro), e si accendono al tocco. */
+.tagtray { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 18px; }
+.tag { height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14.5px; font-weight: 600; color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px rgba(27, 19, 19, .12); opacity: 1; transform: none; transition: opacity 220ms cubic-bezier(.23, 1, .32, 1), transform 220ms cubic-bezier(.23, 1, .32, 1), background-color 160ms ease, color 160ms ease; }
+@starting-style { .tag { opacity: 0; transform: translateY(-6px); } }
+.tag:active { transform: scale(.97); transition-duration: 220ms, 120ms, 160ms, 160ms; transition-delay: 0ms !important; }
 .tag.is-on { background: var(--ink); color: var(--white); box-shadow: none; }
-.tagsheet__foot { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
-.tagsheet__foot .btn { flex: 1; }
+.tagtray__clear { height: 36px; padding: 0 8px; font-size: 14.5px; font-weight: 600; color: var(--cherry); }
+@media (prefers-reduced-motion: reduce) { .tag { transition: background-color 160ms ease, color 160ms ease; } }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 14px; }
 .card { display: block; text-align: left; width: 100%; }
 .card__img { position: relative; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; background: var(--paper-2); transition: transform var(--quick) var(--ease); }

@@ -48,7 +48,6 @@ export function Library() {
   const [searching, setSearching] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
   const [filtering, setFiltering] = useState(false);
-  const tagBtn = useRef<HTMLButtonElement>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
   const [from, setFrom] = useState<Origin>(null);
   const [adding, setAdding] = useState(false);
@@ -194,11 +193,12 @@ export function Library() {
           <div className="chips" role="tablist" aria-label="Filter recipes">
             {hasFav && <button className={`chip-round ${filter === 'fav' ? 'is-on' : ''}`} onClick={() => setFilter(filter === 'fav' ? 'all' : 'fav')} aria-label="Favorites" aria-pressed={filter === 'fav'}><Icon name="heart" size={17} fill={filter === 'fav' ? 'currentColor' : 'none'} /></button>}
             {tagGroups.length > 0 && (
-              <button ref={tagBtn} className={`chip-round ${tags.length ? 'is-on' : ''}`} onClick={() => { setFrom(originOf(tagBtn.current)); setFiltering(true); }} aria-label={tags.length ? `Filters, ${tags.length} on` : 'Filters'}>
+              <button className={`chip-round ${filtering || tags.length ? 'is-on' : ''}`} onClick={() => setFiltering((f) => !f)} aria-expanded={filtering} aria-label={tags.length ? `Filters, ${tags.length} on` : 'Filters'}>
                 <Icon name="filter" size={17} stroke={2.4} />{tags.length > 0 && <b className="chip-round__n">{tags.length}</b>}
               </button>
             )}
-            <button className={`chip-round ${searching ? 'is-on' : ''}`} onClick={() => { setSearching((s) => !s); setQ(''); window.scrollTo({ top: 0 }); }} aria-label="Search"><Icon name={searching ? 'close' : 'search'} size={17} /></button>
+            {/* La lente sta qui solo quando in alto c'è la foto: con la testata normale c'è già la sua. */}
+            {hero && <button className="chip-round" onClick={() => { setSearching(true); window.scrollTo({ top: 0 }); }} aria-label="Search"><Icon name="search" size={17} /></button>}
             {filters.map(([id, label]) => (
               <button key={id} role="tab" aria-selected={filter === id} className={`chip-tab ${filter === id ? 'is-on' : ''}`} onClick={() => setFilter(id)}>
                 {filter === id && <motion.span layoutId="chip-on" className="chip-tab__bg" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
@@ -209,6 +209,15 @@ export function Library() {
               <Icon name="plus" size={14} stroke={2.6} /><span>New</span>
             </button>
           </div>
+          {/* I tag escono sotto la fila dei filtri, dal loro pulsante: niente foglio, niente conferma. */}
+          {filtering && (
+            <div className="tagtray">
+              {tagGroups.flatMap((g) => g.tags).map(([id, label], n) => (
+                <button key={id} className={`tag ${tags.includes(id) ? 'is-on' : ''}`} style={{ transitionDelay: `${Math.min(n, 8) * 35}ms, ${Math.min(n, 8) * 35}ms, 0ms, 0ms` }} aria-pressed={tags.includes(id)} onClick={() => toggleTag(id)}>{label}</button>
+              ))}
+              {tags.length > 0 && <button className="tagtray__clear" onClick={() => setTags([])}>Clear</button>}
+            </div>
+          )}
           <AnimatePresence initial={false}>
             {activeCat && (
               <motion.div key="catbar" className="cat-bar" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}>
@@ -266,25 +275,6 @@ export function Library() {
           <RecipePicker category={activeCat} recipes={recipes} onDone={() => setCatSheet(null)}
             onToggle={(rid, on) => { used('folder.use'); setInCategory(user!.uid, activeCat.id, rid, on).catch((e) => toast(e.message, 'close')); }} />
         )}
-      </Sheet>
-      <Sheet open={filtering} onClose={() => setFiltering(false)} from={from} label="Filters">
-        <div className="tagsheet">
-          <h2 className="add__title">Filters</h2>
-          {tagGroups.map((g) => (
-            <div key={g.name} className="tagsheet__group">
-              <p className="tagsheet__name">{g.name}</p>
-              <div className="tagsheet__tags">
-                {g.tags.map(([id, label]) => <button key={id} className={`tag ${tags.includes(id) ? 'is-on' : ''}`} aria-pressed={tags.includes(id)} onClick={() => toggleTag(id)}>{label}</button>)}
-              </div>
-            </div>
-          ))}
-          <div className="tagsheet__foot">
-            {tags.length > 0 && <button className="link-btn" onClick={() => setTags([])}>Clear</button>}
-            <button className="btn btn--ink" disabled={tags.length > 0 && !shown.length} onClick={() => setFiltering(false)}>
-              {tags.length ? (shown.length ? `Show ${shown.length} ${shown.length === 1 ? 'recipe' : 'recipes'}` : 'No recipes match') : 'Done'}
-            </button>
-          </div>
-        </div>
       </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)} from={from} label="Add a recipe">
         <AddRecipe onDone={() => setAdding(false)} />
