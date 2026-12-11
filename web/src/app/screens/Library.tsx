@@ -32,8 +32,8 @@ const TAG_GROUPS: { name: string; tags: [string, string][] }[] = [
   { name: 'Effort', tags: [['few', 'Few ingredients'], ['one-pan', 'One pan'], ['no-cook', 'No cook'], ['air-fryer', 'Air fryer']] },
 ];
 
-/** Ogni tag ha il suo colore: chiaro da spento, pieno da acceso. */
-const TAG_COLORS: Record<string, string> = {"vegan": "#2E9E4F", "vegetarian": "#7CA617", "gluten-free": "#D9920B", "dairy-free": "#2A93D5", "breakfast": "#F07C1B", "main": "#E8334A", "side": "#8A5CD6", "dessert": "#E0559B", "snack": "#C29A00", "drink": "#12A5A0", "u15": "#0FA36B", "u30": "#4667E0", "few": "#B05BC8", "one-pan": "#B3632B", "no-cook": "#4AA3C7", "air-fryer": "#E3624A"};
+/** Ogni tag ha il suo colore: una tinta piena e chiara da spento con la scritta nel tono scuro; da acceso si scambiano. */
+const TAG_COLORS: Record<string, [string, string]> = {"vegan": ["#CDEFD6", "#1F7A3D"], "vegetarian": ["#E3F0B8", "#55750F"], "gluten-free": ["#FFE6A6", "#8A5E00"], "dairy-free": ["#CFE7FB", "#1C5E94"], "breakfast": ["#FFDDBD", "#A14A08"], "main": ["#FFD0D4", "#B81F35"], "side": ["#E4D8FB", "#5A34B0"], "dessert": ["#FBD3E6", "#A8246B"], "snack": ["#F6EBA0", "#6F5C00"], "drink": ["#C6EFEC", "#0C6E6A"], "u15": ["#C9F0DE", "#0B7550"], "u30": ["#D5DEFB", "#2F49B5"], "few": ["#EED6F5", "#7E2F99"], "one-pan": ["#EBD8C6", "#7C4318"], "no-cook": ["#CFEAF3", "#1F6E8C"], "air-fryer": ["#FFD6CC", "#A8371F"]};
 
 function hasTag(r: { tags?: string[] | null; cookMinutes?: number; ingredients: unknown[] }, tag: string): boolean {
   if (tag === 'u15') return !!r.cookMinutes && r.cookMinutes <= 15;
@@ -216,7 +216,7 @@ export function Library() {
           {filtering && (
             <div className="tagtray">
               {tagGroups.flatMap((g) => g.tags).map(([id, label], n) => (
-                <button key={id} className={`tag ${tags.includes(id) ? 'is-on' : ''}`} style={{ '--tag': TAG_COLORS[id] || '#1B1313', transitionDelay: `${Math.min(n, 8) * 35}ms, ${Math.min(n, 8) * 35}ms, 0ms, 0ms` } as React.CSSProperties} aria-pressed={tags.includes(id)} onClick={() => toggleTag(id)}>{label}</button>
+                <button key={id} className={`tag ${tags.includes(id) ? 'is-on' : ''}`} style={{ '--tag-soft': TAG_COLORS[id]?.[0] || '#EAE2D5', '--tag': TAG_COLORS[id]?.[1] || '#1B1313', transitionDelay: `${Math.min(n, 8) * 35}ms, ${Math.min(n, 8) * 35}ms, 0ms, 0ms` } as React.CSSProperties} aria-pressed={tags.includes(id)} onClick={() => toggleTag(id)}>{label}</button>
               ))}
               {tags.length > 0 && <button className="tagtray__clear" onClick={() => setTags([])}>Clear</button>}
             </div>

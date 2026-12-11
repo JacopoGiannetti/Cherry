@@ -145,7 +145,7 @@ body { background: var(--app-bg); overscroll-behavior-y: none; }
 /* I tag dei filtri: una riga sola che scorre di lato, ognuno del suo colore (chiaro da spento, pieno da acceso). */
 .tagtray { display: flex; gap: 8px; overflow-x: auto; margin: -6px calc(var(--pad) * -1) 18px; padding: 0 var(--pad); scrollbar-width: none; }
 .tagtray::-webkit-scrollbar { display: none; }
-.tag { flex: none; height: 36px; padding: 0 15px; border-radius: 999px; font-size: 14.5px; font-weight: 600; white-space: nowrap; color: var(--ink); background: color-mix(in srgb, var(--tag) 20%, transparent); opacity: 1; transform: none; transition: opacity 220ms cubic-bezier(.23, 1, .32, 1), transform 220ms cubic-bezier(.23, 1, .32, 1), background-color 160ms ease, color 160ms ease; }
+.tag { flex: none; height: 36px; padding: 0 15px; border-radius: 999px; font-size: 14.5px; font-weight: 600; white-space: nowrap; color: var(--tag); background: var(--tag-soft); opacity: 1; transform: none; transition: opacity 220ms cubic-bezier(.23, 1, .32, 1), transform 220ms cubic-bezier(.23, 1, .32, 1), background-color 160ms ease, color 160ms ease; }
 @starting-style { .tag { opacity: 0; transform: translateX(-8px); } }
 .tag:active { transform: scale(.97); transition-duration: 220ms, 120ms, 160ms, 160ms; transition-delay: 0ms !important; }
 .tag.is-on { background: var(--tag); color: #fff; }
