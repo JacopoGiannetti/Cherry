@@ -332,16 +332,45 @@ export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock,
 
 /** Il testo del passo con gli ingredienti colorati, così risaltano senza un elenco a parte.
  *  Si cerca il nome intero (anche al singolare o al plurale) e, se non c'è, la sua ultima parola ("feta cheese" → "cheese"). */
+const SKIP = new Set('fresh dried large small medium chopped sliced diced minced melted grated shredded ground optional cooked raw whole extra virgin unsalted salted ripe frozen softened boneless skinless plain sheet sheets clove cloves slice slices piece pieces cup cups tbsp tsp can cans jar pinch handful bunch stick sticks of for to taste and or the a an with in cut cutout room temperature finely thinly roughly freshly'.split(' '));
+/** Parole che da sole confondono ("cream the butter", "until golden"): valgono solo dentro un nome più lungo. */
+const WEAK = new Set('cream baking brown black white green yellow sweet light heavy powdered purpose cooking spring whipping double single golden smoked roasted toasted mixed other little cold warm'.split(' '));
+
+function forms(w: string) {
+  const f = [w, w + 's'];
+  if (w.endsWith('ies') && w.length > 4) f.push(w.slice(0, -3) + 'y');
+  else if (/(oes|ches|shes)$/.test(w)) f.push(w.slice(0, -2));
+  else if (w.endsWith('s') && !w.endsWith('ss') && w.length > 3) f.push(w.slice(0, -1));
+  if (w.endsWith('y') && w.length > 3) f.push(w.slice(0, -1) + 'ies');
+  if (/(o|ch|sh)$/.test(w)) f.push(w + 'es');
+  return f;
+}
+
+/** I modi in cui un ingrediente può comparire nel testo di un passo: "Puff pastry sheets" nella lista è
+ *  "puff pastry" o "the pastry" nel passo. Vale a schermo, quindi anche per le ricette già salvate. */
+export function ingredientWords(name: string) {
+  const words = name.toLowerCase().replace(/\([^)]*\)/g, ' ').split(',')[0].split(/[^\p{L}'-]+/u).filter(Boolean);
+  const out = new Set<string>();
+  const head = [...words].reverse().find((w) => !SKIP.has(w));
+  for (let a = 0; a < words.length; a++) {
+    for (let b = a; b < words.length; b++) {
+      const part = words.slice(a, b + 1);
+      const l = part[part.length - 1];
+      if (SKIP.has(part[0]) || SKIP.has(l)) continue;
+      if (part.length === 1) {
+        const ok = l === head ? l.length >= 3 : l.length >= 5 && !WEAK.has(l);
+        if (!ok) continue;
+      }
+      const base = part.slice(0, -1).join(' ');
+      for (const v of forms(l)) out.add(base ? base + ' ' + v : v);
+    }
+  }
+  return out;
+}
+
 function marked(text: string, recipe: Recipe) {
   const names = new Set<string>();
-  for (const g of recipe.ingredients) {
-    const n = g.name.toLowerCase().trim();
-    if (n.length < 3) continue;
-    names.add(n);
-    names.add(n.endsWith('s') ? n.slice(0, -1) : n + 's');
-    const last = n.split(' ').pop()!;
-    if (n.includes(' ') && last.length >= 5) names.add(last);
-  }
+  for (const g of recipe.ingredients) for (const w of ingredientWords(g.name)) names.add(w);
   if (!names.size) return text;
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // Prima i nomi più lunghi: "feta cheese" vince su "cheese".

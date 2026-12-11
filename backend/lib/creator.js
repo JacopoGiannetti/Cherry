@@ -7,7 +7,7 @@ const { persistImage } = require('../services/storage');
 
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
-const unescape = (s) => String(s || '').replace(/&amp;/g, '&').replace(/\\u0026/g, '&').replace(/\\\//g, '/');
+const unescape = (s) => String(s || '').replace(/&amp;/g, '&').replace(/\\u0026/g, '&').replace(/\\u002F/gi, '/').replace(/\\\//g, '/');
 const get = (url, ua = UA) => axios.get(url, { timeout: 12000, headers: { 'User-Agent': ua }, validateStatus: (s) => s < 500 }).then((r) => (r.status === 200 ? r.data : null)).catch(() => null);
 
 async function keepAvatar(remote, platform, handle) {
@@ -30,6 +30,18 @@ async function instagram(url) {
   };
 }
 
+/** La foto del profilo TikTok. La pagina del profilo non la contiene più (dic 2026: arriva vuota, il resto
+ *  lo carica il browser), quindi si prova prima la pagina embed del creator, che la porta sempre. */
+const AVATAR = /"(?:avatarMedium|avatarLarger|avatarThumbUrl|avatarThumb)":"([^"]+)"/;
+async function tiktokAvatar(handle) {
+  for (const u of [`https://www.tiktok.com/embed/@${handle}`, `https://www.tiktok.com/@${handle}`]) {
+    const page = await get(u, DESKTOP);
+    const pic = typeof page === 'string' ? (page.match(AVATAR) || [])[1] : null;
+    if (pic) return pic;
+  }
+  return null;
+}
+
 async function tiktok(url) {
   const handleIn = (u) => (String(u || '').match(/tiktok\.com\/@([A-Za-z0-9._]+)/) || [])[1] || null;
   let handle = handleIn(url);
@@ -48,8 +60,7 @@ async function tiktok(url) {
   }
   if (!handle) return null;
   // La foto: dalla pagina del profilo, se TikTok la dà a un server. Altrimenti resta l'iniziale.
-  const page = await get(`https://www.tiktok.com/@${handle}`, DESKTOP);
-  const pic = typeof page === 'string' ? (page.match(/"avatarMedium":"([^"]+)"/) || page.match(/"avatarThumb":"([^"]+)"/) || [])[1] : null;
+  const pic = await tiktokAvatar(handle);
   return {
     platform: 'tiktok', handle, name: name && name !== handle ? name : null,
     profileUrl: `https://www.tiktok.com/@${handle}`,
@@ -68,4 +79,4 @@ async function findCreator(url, platform) {
   return null;
 }
 
-module.exports = { findCreator };
+module.exports = { findCreator, tiktokAvatar };
