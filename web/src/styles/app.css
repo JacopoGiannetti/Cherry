@@ -142,13 +142,13 @@ body { background: var(--app-bg); overscroll-behavior-y: none; }
 .chip-round.is-on { background: var(--ink); color: var(--white); box-shadow: none; }
 .chip-round { position: relative; }
 .chip-round__n { position: absolute; right: -4px; top: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--cherry); color: var(--white); font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--app-bg); }
-/* I tag dei filtri: una riga sola che scorre di lato, ognuno del suo colore (chiaro da spento, pieno da acceso). */
+/* I tag dei filtri: una riga sola che scorre di lato. Bianchi da spenti, rosso Cherry da accesi. */
 .tagtray { display: flex; gap: 8px; overflow-x: auto; margin: -6px calc(var(--pad) * -1) 18px; padding: 0 var(--pad); scrollbar-width: none; }
 .tagtray::-webkit-scrollbar { display: none; }
-.tag { flex: none; height: 36px; padding: 0 15px; border-radius: 999px; font-size: 14.5px; font-weight: 600; white-space: nowrap; color: var(--tag); background: var(--tag-soft); opacity: 1; transform: none; transition: opacity 220ms cubic-bezier(.23, 1, .32, 1), transform 220ms cubic-bezier(.23, 1, .32, 1), background-color 160ms ease, color 160ms ease; }
+.tag { flex: none; height: 36px; padding: 0 15px; border-radius: 999px; font-size: 14.5px; font-weight: 600; white-space: nowrap; color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px rgba(27, 19, 19, .14); opacity: 1; transform: none; transition: opacity 220ms cubic-bezier(.23, 1, .32, 1), transform 220ms cubic-bezier(.23, 1, .32, 1), background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
 @starting-style { .tag { opacity: 0; transform: translateX(-8px); } }
-.tag:active { transform: scale(.97); transition-duration: 220ms, 120ms, 160ms, 160ms; transition-delay: 0ms !important; }
-.tag.is-on { background: var(--tag); color: #fff; }
+.tag:active { transform: scale(.97); transition-duration: 220ms, 120ms, 160ms, 160ms, 160ms; transition-delay: 0ms !important; }
+.tag.is-on { background: var(--cherry); color: #fff; box-shadow: none; }
 .tagtray__clear { flex: none; height: 36px; padding: 0 8px; font-size: 14.5px; font-weight: 600; color: var(--mute); }
 @media (prefers-reduced-motion: reduce) { .tag { transition: background-color 160ms ease, color 160ms ease; } }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 14px; }
