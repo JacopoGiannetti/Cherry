@@ -32,6 +32,9 @@ const TAG_GROUPS: { name: string; tags: [string, string][] }[] = [
   { name: 'Effort', tags: [['few', 'Few ingredients'], ['one-pan', 'One pan'], ['no-cook', 'No cook'], ['air-fryer', 'Air fryer']] },
 ];
 
+/** Ogni tag ha il suo colore: chiaro da spento, pieno da acceso. */
+const TAG_COLORS: Record<string, string> = {"vegan": "#2E9E4F", "vegetarian": "#7CA617", "gluten-free": "#D9920B", "dairy-free": "#2A93D5", "breakfast": "#F07C1B", "main": "#E8334A", "side": "#8A5CD6", "dessert": "#E0559B", "snack": "#C29A00", "drink": "#12A5A0", "u15": "#0FA36B", "u30": "#4667E0", "few": "#B05BC8", "one-pan": "#B3632B", "no-cook": "#4AA3C7", "air-fryer": "#E3624A"};
+
 function hasTag(r: { tags?: string[] | null; cookMinutes?: number; ingredients: unknown[] }, tag: string): boolean {
   if (tag === 'u15') return !!r.cookMinutes && r.cookMinutes <= 15;
   if (tag === 'u30') return !!r.cookMinutes && r.cookMinutes <= 30;
@@ -213,7 +216,7 @@ export function Library() {
           {filtering && (
             <div className="tagtray">
               {tagGroups.flatMap((g) => g.tags).map(([id, label], n) => (
-                <button key={id} className={`tag ${tags.includes(id) ? 'is-on' : ''}`} style={{ transitionDelay: `${Math.min(n, 8) * 35}ms, ${Math.min(n, 8) * 35}ms, 0ms, 0ms` }} aria-pressed={tags.includes(id)} onClick={() => toggleTag(id)}>{label}</button>
+                <button key={id} className={`tag ${tags.includes(id) ? 'is-on' : ''}`} style={{ '--tag': TAG_COLORS[id] || '#1B1313', transitionDelay: `${Math.min(n, 8) * 35}ms, ${Math.min(n, 8) * 35}ms, 0ms, 0ms` } as React.CSSProperties} aria-pressed={tags.includes(id)} onClick={() => toggleTag(id)}>{label}</button>
               ))}
               {tags.length > 0 && <button className="tagtray__clear" onClick={() => setTags([])}>Clear</button>}
             </div>
