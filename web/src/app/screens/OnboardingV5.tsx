@@ -70,8 +70,9 @@ const STATEMENTS: Record<string, { group: string; text: string; said: string }> 
 const V5 = '/assets/v5/';
 // I disegni dei quiz sì/no (stile dell'onboarding di Vego, maglione ciliegia), uno per domanda: stanno in assets/v5/drawn.ts.
 // La registrazione vera della cook mode (la stessa del telefono della v4): lo step che gira in loop sul video.
-const CLIP = '/assets/demo/clip-tiktok.mp4?v=2';
-const CLIP_POSTER = '/assets/demo/clip-tiktok.jpg?v=2';
+// Il video di Jacopo (11 dic 2026), così com'è: registrato dall'app iOS e accorciato da lui. Solo convertito in H.264 per i browser.
+const CLIP = '/assets/demo/clip-cook.mp4?v=18';
+const CLIP_POSTER = '/assets/demo/clip-cook.jpg?v=18';
 const PRELOAD = ['stack.webp', 'f0.jpg', 'f1.jpg', 'f2.jpg', 'f3.jpg', 't0.jpg', 't1.jpg', 't2.jpg', 't3.jpg', 't4.jpg', 't5.jpg'].map((f) => V5 + f).concat(CLIP_POSTER, shotGroceries, shotCookbook, ...Object.values(DRAWN));
 const LEVEL: Record<string, string> = { beginner: 'As a beginner', basics: 'Knowing the basics', confident: 'As a confident cook', chef: 'Even as the chef of the house' };
 

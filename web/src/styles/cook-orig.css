@@ -62,7 +62,8 @@
 @media not ((orientation: landscape) and (max-height: 540px)) {
   .cook .step-ings { display: none; }
   .cook .cook__page { padding-bottom: 64px; }
-  .cook .cook__bottom { left: auto; flex-direction: column; align-items: flex-end; gap: 10px; background: none; padding: 0 16px calc(12px + var(--safe-b)) 0; pointer-events: none; }
+  /* Su e giù sullo stesso asse: allineati al centro, non al bordo destro (il grigio è più stretto del rosso). */
+  .cook .cook__bottom { left: auto; flex-direction: column; align-items: center; gap: 10px; background: none; padding: 0 16px calc(12px + var(--safe-b)) 0; pointer-events: none; }
   .cook .cook__bottom > * { pointer-events: auto; }
   .cook .cook__bottom .icon-btn { transform: rotate(90deg); }
   .cook .cook__next:not(.cook__next--wide) { min-width: 0; width: 58px; height: 58px; padding: 0; border-radius: 50%; box-shadow: 0 6px 20px rgba(232, 51, 74, .4); }
@@ -104,4 +105,16 @@
   .cook--split:not(.cook--side) .cook__frame { width: 72px; }
   .cook--split:not(.cook--side) .cook__frame img { border-radius: 10px; }
   .cook--split:not(.cook--side) .cook__frame small { display: none; }
+}
+
+/* Senza video (Instagram, o video nascosto): le foto del passo sono grandi, due a schermo a tutta larghezza, in una riga
+   che scorre (se sono più di due la terza sporge). In griglia, con tre o quattro foto, finivano sotto i pulsanti su e giù.
+   Solo in verticale (Jacopo, 11 dic 2026). */
+@media not ((orientation: landscape) and (max-height: 540px)) {
+  .cook--novideo .cook__text { flex: 1 1 0; min-width: 0; }
+  .cook--novideo .cook__frames { gap: 8px; margin-top: 14px; margin-left: -42px; margin-right: -22px; padding-right: 22px; }
+  .cook--novideo .cook__frame { width: 44%; }
+  .cook--novideo .cook__frame:first-child:nth-last-child(2), .cook--novideo .cook__frame:first-child:nth-last-child(2) ~ .cook__frame { width: calc((100% - 8px) / 2); }
+  .cook--novideo .cook__frame:only-child { width: 72%; }
+  .cook--novideo .cook__frame img { border-radius: 16px; }
 }

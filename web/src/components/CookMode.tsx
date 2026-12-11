@@ -90,7 +90,9 @@ export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock,
   // Le foto di uno step a tutto schermo: di quale step, e quale foto.
   const [zoom, setZoom] = useState<{ step: number; index: number } | null>(null);
   // Tutte le foto degli step subito, non una pagina alla volta (di solito le ha già scaricate la pagina della ricetta).
-  useEffect(() => { preload((recipe.stepFrames || []).flatMap((f) => f.frames.map((x) => x.url))); }, [recipe.stepFrames]);
+  // Anche la foto del piatto: serve alla fine, su "Dinner's ready", e se si apre la cook mode dal ricettario non è ancora scaricata
+  // (il cerchio restava vuoto per un paio di secondi).
+  useEffect(() => { preload([recipe.imageUrl, ...(recipe.stepFrames || []).flatMap((f) => f.frames.map((x) => x.url))]); }, [recipe.stepFrames, recipe.imageUrl]);
   // TikTok si comanda sempre; Instagram solo se si è trovato il file del reel.
   const [canControl, setCanControl] = useState(embed?.type === 'tiktok');
   const controlRef = useRef(canControl);
@@ -132,8 +134,15 @@ export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock,
     state.current.paused ? player.current?.pause() : player.current?.play();
   };
 
+  // Se il passo nuovo ha lo stesso pezzo di video di quello prima, il loop continua da dov'è: non riparte da capo.
+  const lastLoop = useRef('');
   useEffect(() => {
-    if (locked && index === pages.length) player.current?.pause(); else restart();
+    if (locked && index === pages.length) { player.current?.pause(); return; }
+    const p = pages[index];
+    const key = p?.fromVideo ? `${p.start}-${p.end}` : '';
+    if (key && key === lastLoop.current && ready.current) return;
+    lastLoop.current = key;
+    restart();
   }, [index]);
 
   const onTime = (t: number, duration?: number) => {
@@ -185,7 +194,7 @@ export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock,
   const side = showFrames && !showVideo;
 
   return (
-    <div className={`cook ${showVideo || side ? 'cook--split' : ''} ${side ? 'cook--side' : ''}`}>
+    <div className={`cook ${showVideo || side ? 'cook--split' : ''} ${side ? 'cook--side' : ''} ${showVideo ? '' : 'cook--novideo'}`}>
       <header className="cook__top">
         <button className="icon-btn icon-btn--dark" onClick={onClose} aria-label="Close cook mode"><Icon name="close" /></button>
         <div className="cook__ticks" aria-hidden="true">
@@ -315,7 +324,9 @@ export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock,
         </button>
         <AnimatePresence mode="wait" initial={false}>
           <motion.button
-            key={onLock ? 'unlock' : isLast ? 'done' : 'next'}
+            // Tra "avanti" e "fatto" il pulsante resta lo stesso e cambia solo l'icona: sostituirlo lo faceva sparire
+            // per un attimo proprio all'ultimo passo. Cambia davvero solo quando diventa il pulsante largo del blocco.
+            key={onLock ? 'unlock' : 'step'}
             className={`btn btn--cherry cook__next ${onLock ? 'cook__next--wide' : ''}`}
             onClick={() => (onLock ? (onUnlock || onClose)() : isLast ? (onDone || onClose)() : go(index + 1))}
             initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
@@ -332,7 +343,7 @@ export function CookMode({ recipe, factor = 1, onClose, onDone, limit, onUnlock,
 
 /** Il testo del passo con gli ingredienti colorati, così risaltano senza un elenco a parte.
  *  Si cerca il nome intero (anche al singolare o al plurale) e, se non c'è, la sua ultima parola ("feta cheese" → "cheese"). */
-const SKIP = new Set('fresh dried large small medium chopped sliced diced minced melted grated shredded ground optional cooked raw whole extra virgin unsalted salted ripe frozen softened boneless skinless plain sheet sheets clove cloves slice slices piece pieces cup cups tbsp tsp can cans jar pinch handful bunch stick sticks of for to taste and or the a an with in cut cutout room temperature finely thinly roughly freshly'.split(' '));
+const SKIP = new Set('fresh dried large small medium chopped sliced diced minced melted grated shredded ground optional cooked raw whole extra virgin unsalted salted ripe frozen softened boneless skinless plain sheet sheets clove cloves slice slices piece pieces cup cups tbsp tsp can cans jar pinch handful bunch stick sticks of for to taste and or the a an with in cut cutout room temperature finely thinly roughly freshly cube cubes block blocks wedge wedges ball balls strip strips stalk stalks sprig sprigs leaf leaves chunk chunks half halves head heads fillet fillets'.split(' '));
 /** Parole che da sole confondono ("cream the butter", "until golden"): valgono solo dentro un nome più lungo. */
 const WEAK = new Set('cream baking brown black white green yellow sweet light heavy powdered purpose cooking spring whipping double single golden smoked roasted toasted mixed other little cold warm'.split(' '));
 

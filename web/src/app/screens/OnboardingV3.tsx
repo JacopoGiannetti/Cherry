@@ -590,7 +590,7 @@ function Platform({ f, set, onNext }: { f: Funnel; set: Set; onNext: () => void 
       <div className="v3-plat">
         <AnimatePresence mode="wait">
           <motion.div key={show} className="v3-plat__phone" initial={{ opacity: 0, y: 18, rotate: -2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35, ease: EASE }}>
-            <video src={`/assets/demo/clip-${show}.mp4?v=2`} poster={`/assets/demo/clip-${show}.jpg?v=2`} autoPlay muted loop playsInline />
+            <video src={`/assets/demo/clip-${show}.mp4?v=16`} poster={`/assets/demo/clip-${show}.jpg?v=16`} autoPlay muted loop playsInline />
           </motion.div>
         </AnimatePresence>
         <AnimatePresence mode="wait">

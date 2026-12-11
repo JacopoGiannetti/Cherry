@@ -6,7 +6,9 @@ import '../styles/phone.css';
  * ricetta, cook mode) che gira da sola, muta, in loop. La cornice è disegnata in CSS,
  * così resta nitida a ogni grandezza; il video parte solo quando si vede.
  */
-const CLIPS = ['tiktok', 'recipe', 'instagram', 'groceries', 'finish'];
+// La prima clip finisce già con la spunta e "Dinner's ready" (Jacopo, 11 dic): la clip 'finish' in coda lo ripeteva, quindi è fuori dal giro.
+// Un video solo, quello di Jacopo (11 dic 2026): tutto il percorso, dalla cook mode alla spesa.
+const CLIPS = ['cook'];
 
 export function PhoneDemo({ className = '' }: { className?: string }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -29,7 +31,7 @@ export function PhoneDemo({ className = '' }: { className?: string }) {
   return (
     <div className={`phone ${className}`} aria-label="Cherry on an iPhone: the cookbook, a recipe and cook mode">
       <div className="phone__screen">
-        <video ref={video} key={clip} src={`/assets/demo/clip-${clip}.mp4?v=2`} poster={`/assets/demo/clip-${clip}.jpg?v=2`}
+        <video ref={video} key={clip} src={`/assets/demo/clip-${clip}.mp4?v=18`} poster={`/assets/demo/clip-${clip}.jpg?v=18`}
           muted playsInline preload="metadata" disablePictureInPicture autoPlay onEnded={() => setN((x) => (x + 1) % CLIPS.length)} />
         <i className="phone__island" aria-hidden="true" />
       </div>
