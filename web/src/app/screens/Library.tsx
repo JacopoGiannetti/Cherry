@@ -12,6 +12,17 @@ import { toast } from '../../components/Toast';
 import { used } from '../../lib/usage';
 import { minutes } from '../../lib/kitchen';
 
+/** Le cucine che il ricettario mostra: le stesse tra cui sceglie il modello (backend/lib/web-import.js). */
+const CUISINES = ['Italian', 'Mexican', 'Japanese', 'Greek', 'Thai', 'Indian', 'American', 'Chinese', 'Middle Eastern', 'Korean', 'French'];
+
+/** Le ricette salvate prima dell'elenco hanno cucine scritte a mano libera ("Fusion Japanese"):
+ *  qui tornano sotto la cucina dell'elenco che nominano. Quelle che non ne nominano nessuna restano senza. */
+function cuisineOf(r: { cuisine?: string | null }): string | null {
+  const c = (r.cuisine || '').toLowerCase();
+  if (!c) return null;
+  return CUISINES.find((k) => c === k.toLowerCase()) || CUISINES.find((k) => c.includes(k.toLowerCase())) || null;
+}
+
 export function Library() {
   const { user } = useSession();
   const [, navigate] = useLocation();
@@ -33,7 +44,7 @@ export function Library() {
 
   const filters = useMemo(() => {
     const cuisines = new Map<string, number>();
-    for (const r of recipes || []) if (r.cuisine) cuisines.set(r.cuisine, (cuisines.get(r.cuisine) || 0) + 1);
+    for (const r of recipes || []) { const c = cuisineOf(r); if (c) cuisines.set(c, (cuisines.get(c) || 0) + 1); }
     // Tutte le cucine, non solo le prime: ogni fila che si vede sotto ha il suo filtro qui in alto.
     const top = [...cuisines.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => [c, c]);
     const mine = (categories || []).map((c) => [`c:${c.id}`, `${c.emoji ? c.emoji + ' ' : ''}${c.name}`]);
@@ -47,7 +58,7 @@ export function Library() {
     if (filter === 'quick') list = list.filter((r) => r.cookMinutes && r.cookMinutes <= 30);
     else if (filter === 'fav') list = list.filter((r) => r.favorite);
     else if (filter.startsWith('c:')) { const ids = new Set(activeCat?.recipeIds || []); list = list.filter((r) => ids.has(r.id)); }
-    else if (filter !== 'all') list = list.filter((r) => r.cuisine === filter);
+    else if (filter !== 'all') list = list.filter((r) => cuisineOf(r) === filter);
     const s = q.trim().toLowerCase();
     if (s) list = list.filter((r) => r.title.toLowerCase().includes(s) || r.ingredients.some((g) => g.name.toLowerCase().includes(s)));
     return list;
@@ -80,7 +91,7 @@ export function Library() {
     add('fav', 'Favorites', recipes.filter((r) => r.favorite));
     add('quick', 'Quick', recipes.filter((r) => r.cookMinutes && r.cookMinutes <= 30));
     const cuisines = new Map<string, typeof recipes>();
-    for (const r of recipes) if (r.cuisine) { cuisines.set(r.cuisine, [...(cuisines.get(r.cuisine) || []), r]); placed.add(r.id); }
+    for (const r of recipes) { const c = cuisineOf(r); if (c) { cuisines.set(c, [...(cuisines.get(c) || []), r]); placed.add(r.id); } }
     for (const [c, list] of [...cuisines.entries()].sort((a, b) => b[1].length - a[1].length)) add(c, c, list);
     add('more', 'More', recipes.filter((r) => !placed.has(r.id)));
     return out;
