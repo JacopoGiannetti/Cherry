@@ -40,6 +40,8 @@ export type Recipe = {
   creator?: { platform: string; handle: string; name?: string | null; profileUrl: string; avatar?: string | null } | null;
   createdAt?: { toMillis(): number } | null;
   favorite?: boolean;
+  /** I filtri che il modello ha messo all'import (dieta, tipo di piatto, come si cucina). Le ricette vecchie non ne hanno. */
+  tags?: string[] | null;
   /** 'manual' = scritta a mano nell'app. */
   origin?: string;
 };

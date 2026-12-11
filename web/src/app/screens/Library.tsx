@@ -23,6 +23,22 @@ function cuisineOf(r: { cuisine?: string | null }): string | null {
   return CUISINES.find((k) => c === k.toLowerCase()) || CUISINES.find((k) => c.includes(k.toLowerCase())) || null;
 }
 
+/** I filtri del ricettario. Dieta, tipo di piatto e metodo li mette il modello all'import (recipe.tags);
+ *  tempo e pochi ingredienti si calcolano qui, quindi valgono anche per le ricette salvate prima. */
+const TAG_GROUPS: { name: string; tags: [string, string][] }[] = [
+  { name: 'Diet', tags: [['vegan', 'Vegan'], ['vegetarian', 'Vegetarian'], ['gluten-free', 'Gluten-free'], ['dairy-free', 'Dairy-free']] },
+  { name: 'Meal', tags: [['breakfast', 'Breakfast'], ['main', 'Main'], ['side', 'Side'], ['dessert', 'Dessert'], ['snack', 'Snack'], ['drink', 'Drink']] },
+  { name: 'Time', tags: [['u15', 'Under 15 min'], ['u30', 'Under 30 min']] },
+  { name: 'Effort', tags: [['few', 'Few ingredients'], ['one-pan', 'One pan'], ['no-cook', 'No cook'], ['air-fryer', 'Air fryer']] },
+];
+
+function hasTag(r: { tags?: string[] | null; cookMinutes?: number; ingredients: unknown[] }, tag: string): boolean {
+  if (tag === 'u15') return !!r.cookMinutes && r.cookMinutes <= 15;
+  if (tag === 'u30') return !!r.cookMinutes && r.cookMinutes <= 30;
+  if (tag === 'few') return r.ingredients.length > 0 && r.ingredients.length <= 6;
+  return !!r.tags?.includes(tag);
+}
+
 export function Library() {
   const { user } = useSession();
   const [, navigate] = useLocation();
@@ -30,6 +46,9 @@ export function Library() {
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [searching, setSearching] = useState(false);
+  const [tags, setTags] = useState<string[]>([]);
+  const [filtering, setFiltering] = useState(false);
+  const tagBtn = useRef<HTMLButtonElement>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
   const [from, setFrom] = useState<Origin>(null);
   const [adding, setAdding] = useState(false);
@@ -49,33 +68,37 @@ export function Library() {
     const top = [...cuisines.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => [c, c]);
     const mine = (categories || []).map((c) => [`c:${c.id}`, `${c.emoji ? c.emoji + ' ' : ''}${c.name}`]);
     const base = [['all', 'All'], ...mine];
-    base.push(['quick', 'Quick']);
     return [...base, ...top];
   }, [recipes, categories]);
 
   const shown = useMemo(() => {
     let list = recipes || [];
-    if (filter === 'quick') list = list.filter((r) => r.cookMinutes && r.cookMinutes <= 30);
-    else if (filter === 'fav') list = list.filter((r) => r.favorite);
+    if (filter === 'fav') list = list.filter((r) => r.favorite);
     else if (filter.startsWith('c:')) { const ids = new Set(activeCat?.recipeIds || []); list = list.filter((r) => ids.has(r.id)); }
     else if (filter !== 'all') list = list.filter((r) => cuisineOf(r) === filter);
     const s = q.trim().toLowerCase();
     if (s) list = list.filter((r) => r.title.toLowerCase().includes(s) || r.ingredients.some((g) => g.name.toLowerCase().includes(s)));
+    for (const t of tags) list = list.filter((r) => r.status !== 'importing' && hasTag(r, t));
     return list;
-  }, [recipes, filter, q, activeCat]);
+  }, [recipes, filter, q, activeCat, tags]);
+  // Nel pannello solo i filtri che nel ricettario trovano almeno una ricetta.
+  const tagGroups = useMemo(() => TAG_GROUPS
+    .map((g) => ({ ...g, tags: g.tags.filter(([id]) => (recipes || []).some((r) => r.status !== 'importing' && hasTag(r, id))) }))
+    .filter((g) => g.tags.length), [recipes]);
+  const toggleTag = (id: string) => setTags((now) => now.includes(id) ? now.filter((t) => t !== id) : [...now, id]);
   // Categoria cancellata mentre era aperta: si torna a tutte.
   useEffect(() => { if (filter.startsWith('c:') && categories && !activeCat) setFilter('all'); }, [filter, categories, activeCat]);
   // La categoria scelta (o appena creata) entra nella fila dei chip.
   useEffect(() => { document.querySelector('.chip-tab.is-on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }, [filter]);
   // Cambiando filtro la pagina cambia forma: si riparte dall'alto, con la testata in vista.
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [filter]);
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [filter, tags.length > 0]);
 
   const empty = recipes && recipes.length === 0;
   // In alto l'ultima ricetta salvata, a tutta larghezza: una sola protagonista, il resto del ricettario sotto.
   // Solo sulla vista intera: con un filtro o una ricerca torna la testata normale.
-  const hero = filter === 'all' && !searching && !q ? recipes?.find((r) => r.imageUrl && r.status !== 'importing' && r.status !== 'failed') : undefined;
+  const hero = filter === 'all' && !searching && !q && !tags.length ? recipes?.find((r) => r.imageUrl && r.status !== 'importing' && r.status !== 'failed') : undefined;
   // Senza filtri il ricettario è a file, una per categoria, che scorrono di lato.
-  const browse = filter === 'all' && !searching && !q;
+  const browse = filter === 'all' && !searching && !q && !tags.length;
   const rows = useMemo(() => {
     if (!recipes) return [];
     const chips = new Set([...filters.map(([id]) => id), 'fav']);
@@ -89,7 +112,6 @@ export function Library() {
       add(`c:${c.id}`, `${c.emoji ? c.emoji + ' ' : ''}${c.name}`, list);
     }
     add('fav', 'Favorites', recipes.filter((r) => r.favorite));
-    add('quick', 'Quick', recipes.filter((r) => r.cookMinutes && r.cookMinutes <= 30));
     const cuisines = new Map<string, typeof recipes>();
     for (const r of recipes) { const c = cuisineOf(r); if (c) { cuisines.set(c, [...(cuisines.get(c) || []), r]); placed.add(r.id); } }
     for (const [c, list] of [...cuisines.entries()].sort((a, b) => b[1].length - a[1].length)) add(c, c, list);
@@ -171,6 +193,11 @@ export function Library() {
           )}
           <div className="chips" role="tablist" aria-label="Filter recipes">
             {hasFav && <button className={`chip-round ${filter === 'fav' ? 'is-on' : ''}`} onClick={() => setFilter(filter === 'fav' ? 'all' : 'fav')} aria-label="Favorites" aria-pressed={filter === 'fav'}><Icon name="heart" size={17} fill={filter === 'fav' ? 'currentColor' : 'none'} /></button>}
+            {tagGroups.length > 0 && (
+              <button ref={tagBtn} className={`chip-round ${tags.length ? 'is-on' : ''}`} onClick={() => { setFrom(originOf(tagBtn.current)); setFiltering(true); }} aria-label={tags.length ? `Filters, ${tags.length} on` : 'Filters'}>
+                <Icon name="filter" size={17} stroke={2.4} />{tags.length > 0 && <b className="chip-round__n">{tags.length}</b>}
+              </button>
+            )}
             <button className={`chip-round ${searching ? 'is-on' : ''}`} onClick={() => { setSearching((s) => !s); setQ(''); window.scrollTo({ top: 0 }); }} aria-label="Search"><Icon name={searching ? 'close' : 'search'} size={17} /></button>
             {filters.map(([id, label]) => (
               <button key={id} role="tab" aria-selected={filter === id} className={`chip-tab ${filter === id ? 'is-on' : ''}`} onClick={() => setFilter(id)}>
@@ -209,7 +236,7 @@ export function Library() {
               </AnimatePresence>
             </motion.div>
           )}
-          {!shown.length && (activeCat && !q ? (
+          {!shown.length && (activeCat && !q && !tags.length ? (
             <div className="cat-empty">
               <span aria-hidden="true">{activeCat.emoji || '📁'}</span>
               <p>Nothing in {activeCat.name} yet.</p>
@@ -239,6 +266,25 @@ export function Library() {
           <RecipePicker category={activeCat} recipes={recipes} onDone={() => setCatSheet(null)}
             onToggle={(rid, on) => { used('folder.use'); setInCategory(user!.uid, activeCat.id, rid, on).catch((e) => toast(e.message, 'close')); }} />
         )}
+      </Sheet>
+      <Sheet open={filtering} onClose={() => setFiltering(false)} from={from} label="Filters">
+        <div className="tagsheet">
+          <h2 className="add__title">Filters</h2>
+          {tagGroups.map((g) => (
+            <div key={g.name} className="tagsheet__group">
+              <p className="tagsheet__name">{g.name}</p>
+              <div className="tagsheet__tags">
+                {g.tags.map(([id, label]) => <button key={id} className={`tag ${tags.includes(id) ? 'is-on' : ''}`} aria-pressed={tags.includes(id)} onClick={() => toggleTag(id)}>{label}</button>)}
+              </div>
+            </div>
+          ))}
+          <div className="tagsheet__foot">
+            {tags.length > 0 && <button className="link-btn" onClick={() => setTags([])}>Clear</button>}
+            <button className="btn btn--ink" disabled={tags.length > 0 && !shown.length} onClick={() => setFiltering(false)}>
+              {tags.length ? (shown.length ? `Show ${shown.length} ${shown.length === 1 ? 'recipe' : 'recipes'}` : 'No recipes match') : 'Done'}
+            </button>
+          </div>
+        </div>
       </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)} from={from} label="Add a recipe">
         <AddRecipe onDone={() => setAdding(false)} />

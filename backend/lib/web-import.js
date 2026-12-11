@@ -36,11 +36,23 @@ function cuisineOf(value) {
   return CUISINES.find((k) => k.toLowerCase() === c.toLowerCase()) || c;
 }
 
+// I tag che il modello mette alla ricetta, da un elenco chiuso: sono i filtri del ricettario.
+// Dieta, tipo di piatto, come si cucina. Tempo e numero di ingredienti li calcola l'app, non stanno qui.
+const TAGS = ['vegan', 'vegetarian', 'gluten-free', 'dairy-free', 'breakfast', 'main', 'side', 'dessert', 'snack', 'drink', 'one-pan', 'no-cook', 'air-fryer'];
+
+/** Solo i tag dell'elenco, senza doppioni. Una ricetta vegana è anche vegetariana. */
+function tagsOf(value) {
+  const set = new Set((Array.isArray(value) ? value : []).map((t) => String(t).trim().toLowerCase()).filter((t) => TAGS.includes(t)));
+  if (set.has('vegan')) set.add('vegetarian');
+  return TAGS.filter((t) => set.has(t));
+}
+
 /** Lo schema dello Swap con le corsie della web app. */
 const webSchema = (() => {
   const s = JSON.parse(JSON.stringify(videoExtractionSchema));
   s.properties.recipe.properties.ingredients.items.properties.storeSection.enum = WEB_SECTIONS;
   s.properties.recipe.properties.cuisine = { type: 'STRING', enum: [...CUISINES, 'Other'], description: 'The closest cuisine from the list; "Other" only when none fits' };
+  s.properties.recipe.properties.tags = { type: 'ARRAY', items: { type: 'STRING', enum: TAGS }, description: 'Every tag from the list that is clearly true for this recipe' };
   // La copertina: non il primo fotogramma del video, ma il momento in cui il piatto si vede meglio.
   s.properties.coverTimes = { type: 'ARRAY', items: { type: 'STRING' }, description: 'Up to 3 timestamps (MM:SS) of candidate frames for the recipe cover, best first' };
   return s;
@@ -121,6 +133,9 @@ async function extract(url, profile = PROFILE) {
   const request = {
     prompt: buildExtractionPrompt({ sourceType: 'video', caption: post.caption, profile, segments: true })
       + `\nAlso return the cuisine: exactly one of ${CUISINES.join(', ')}. Pick the closest one (a fusion dish goes to its main cuisine); answer "Other" only when none fits.`
+      + `\nAlso return tags: every one of ${TAGS.join(', ')} that is clearly true for this recipe as written.`
+      + ' Diet tags only when every ingredient allows it (vegan: no meat, fish, dairy, eggs or honey; vegetarian: no meat or fish; gluten-free: no wheat, barley, rye or regular soy sauce; dairy-free: no milk, butter, cream, cheese or yogurt); when unsure, leave the tag out.'
+      + ' Exactly one of breakfast, main, side, dessert, snack, drink. one-pan, no-cook and air-fryer only when the recipe is really made that way.'
       + '\nAlso return coverTimes: up to 3 timestamps (MM:SS), best first, of clearly different moments that could be the cover photo of this recipe.'
       + ' Each must show the finished dish (plated or in the pan, ready to eat) in close-up, sharp and well lit, filling the frame, so that anyone understands at a glance what the recipe is.'
       + ' Never a moment where a person or face is in frame, nor raw ingredients, on-screen titles or a transition.',
@@ -214,6 +229,7 @@ function recipeDoc(entry) {
   return {
     title: r.title || 'Untitled recipe',
     cuisine: cuisineOf(r.cuisine),
+    tags: tagsOf(r.tags),
     servings: r.servings || 2,
     cookMinutes: r.cookMinutes || 0,
     costUsd: (r.ingredients || []).reduce((sum, g) => sum + (g.costUsd || 0), 0),
