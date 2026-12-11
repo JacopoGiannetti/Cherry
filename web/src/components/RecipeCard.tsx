@@ -57,7 +57,8 @@ function StepReel({ photos }: { photos: string[] }) {
   const near = [...new Set([(at + n - 1) % n, at, (at + 1) % n])];
   return (
     <div ref={box} className="wide__reel" aria-hidden="true">
-      {near.map((i) => <img key={i} src={photos[i]} alt="" className={i === at ? 'is-on' : ''} />)}
+      {/* Lo step di prima resta pieno sotto mentre il nuovo gli compare sopra: il passaggio non scende mai al nero. */}
+      {near.map((i) => <img key={i} src={photos[i]} alt="" className={i === at ? 'is-on' : i === (at + n - 1) % n ? 'is-before' : ''} />)}
       <span className="wide__step">Step {at + 1} of {n}</span>
     </div>
   );
