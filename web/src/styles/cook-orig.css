@@ -16,9 +16,9 @@
 .cook__text { flex: 1; min-width: 0; display: block; }
 .cook__frames { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .cook__frames::-webkit-scrollbar { display: none; }
-.cook__frame { flex: none; width: clamp(104px, 28vw, 150px); padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: zoom-in; }
-.cook__frame img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; background: rgba(255, 255, 255, .08); }
-.cook__frame small { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.3; font-weight: 500; opacity: .7; }
+.cook__frame { flex: none; width: 96px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: zoom-in; }
+.cook__frame img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: rgba(255, 255, 255, .08); }
+.cook__frame small { display: none; margin-top: 5px; font-size: 12.5px; line-height: 1.3; font-weight: 500; opacity: .7; }
 .cook__zoom { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; align-content: center; gap: 14px; padding: 24px; border: 0; background: rgba(10, 8, 8, .94); color: var(--paper); cursor: zoom-out; }
 .cook__zoom img { max-width: 100%; max-height: 78dvh; border-radius: 18px; }
 .cook__zoom span { font-size: 16px; font-weight: 600; }
@@ -26,7 +26,7 @@
 /* Mentre il backend prepara i fotogrammi: riquadri che pulsano e una riga che lo dice. */
 .cook__preparing { display: flex; align-items: center; gap: 10px; margin: -4px 0 16px; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, .07); font-size: 14px; font-weight: 600; color: rgba(244, 238, 228, .85); }
 .cook__spin { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(244, 238, 228, .25); border-top-color: var(--cherry, #d94b4b); animation: cook-spin .8s linear infinite; }
-.cook__frames--wait i { flex: none; width: clamp(104px, 28vw, 150px); aspect-ratio: 3 / 4; border-radius: 14px; background: linear-gradient(100deg, rgba(255, 255, 255, .06) 30%, rgba(255, 255, 255, .14) 50%, rgba(255, 255, 255, .06) 70%) 0 0 / 300% 100%; animation: cook-shimmer 1.4s ease-in-out infinite; }
+.cook__frames--wait i { flex: none; width: 96px; aspect-ratio: 1; border-radius: 14px; background: linear-gradient(100deg, rgba(255, 255, 255, .06) 30%, rgba(255, 255, 255, .14) 50%, rgba(255, 255, 255, .06) 70%) 0 0 / 300% 100%; animation: cook-shimmer 1.4s ease-in-out infinite; }
 @keyframes cook-spin { to { transform: rotate(360deg); } }
 @keyframes cook-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .cook__spin, .cook__frames--wait i { animation: none; } }

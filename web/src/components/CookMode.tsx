@@ -23,7 +23,10 @@ function pagesFor(recipe: Recipe): Page[] {
       ingredients: (s.ingredients || []).filter((i) => i >= 0 && i < nI),
       fromVideo: true,
     }))
-    .filter((s) => s.steps.length && s.end > s.start);
+    .filter((s) => s.steps.length && s.end > s.start)
+    // Un passo per schermata (deciso da Jacopo l'11 dic 2026). Se un momento del video copre più passi,
+    // ognuno ha la sua schermata e il loop resta lo stesso.
+    .flatMap((s) => s.steps.map((i) => ({ ...s, steps: [i] })));
   if (segs.length < 2) return recipe.steps.map((_, i) => ({ start: 0, end: 0, title: '', steps: [i], ingredients: [], fromVideo: false }));
   // Passi senza spezzone (ricette sincronizzate a mano solo in parte): pagine senza video, al loro posto.
   const covered = new Set(segs.flatMap((s) => s.steps));
