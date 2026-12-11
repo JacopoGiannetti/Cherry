@@ -24,11 +24,23 @@ const WEB_SECTIONS = [
   'canned_jarred', 'spices_condiments', 'frozen', 'snacks_drinks', 'other',
 ];
 
+// Le cucine tra cui il modello sceglie: un elenco chiuso, così nel ricettario non nascono doppioni
+// ("Japanese" e "Fusion Japanese"). Sono le cucine dell'atlante (lib/catalog/atlas.js) più la francese.
+// "Other" vuol dire nessuna: la ricetta si salva senza cucina.
+const CUISINES = ['Italian', 'Mexican', 'Japanese', 'Greek', 'Thai', 'Indian', 'American', 'Chinese', 'Middle Eastern', 'Korean', 'French'];
+
+/** La cucina come si salva: una dell'elenco, oppure niente. Le ricette lette prima dell'elenco tengono la loro. */
+function cuisineOf(value) {
+  const c = typeof value === 'string' ? value.trim() : '';
+  if (!c || c.toLowerCase() === 'other') return null;
+  return CUISINES.find((k) => k.toLowerCase() === c.toLowerCase()) || c;
+}
+
 /** Lo schema dello Swap con le corsie della web app. */
 const webSchema = (() => {
   const s = JSON.parse(JSON.stringify(videoExtractionSchema));
   s.properties.recipe.properties.ingredients.items.properties.storeSection.enum = WEB_SECTIONS;
-  s.properties.recipe.properties.cuisine = { type: 'STRING', description: 'Cuisine in 1-2 words, e.g. "Italian"' };
+  s.properties.recipe.properties.cuisine = { type: 'STRING', enum: [...CUISINES, 'Other'], description: 'The closest cuisine from the list; "Other" only when none fits' };
   // La copertina: non il primo fotogramma del video, ma il momento in cui il piatto si vede meglio.
   s.properties.coverTimes = { type: 'ARRAY', items: { type: 'STRING' }, description: 'Up to 3 timestamps (MM:SS) of candidate frames for the recipe cover, best first' };
   return s;
@@ -108,7 +120,7 @@ async function extract(url, profile = PROFILE) {
   const post = await resolve(url);
   const request = {
     prompt: buildExtractionPrompt({ sourceType: 'video', caption: post.caption, profile, segments: true })
-      + '\nAlso return the cuisine in 1-2 words.'
+      + `\nAlso return the cuisine: exactly one of ${CUISINES.join(', ')}. Pick the closest one (a fusion dish goes to its main cuisine); answer "Other" only when none fits.`
       + '\nAlso return coverTimes: up to 3 timestamps (MM:SS), best first, of clearly different moments that could be the cover photo of this recipe.'
       + ' Each must show the finished dish (plated or in the pan, ready to eat) in close-up, sharp and well lit, filling the frame, so that anyone understands at a glance what the recipe is.'
       + ' Never a moment where a person or face is in frame, nor raw ingredients, on-screen titles or a transition.',
@@ -201,7 +213,7 @@ function recipeDoc(entry) {
   const r = entry.recipe;
   return {
     title: r.title || 'Untitled recipe',
-    cuisine: r.cuisine || null,
+    cuisine: cuisineOf(r.cuisine),
     servings: r.servings || 2,
     cookMinutes: r.cookMinutes || 0,
     costUsd: (r.ingredients || []).reduce((sum, g) => sum + (g.costUsd || 0), 0),

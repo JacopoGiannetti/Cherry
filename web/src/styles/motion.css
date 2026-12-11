@@ -34,7 +34,7 @@ html[data-vt="open"] .recipe__cta, html[data-vt="close"] .recipe__cta { view-tra
 html[data-vt="open"] .recipe__bar, html[data-vt="close"] .recipe__bar { view-transition-name: rbar; }
 html[data-vt="open"] .recipe__body, html[data-vt="close"] .recipe__body { view-transition-name: rbody; }
 /* Safari fotografa male l'effetto vetro (esce un rettangolo dietro): durante il passaggio è tinta piena. */
-html[data-vt] .tabbar, html[data-vt] .bar__btn--float { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .97); }
+html[data-vt] .tabbar__tabs, html[data-vt] .bar__btn--float { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .97); }
 
 ::view-transition-group(*) { animation-duration: var(--m-page); animation-timing-function: var(--m-ease); }
 ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
@@ -72,9 +72,9 @@ html[data-vt="down"]::view-transition-new(root) { animation: m-advance 380ms var
 @keyframes m-sheet-out { to { opacity: 0; transform: translateY(32px); } }
 
 /* ---------- Barre in basso: una scende, l'altra sale ---------- */
-::view-transition-group(tabbar), ::view-transition-group(cta) { animation: none; }
-::view-transition-old(tabbar):only-child, ::view-transition-old(cta):only-child { display: block; animation: m-bar-out 220ms var(--m-in) both; }
-::view-transition-new(tabbar):only-child, ::view-transition-new(cta):only-child { animation: m-bar-in 380ms 120ms var(--m-out) both; }
+::view-transition-group(tabbar), ::view-transition-group(tabadd), ::view-transition-group(cta) { animation: none; }
+::view-transition-old(tabbar):only-child, ::view-transition-old(tabadd):only-child, ::view-transition-old(cta):only-child { display: block; animation: m-bar-out 220ms var(--m-in) both; }
+::view-transition-new(tabbar):only-child, ::view-transition-new(tabadd):only-child, ::view-transition-new(cta):only-child { animation: m-bar-in 380ms 120ms var(--m-out) both; }
 
 @keyframes m-fade-in { from { opacity: 0; } }
 @keyframes m-fade-out { to { opacity: 0; } }
@@ -106,8 +106,8 @@ html[data-enter="down"], html[data-enter="close"] { --m-s: .97; }
   ::view-transition-group(*) { animation-duration: 200ms !important; }
   html[data-vt]::view-transition-old(root) { animation: m-fade-out 150ms linear both !important; }
   html[data-vt]::view-transition-new(root) { animation: m-fade-in 200ms linear both !important; }
-  ::view-transition-old(tabbar):only-child, ::view-transition-old(cta):only-child, ::view-transition-old(rbar):only-child, ::view-transition-old(rbody):only-child { animation: m-fade-out 150ms linear both !important; }
-  ::view-transition-new(tabbar):only-child, ::view-transition-new(cta):only-child, ::view-transition-new(rbar):only-child, ::view-transition-new(rbody):only-child { animation: m-fade-in 200ms linear both !important; }
+  ::view-transition-old(tabbar):only-child, ::view-transition-old(tabadd):only-child, ::view-transition-old(cta):only-child, ::view-transition-old(rbar):only-child, ::view-transition-old(rbody):only-child { animation: m-fade-out 150ms linear both !important; }
+  ::view-transition-new(tabbar):only-child, ::view-transition-new(tabadd):only-child, ::view-transition-new(cta):only-child, ::view-transition-new(rbar):only-child, ::view-transition-new(rbody):only-child { animation: m-fade-in 200ms linear both !important; }
   html[data-enter] .shell > * > * { animation: m-fade-in 200ms linear backwards !important; animation-duration: 200ms !important; }
 }
 

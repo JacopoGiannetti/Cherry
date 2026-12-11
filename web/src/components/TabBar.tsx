@@ -6,7 +6,7 @@ import { Sheet, originOf, type Origin } from './Sheet';
 import { AddRecipe } from './AddRecipe';
 import { useList, useSession } from '../lib/store';
 
-// Due posti e un'azione. L'indicatore scivola da una voce all'altra;
+// Due posti a sinistra in una capsula di vetro, l'azione a destra da sola. L'indicatore scivola da una voce all'altra;
 // il + apre il pannello per aggiungere una ricetta, che sale da lui.
 
 export function TabBar() {
@@ -23,7 +23,7 @@ export function TabBar() {
     return (
       <Link href={href} className={`tab ${active ? 'is-active' : ''}`} aria-current={active ? 'page' : undefined}>
         {active && <motion.span layoutId="tab-pill" className="tab__pill" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
-        <span className="tab__icon"><Icon name={icon} size={21} stroke={active ? 2.4 : 2} />{badge ? <b className="tab__badge">{badge}</b> : null}</span>
+        <span className="tab__icon"><Icon name={icon} size={23} stroke={active ? 2.4 : 2} />{badge ? <b className="tab__badge">{badge}</b> : null}</span>
         <span className="tab__label">{label}</span>
       </Link>
     );
@@ -32,12 +32,14 @@ export function TabBar() {
   return (
     <>
       <nav className="tabbar" aria-label="Main">
-        {tab('/', 'book', 'Cookbook')}
+        <div className="tabbar__tabs">
+          {tab('/', 'book', 'Cookbook')}
+          {tab('/list', 'cart', 'Groceries', left)}
+        </div>
         <button ref={plus} className="tabbar__add" aria-label="Add a recipe"
           onClick={() => { setFrom(originOf(plus.current)); setOpen(true); navigator.vibrate?.(8); }}>
-          <Icon name="plus" size={24} stroke={2.6} />
+          <Icon name="plus" size={26} stroke={2.6} />
         </button>
-        {tab('/list', 'cart', 'Groceries', left)}
       </nav>
       <Sheet open={open} onClose={() => setOpen(false)} from={from} label="Add a recipe">
         <AddRecipe onDone={() => setOpen(false)} />

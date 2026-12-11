@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { Icon } from '../../components/Icon';
 import { Swap } from '../../components/Swap';
-import { RecipeCard } from '../../components/RecipeCard';
+import { RecipeCard, WideCard } from '../../components/RecipeCard';
 import { Sheet, originOf, type Origin } from '../../components/Sheet';
 import { AddRecipe } from '../../components/AddRecipe';
 import { deleteCategory, saveCategory, setInCategory, useCategories, useRecipes, useSession } from '../../lib/store';
 import { CategoryForm, RecipePicker } from '../../components/Categories';
 import { toast } from '../../components/Toast';
 import { used } from '../../lib/usage';
+import { minutes } from '../../lib/kitchen';
 
 export function Library() {
   const { user } = useSession();
+  const [, navigate] = useLocation();
   const recipes = useRecipes(user?.uid);
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
@@ -32,10 +34,10 @@ export function Library() {
   const filters = useMemo(() => {
     const cuisines = new Map<string, number>();
     for (const r of recipes || []) if (r.cuisine) cuisines.set(r.cuisine, (cuisines.get(r.cuisine) || 0) + 1);
-    const top = [...cuisines.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c]) => [c, c]);
+    // Tutte le cucine, non solo le prime: ogni fila che si vede sotto ha il suo filtro qui in alto.
+    const top = [...cuisines.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => [c, c]);
     const mine = (categories || []).map((c) => [`c:${c.id}`, `${c.emoji ? c.emoji + ' ' : ''}${c.name}`]);
     const base = [['all', 'All'], ...mine];
-    if (recipes?.some((r) => r.favorite)) base.push(['fav', 'Favorites']);
     base.push(['quick', 'Quick']);
     return [...base, ...top];
   }, [recipes, categories]);
@@ -54,20 +56,72 @@ export function Library() {
   useEffect(() => { if (filter.startsWith('c:') && categories && !activeCat) setFilter('all'); }, [filter, categories, activeCat]);
   // La categoria scelta (o appena creata) entra nella fila dei chip.
   useEffect(() => { document.querySelector('.chip-tab.is-on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }, [filter]);
+  // Cambiando filtro la pagina cambia forma: si riparte dall'alto, con la testata in vista.
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [filter]);
 
   const empty = recipes && recipes.length === 0;
+  // In alto l'ultima ricetta salvata, a tutta larghezza: una sola protagonista, il resto del ricettario sotto.
+  // Solo sulla vista intera: con un filtro o una ricerca torna la testata normale.
+  const hero = filter === 'all' && !searching && !q ? recipes?.find((r) => r.imageUrl && r.status !== 'importing' && r.status !== 'failed') : undefined;
+  // Senza filtri il ricettario è a file, una per categoria, che scorrono di lato.
+  const browse = filter === 'all' && !searching && !q;
+  const rows = useMemo(() => {
+    if (!recipes) return [];
+    const chips = new Set([...filters.map(([id]) => id), 'fav']);
+    const out: { id: string; label: string; list: typeof recipes; open: boolean }[] = [];
+    const add = (id: string, label: string, list: typeof recipes) => { if (list.length) out.push({ id, label, list, open: chips.has(id) }); };
+    const placed = new Set<string>();
+    for (const c of categories || []) {
+      const ids = new Set(c.recipeIds);
+      const list = recipes.filter((r) => ids.has(r.id));
+      list.forEach((r) => placed.add(r.id));
+      add(`c:${c.id}`, `${c.emoji ? c.emoji + ' ' : ''}${c.name}`, list);
+    }
+    add('fav', 'Favorites', recipes.filter((r) => r.favorite));
+    add('quick', 'Quick', recipes.filter((r) => r.cookMinutes && r.cookMinutes <= 30));
+    const cuisines = new Map<string, typeof recipes>();
+    for (const r of recipes) if (r.cuisine) { cuisines.set(r.cuisine, [...(cuisines.get(r.cuisine) || []), r]); placed.add(r.id); }
+    for (const [c, list] of [...cuisines.entries()].sort((a, b) => b[1].length - a[1].length)) add(c, c, list);
+    add('more', 'More', recipes.filter((r) => !placed.has(r.id)));
+    return out;
+  }, [recipes, categories, filters, hero?.id]);
+  // Le ultime salvate, in schede larghe sopra le categorie: lì finiscono anche quelle ancora in arrivo.
+  const latest = browse && recipes ? recipes.filter((r) => r.id !== hero?.id).slice(0, 6) : [];
+  const hasFav = !!recipes?.some((r) => r.favorite);
+  const heroSteps = hero ? ((hero.segments?.length || 0) >= 2 ? hero.segments!.length : hero.steps.length) : 0;
+  const account = (
+    <Link href="/settings" className="bar__avatar" aria-label="Account">
+      {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <Icon name="user" size={18} />}
+    </Link>
+  );
 
   return (
     <main className="page">
-      <header className="bar">
-        <h1 className="bar__title">Cookbook</h1>
-        <div className="bar__actions">
-          {!empty && <button className="bar__btn" onClick={() => setSearching((s) => !s)} aria-label="Search"><Swap id={searching ? 'close' : 'search'}><Icon name={searching ? 'close' : 'search'} /></Swap></button>}
-          <Link href="/settings" className="bar__avatar" aria-label="Account">
-            {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <Icon name="user" size={18} />}
-          </Link>
-        </div>
-      </header>
+      {hero ? (
+        <section className="lhero" onClick={() => navigate(`/r/${hero.id}`, { state: { from: 'library' } })}>
+          <img className="lhero__img" src={hero.imageUrl!} alt="" />
+          <header className="lhero__top" onClick={(e) => e.stopPropagation()}>
+            <h1 className="lhero__name">Cookbook</h1>
+            <span className="lhero__btn lhero__btn--me">{account}</span>
+          </header>
+          <div className="lhero__body">
+            <p className="lhero__note">Last saved</p>
+            <h2 className="lhero__title">{hero.title}</h2>
+            <div className="lhero__foot">
+              <button className="lhero__cook" onClick={(e) => { e.stopPropagation(); navigate(`/cook/${hero.id}`, { state: { from: 'library' } }); }}><Icon name="play" size={12} fill="currentColor" stroke={0} /> Cook</button>
+              <span className="lhero__note">{[minutes(hero.cookMinutes), heroSteps ? `${heroSteps} steps` : ''].filter(Boolean).join(' · ')}</span>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <header className="bar">
+          <h1 className="bar__title">Cookbook</h1>
+          <div className="bar__actions">
+            {!empty && <button className="bar__btn" onClick={() => { setSearching((s) => !s); setQ(''); }} aria-label="Search"><Swap id={searching ? 'close' : 'search'}><Icon name={searching ? 'close' : 'search'} /></Swap></button>}
+            {account}
+          </div>
+        </header>
+      )}
 
       <AnimatePresence initial={false}>
         {searching && (
@@ -80,7 +134,7 @@ export function Library() {
       </AnimatePresence>
 
       {recipes === null && (
-        <div className="grid">{[0, 1, 2, 3].map((i) => <div key={i}><div className="card__img shimmer" /><p className="card__title shimmer-line" /></div>)}</div>
+        <div className="grid">{[0, 1, 2, 3].map((i) => <div key={i}><div className="card__img shimmer" /></div>)}</div>
       )}
 
       {empty && (
@@ -96,7 +150,17 @@ export function Library() {
 
       {recipes && recipes.length > 0 && (
         <>
+          {latest.length > 0 && (
+            <section className="shelf">
+              <h2 className="shelf__name">Recently saved</h2>
+              <div className="shelf__row shelf__row--wide">
+                {latest.map((r) => <WideCard key={r.id} recipe={r} />)}
+              </div>
+            </section>
+          )}
           <div className="chips" role="tablist" aria-label="Filter recipes">
+            {hasFav && <button className={`chip-round ${filter === 'fav' ? 'is-on' : ''}`} onClick={() => setFilter(filter === 'fav' ? 'all' : 'fav')} aria-label="Favorites" aria-pressed={filter === 'fav'}><Icon name="heart" size={17} fill={filter === 'fav' ? 'currentColor' : 'none'} /></button>}
+            <button className={`chip-round ${searching ? 'is-on' : ''}`} onClick={() => { setSearching((s) => !s); setQ(''); window.scrollTo({ top: 0 }); }} aria-label="Search"><Icon name={searching ? 'close' : 'search'} size={17} /></button>
             {filters.map(([id, label]) => (
               <button key={id} role="tab" aria-selected={filter === id} className={`chip-tab ${filter === id ? 'is-on' : ''}`} onClick={() => setFilter(id)}>
                 {filter === id && <motion.span layoutId="chip-on" className="chip-tab__bg" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
@@ -118,11 +182,22 @@ export function Library() {
               </motion.div>
             )}
           </AnimatePresence>
-          <motion.div className="grid" layout>
-            <AnimatePresence mode="popLayout">
-              {shown.map((r, i) => <RecipeCard key={r.id} recipe={r} index={i} />)}
-            </AnimatePresence>
-          </motion.div>
+          {browse ? rows.map((row) => (
+            <section key={row.id} className="shelf">
+              {row.open
+                ? <button className="shelf__name" onClick={() => { setFilter(row.id); window.scrollTo({ top: 0 }); }}>{row.label}<Icon name="next" size={17} stroke={2.6} /></button>
+                : <h2 className="shelf__name">{row.label}</h2>}
+              <div className="shelf__row">
+                {row.list.map((r, i) => <RecipeCard key={r.id} recipe={r} index={i} />)}
+              </div>
+            </section>
+          )) : (
+            <motion.div className="grid" layout>
+              <AnimatePresence mode="popLayout">
+                {shown.map((r, i) => <RecipeCard key={r.id} recipe={r} index={i} />)}
+              </AnimatePresence>
+            </motion.div>
+          )}
           {!shown.length && (activeCat && !q ? (
             <div className="cat-empty">
               <span aria-hidden="true">{activeCat.emoji || '📁'}</span>
