@@ -477,7 +477,7 @@ function Turn({ onNext }: { onNext: () => void }) {
 // Dal 4 dic 2026 sera (Jacopo, sul modello del paywall di Calm): settimanale "Try it out" con la prima settimana
 // scontata, mensile e annuale a prezzo fisso, annuale già scelto. Il prezzo al giorno è quello definitivo
 // ($7.99/7, $13.99/30, $49.99/365) e scende a ogni piano. Il barrato dell'annuale è 12 mesi al prezzo mensile.
-type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d' | 'weekf' | 'year49t' | 'year60t' | 'year49c';
+type PlanId = 'week' | 'month' | 'year' | 'week99' | 'year50' | 'month15' | 'year60' | 'year40' | 'year60f' | 'year40f' | 'year49d' | 'weekf' | 'year49t' | 'year60t' | 'year49c' | 'week899' | 'year4690';
 type Plan = { id: PlanId; name: string; tag?: string; strike?: string; sub: string; day: string; today: number; terms?: string; billed?: string; lead?: string };
 // Dal 7 dic notte (Jacopo) A e B si invertono: la prima settimana di prova sta nel paywall con l'annuale più caro.
 // Mensile $14.99 in tutti e due. Il barrato dell'annuale è 12 mesi di mensile (12 × $14.99 = $179.88).
@@ -486,10 +486,11 @@ const PLANS: Plan[] = [
   { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99, billed: 'Billed as $14.99 per month (just $0.50/day)' },
   { id: 'year60t', name: 'Annual', tag: 'Save 67%', strike: '$179.88', lead: '$2.99', sub: '$59.99/year', day: '$0.16', today: 2.99, billed: 'Then billed as $59.99 per year (just $5.00/month)' },
 ];
-// B: annuale $49.99 pagato subito (72% off) · pulsante "Pay".
+// B dal 19 dic 2026 (Jacopo): settimanale $8.99 e annuale $46.90, pagati subito · pulsante "Pay".
+// Il barrato dell'annuale è 52 settimane al prezzo settimanale ($467.48), lo sconto 90%.
 const PLANS_B: Plan[] = [
-  { id: 'month15', name: 'Monthly', sub: '$14.99/month', day: '$0.50', today: 14.99, billed: 'Billed as $14.99 per month (just $0.50/day)' },
-  { id: 'year', name: 'Annual', tag: 'Save 72%', strike: '$179.88', sub: '$49.99/year', day: '$0.14', today: 49.99, billed: 'Billed as $49.99 per year (just $4.17/month)' },
+  { id: 'week899', name: 'Weekly', sub: '$8.99/week', day: '$1.28', today: 8.99, billed: 'Billed as $8.99 per week (just $1.28/day)' },
+  { id: 'year4690', name: 'Annual', tag: 'Save 90%', strike: '$467.48', sub: '$46.90/year', day: '$0.13', today: 46.90, billed: 'Billed as $46.90 per year (just $3.91/month)' },
 ];
 // C (9 dic 2026, Jacopo): mensile $14.99 sempre · annuale $0.99 la prima settimana poi $49.99 · pulsante "Try for $0.99".
 const PLANS_C: Plan[] = [
@@ -508,7 +509,7 @@ const OFFERS: Record<'a' | 'b' | 'c', Record<'down' | 'abandon', Offer>> = {
   },
   b: {
     down: { plan: 'year49d', today: 0.99, eyebrow: 'Still not sure?', title: ['Try a full ', 'week first'], price: '$0.99', per: '/first week', pill: 'Full access for 7 days', line: 'Then $49.99/year · cancel anytime' },
-    abandon: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'half price'], strike: '$49.99', price: '$24.99', per: '/year', pill: '50% off, forever', line: 'Just $0.07 a day · cancel anytime' },
+    abandon: { plan: 'year50', today: 24.99, eyebrow: 'Wait! A special offer', title: ['A full year for ', 'almost half'], strike: '$46.90', price: '$24.99', per: '/year', pill: '47% off, forever', line: 'Just $0.07 a day · cancel anytime' },
   },  // C (Jacopo, 9 dic sera): la X porta a $0.99 la prima settimana poi $39.99 all'anno (year40, l'offerta scelta da Jacopo per A il 7 dic),
   // diversa dal piano principale ($0.99 poi $49.99); il pagamento chiuso porta all'annuale a $24.99 come in B. Niente prova gratis:
   // il primo incasso arriverebbe all'ottavo giorno, fuori dalla finestra di 7 giorni di Meta.
@@ -519,7 +520,7 @@ const OFFERS: Record<'a' | 'b' | 'c', Record<'down' | 'abandon', Offer>> = {
 };
 // year40 non è più un'offerta abandon (lo era il 7 dic, poche ore): dal 9 dic è il downsell di C, quindi chi ne chiude il pagamento vede l'abandon.
 const ABANDON_PLANS: PlanId[] = ['year50', 'year40f'];
-// 19 dic 2026 (Jacopo): niente più prova da $0.99. Il paywall ha solo $14.99/mese e $49.99/anno; la X che apriva il downsell
+// 19 dic 2026 (Jacopo): niente più prova da $0.99. Il paywall ha solo $8.99/settimana e $46.90/anno; la X che apriva il downsell
 // da $0.99 non c'è più. Resta l'offerta abandon ($24.99/anno) per chi apre il pagamento e lo chiude (scelta di Jacopo).
 const DOWNSELL = false;
 // Il pagamento dentro la pagina: il modulo di Stripe (con Apple Pay) montato in un foglio sopra il paywall.
@@ -565,7 +566,7 @@ function EmbeddedCheckout({ secret, onFail }: { secret: () => Promise<string>; o
 function Pay({ a }: { a: Answers }) {
   const half = useMemo(paywallHalf, []);
   const plans = half === 'c' ? PLANS_C : half === 'b' ? PLANS_B : PLANS;
-  const [plan, setPlan] = useState<PlanId>(half === 'c' ? 'year49c' : half === 'b' ? 'year' : 'year60t');
+  const [plan, setPlan] = useState<PlanId>(half === 'c' ? 'year49c' : half === 'b' ? 'year4690' : 'year60t');
   // sheet: 'down' = il downsell da $0.99 (chi preme la X del paywall); 'abandon' = il paywall abandon, l'annuale a
   // $24.99 per sempre (chi apre il modulo di pagamento e lo chiude, ogni volta). Due offerte diverse, decise da Jacopo il 6 dic 2026.
   const [sheet, setSheet] = useState<'down' | 'abandon' | null>(() => (new URLSearchParams(location.search).has('canceled') ? 'abandon' : null));
