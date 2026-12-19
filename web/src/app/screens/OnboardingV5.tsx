@@ -519,6 +519,9 @@ const OFFERS: Record<'a' | 'b' | 'c', Record<'down' | 'abandon', Offer>> = {
 };
 // year40 non è più un'offerta abandon (lo era il 7 dic, poche ore): dal 9 dic è il downsell di C, quindi chi ne chiude il pagamento vede l'abandon.
 const ABANDON_PLANS: PlanId[] = ['year50', 'year40f'];
+// 19 dic 2026 (Jacopo): niente più prova da $0.99. Il paywall ha solo $14.99/mese e $49.99/anno; la X che apriva il downsell
+// da $0.99 non c'è più. Resta l'offerta abandon ($24.99/anno) per chi apre il pagamento e lo chiude (scelta di Jacopo).
+const DOWNSELL = false;
 // Il pagamento dentro la pagina: il modulo di Stripe (con Apple Pay) montato in un foglio sopra il paywall.
 // Si accende solo se il sito ha la chiave pubblica di Stripe (VITE_STRIPE_PK); senza, si va su Stripe Checkout.
 // IN_PAGE_ONLY_TEST: finché è true il foglio si apre solo in prova (?test, anteprima, sviluppo); gli altri vanno su Stripe Checkout.
@@ -668,7 +671,7 @@ function Pay({ a }: { a: Answers }) {
   const isC = half === 'c' || half === 'b';
   return (
     <div className={`v5-pay ${isC ? 'v6c' : ''}`}>
-      <button className="v5-pay__x" onClick={openDown} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>
+      {DOWNSELL && <button className="v5-pay__x" onClick={openDown} aria-label="Close"><Icon name="close" size={16} stroke={2.4} /></button>}
       <div className={isC ? 'v6c-fold' : 'v5-pay__fold'}>
       <div className="v5-pay__head">
       <motion.img className="v5-pay__mascot" src="/assets/mascot-v2.png" alt="" width={68} height={68} initial={{ y: 18, rotate: -8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} />

@@ -55,7 +55,8 @@ const PW_KEY = 'cherry.ab.pw';
 // funzioni, recensioni, confronto di costo, domande, pulsante rosso sempre in vista. C = mensile $14.99 · annuale
 // $0.99 la prima settimana poi $49.99 (year49c).
 // Acceso il 9 dic 2026 sera. Chi era già finito in B prima del test (o in A) resta in B; chi arriva al paywall la prima volta va a caso in B o in C.
-const PW_TEST_C = true; // acceso il 9 dic 2026 (Jacopo: "Accendi il test")
+// Spento il 19 dic 2026 (Jacopo: "leva la prova di 0.99, lascia 14.99 mese o 49.99 anno"): tutti sul paywall B.
+const PW_TEST_C = false; // acceso il 9 dic 2026 (Jacopo: "Accendi il test")
 export function paywallHalf(): PaywallHalf {
   const q = new URLSearchParams(location.search);
   // Per provare: ?pw=a, ?pw=b o ?pw=c, solo in sviluppo o con ?test.
