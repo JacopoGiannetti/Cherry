@@ -258,11 +258,11 @@ export function More() {
   );
 }
 
-// I piani che il paywall vende davvero (prezzi veri in backend/lib/intro.js). Dal 9 dic 2026 niente più settimanale:
-// mensile $14.99 e annuale $49.99, uguali in B e in C (in C l'annuale parte con la prima settimana a $0.99).
+// I piani che il paywall vende davvero (prezzi veri in backend/lib/intro.js, piani week899 e year4690).
+// Dal 19 dic 2026 (Jacopo): settimanale $8.99 e annuale $46.90, pagati subito.
 const PRICES = [
-  { name: 'Monthly', first: '$14.99', period: 'a month', then: 'Billed every month.', best: false },
-  { name: 'Annual', first: '$49.99', period: 'a year', then: "That's $0.14 a day.", best: true },
+  { name: 'Weekly', first: '$8.99', period: 'a week', then: 'Billed every week.', best: false },
+  { name: 'Annual', first: '$46.90', period: 'a year', then: "That's $0.13 a day.", best: true },
 ];
 
 export function Pricing() {
@@ -291,7 +291,7 @@ const FAQ = [
   ['How long does it take?', 'Usually under a minute. Cherry watches the whole video, so a longer recipe takes a bit longer. You can keep browsing while it works.'],
   ['Do creators get credit?', 'Always. Every recipe shows the creator’s name and links back to the original post, and TikTok videos play in the official TikTok player.'],
   ['What if a recipe has no amounts?', 'Cherry estimates sensible amounts from what it sees in the video and the caption, and you can scale servings up or down.'],
-  ['Is it a subscription?', 'Yes. You pick monthly or annual. Every plan renews at its regular price until you cancel. To cancel, go to You, then Manage or cancel. Two taps, no emails, no calls.'],
+  ['Is it a subscription?', 'Yes. You pick weekly or annual. Every plan renews at its regular price until you cancel. To cancel, go to You, then Manage or cancel. Two taps, no emails, no calls.'],
 ];
 
 export function Faq() {
