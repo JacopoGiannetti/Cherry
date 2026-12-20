@@ -1,4 +1,3 @@
-import { isStandalone } from '../lib/pwa';
 import { StrictMode, Suspense, lazy, useEffect, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Route, Router, Switch, Redirect, useLocation } from 'wouter';
@@ -71,10 +70,10 @@ function Member({ children }: { children: React.ReactNode; tabs?: boolean }) {
   if (!s.user) {
     // Dopo il login si torna qui (per esempio /add?u=… aperto dal comando "Add to Cherry").
     if (location !== '/') rememberNext(location + window.location.search);
-    // Dall'icona sulla Home (standalone) la sessione di Safari non c'è: iOS tiene i dati separati.
-    // Lì è quasi sempre qualcuno che ha già l'account, quindi al login, non all'onboarding.
-    if (isStandalone()) return <Redirect to="/signin" />;
-    return <Redirect to={`/start${location === '/' ? '' : `?next=${encodeURIComponent(location)}`}`} />;
+    // Senza login si va sempre al login, mai all'onboarding (Jacopo, 20 dic 2026): l'onboarding si apre solo
+    // da un annuncio o da "Get started", che portano già dritti a /start. Prima ci finiva anche chi apriva
+    // l'app da Safari col doppio tocco "Add to Cherry", cioè quasi sempre qualcuno che ha già l'account.
+    return <Redirect to="/signin" />;
   }
   if (!s.entitled) return <Redirect to="/join" />;
   return <SaveGate><Opened />{children}</SaveGate>;
